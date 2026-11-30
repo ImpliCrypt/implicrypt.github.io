@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { KeyboardEvent } from 'react'
 import {
-  Background, BackgroundVariant, BaseEdge, Handle, MiniMap, ReactFlow, getNodesBounds,
+  Background, BackgroundVariant, BaseEdge, Handle, MarkerType, MiniMap, ReactFlow, getNodesBounds,
   useReactFlow, useStore,
 } from '@xyflow/react'
 import type { EdgeProps, NodeProps } from '@xyflow/react'
@@ -9,6 +9,9 @@ import { Maximize, Minus, Plus } from 'lucide-react'
 import type { AtlasEdge, AtlasNode } from './layout'
 
 export type Selection = { type: 'concept' | 'result'; id: string }
+
+const resultStroke = '#596882'
+const selectedStroke = '#5b41c9'
 
 function NodeHandles({ sourcePosition, targetPosition }: NodeProps<AtlasNode>) {
   return (
@@ -44,19 +47,19 @@ function AndNode(props: NodeProps<AtlasNode>) {
 }
 
 function ImplicationEdge({ id, data, selected, markerEnd, label }: EdgeProps<AtlasEdge>) {
-  if (!data?.points.length) return null
+  if (!data?.path) return null
 
-  const path = data.points.map(({ x, y }, index) => `${index === 0 ? 'M' : 'L'} ${x} ${y}`).join(' ')
   const premise = data.part === 'premise'
   return (
     <BaseEdge
       id={id}
-      path={path}
+      path={data.path}
       markerEnd={markerEnd}
       interactionWidth={16}
       style={{
-        stroke: selected ? '#5b41c9' : premise ? '#a16b20' : '#596882',
-        strokeWidth: selected ? 2.8 : 1.65,
+        stroke: selected ? selectedStroke : premise ? '#a16b20' : resultStroke,
+        strokeWidth: selected ? 2.2 : 1.65,
+        strokeLinecap: 'round',
         strokeDasharray: premise ? '5 4' : undefined,
       }}
       label={label}
@@ -105,11 +108,22 @@ export function GraphCanvas({ layout, selection, edgeLabels, onSelect }: Props) 
       ? node.id === selection.id
       : selection?.type === 'result' && node.data.resultId === selection.id,
   })), [layout, selection])
-  const edges = useMemo(() => layout.edges.map((edge) => ({
-    ...edge,
-    selected: selection?.type === 'result' && edge.data?.resultId === selection.id,
-    label: edgeLabels ? edge.label : undefined,
-  })), [layout, selection, edgeLabels])
+  const edges = useMemo(() => layout.edges.map((edge) => {
+    const selected = selection?.type === 'result' && edge.data?.resultId === selection.id
+    return {
+      ...edge,
+      selected,
+      label: edgeLabels ? edge.label : undefined,
+      markerEnd: edge.data?.part === 'result' ? {
+        type: MarkerType.Arrow,
+        color: selected ? selectedStroke : resultStroke,
+        width: 24,
+        height: 24,
+        markerUnits: 'userSpaceOnUse',
+        strokeWidth: 1.5,
+      } : undefined,
+    }
+  }), [layout, selection, edgeLabels])
 
   function fitGraph() {
     if (layout.nodes.length) {

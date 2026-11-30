@@ -1,11 +1,15 @@
 import dagre from '@dagrejs/dagre'
-import { MarkerType, Position } from '@xyflow/react'
+import type { Node as DagreNode } from '@dagrejs/dagre'
+import { Position } from '@xyflow/react'
 import type { Edge, Node } from '@xyflow/react'
 import { citationLabel } from './catalog'
 import type { Concept } from './catalog'
 import type { GraphView, Orientation } from './graph'
 
 type Point = { x: number; y: number }
+type EdgeRoute = { path: string; labelPoint?: Point }
+
+const rankSeparation = 100
 
 export type AtlasNode = Node<
   { concept?: Concept; resultId?: string; context?: boolean },
@@ -13,16 +17,80 @@ export type AtlasNode = Node<
 >
 
 export type AtlasEdge = Edge<
-  { points: Point[]; labelPoint: Point | undefined; resultId: string; part: 'premise' | 'result' },
+  EdgeRoute & { resultId: string; part: 'premise' | 'result' },
   'implication'
 >
+
+function interpolate(start: Point, end: Point, fraction: number): Point {
+  return {
+    x: start.x + (end.x - start.x) * fraction,
+    y: start.y + (end.y - start.y) * fraction,
+  }
+}
+
+function svgPoint({ x, y }: Point) {
+  return `${x} ${y}`
+}
+
+function roundedRoute(points: Point[]): EdgeRoute {
+  const middle = (points.length - 1) / 2
+  let labelPoint = interpolate(points[Math.floor(middle)], points[Math.ceil(middle)], 0.5)
+  let path = `M ${svgPoint(points[0])}`
+
+  for (let index = 1; index < points.length - 1; index++) {
+    const [previous, corner, next] = [points[index - 1], points[index], points[index + 1]]
+    const incoming = Math.hypot(previous.x - corner.x, previous.y - corner.y)
+    const outgoing = Math.hypot(next.x - corner.x, next.y - corner.y)
+    const trim = Math.min(36, incoming / 2, outgoing / 2)
+    if (trim === 0) continue
+
+    const entry = interpolate(corner, previous, trim / incoming)
+    const exit = interpolate(corner, next, trim / outgoing)
+    path += ` L ${svgPoint(entry)} Q ${svgPoint(corner)} ${svgPoint(exit)}`
+    if (index === middle) labelPoint = interpolate(interpolate(entry, exit, 0.5), corner, 0.5)
+  }
+
+  path += ` L ${svgPoint(points[points.length - 1])}`
+  return { path, labelPoint }
+}
+
+function reciprocalRoute(source: DagreNode, target: DagreNode, horizontal: boolean): EdgeRoute | undefined {
+  const axis = horizontal ? 'x' : 'y'
+  const crossAxis = horizontal ? 'y' : 'x'
+  const size = horizontal ? 'width' : 'height'
+  const direction = Math.sign(target[axis] - source[axis])
+  const start = source[axis] + direction * source[size] / 2
+  const end = target[axis] - direction * target[size] / 2
+  const gap = (end - start) * direction
+
+  // Keep the entire pair in the clear gap between adjacent ranks.
+  if (gap <= 0 || gap > rankSeparation) return
+
+  const port = horizontal ? 11 : 18
+  const rise = 14
+  const stagger = target[crossAxis] - source[crossAxis]
+  const inset = Math.sign(stagger) * Math.min(Math.abs(stagger) / 2, horizontal ? 10 : 24)
+  const crossStart = source[crossAxis] + inset
+  const crossEnd = target[crossAxis] - inset
+  const point = (fraction: number, offset: number): Point => {
+    const along = start + (end - start) * fraction
+    const across = crossStart + (crossEnd - crossStart) * fraction - direction * offset
+    return horizontal ? { x: along, y: across } : { x: across, y: along }
+  }
+
+  const control = point(0.5, port + 2 * rise)
+  const path = `M ${svgPoint(point(0, port))} Q ${svgPoint(control)} ${svgPoint(point(1, port))}`
+  // Place citations outside the arc so the curve remains visible with labels on.
+  const labelPoint = point(0.5, port + rise + (horizontal ? 23 : 64))
+  return { path, labelPoint }
+}
 
 export function layoutGraph(view: GraphView, orientation: Orientation) {
   const engine = new dagre.graphlib.Graph({ multigraph: true })
   engine.setGraph({
     rankdir: orientation,
     nodesep: 36,
-    ranksep: 100,
+    ranksep: rankSeparation,
     edgesep: 30,
     acyclicer: 'greedy',
     ranker: 'tight-tree',
@@ -62,7 +130,7 @@ export function layoutGraph(view: GraphView, orientation: Orientation) {
           target: jointId,
           type: 'implication',
           ariaLabel: `Required premise for ${label}`,
-          data: { points: [], labelPoint: undefined, resultId: result.id, part: 'premise' },
+          data: { path: '', resultId: result.id, part: 'premise' },
         })
       }
     }
@@ -74,8 +142,7 @@ export function layoutGraph(view: GraphView, orientation: Orientation) {
       type: 'implication',
       label,
       ariaLabel: `Implication proved by ${label}`,
-      markerEnd: { type: MarkerType.ArrowClosed, width: 17, height: 17, color: '#596882' },
-      data: { points: [], labelPoint: undefined, resultId: result.id, part: 'result' },
+      data: { path: '', resultId: result.id, part: 'result' },
     })
   }
 
@@ -94,13 +161,13 @@ export function layoutGraph(view: GraphView, orientation: Orientation) {
   }
   for (const edge of edges) {
     const { points } = engine.edge(edge.source, edge.target, edge.id)
-    edge.data!.points = points
-    if (edge.label) {
-      const middle = (points.length - 1) / 2
-      const before = points[Math.floor(middle)]
-      const after = points[Math.ceil(middle)]
-      edge.data!.labelPoint = { x: (before.x + after.x) / 2, y: (before.y + after.y) / 2 }
-    }
+    const reciprocal = edge.source !== edge.target
+      && engine.outEdges(edge.source, edge.target)?.length === 1
+      && engine.outEdges(edge.target, edge.source)?.length === 1
+    const route = reciprocal
+      ? reciprocalRoute(engine.node(edge.source), engine.node(edge.target), horizontal)
+      : undefined
+    Object.assign(edge.data!, route ?? roundedRoute(points))
   }
 
   return { nodes, edges }
