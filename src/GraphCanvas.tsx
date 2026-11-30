@@ -10,9 +10,8 @@ import type { AtlasEdge, AtlasNode } from './layout'
 
 export type Selection = { type: 'concept' | 'result'; id: string }
 
-const resultStroke = '#6e7190'
-const selectedStroke = '#5237ad'
-const premiseStroke = '#91611c'
+const resultStroke = 'var(--result-edge)'
+const selectedStroke = 'var(--accent)'
 
 function NodeHandles({ sourcePosition, targetPosition }: NodeProps<AtlasNode>) {
   return (
@@ -62,7 +61,7 @@ function ImplicationEdge({ id, data, selected, markerEnd, label }: EdgeProps<Atl
       markerEnd={markerEnd}
       interactionWidth={16}
       style={{
-        stroke: selected ? selectedStroke : premise ? premiseStroke : resultStroke,
+        stroke: selected ? selectedStroke : premise ? 'var(--joint)' : resultStroke,
         strokeWidth: selected ? 2.6 : 1.8,
         strokeLinecap: 'round',
         strokeDasharray: premise ? '5 4' : undefined,
@@ -88,8 +87,8 @@ const minZoom = 0.01
 const maxZoom = 2.2
 
 function nodeColor(node: AtlasNode) {
-  if (node.type === 'and') return '#ad803e'
-  return node.data.concept?.kind === 'assumption' ? '#50878c' : '#8976b8'
+  if (node.type === 'and') return 'var(--joint)'
+  return node.data.concept?.kind === 'assumption' ? 'var(--assumption)' : 'var(--primitive)'
 }
 
 function animationDuration() {
@@ -258,10 +257,10 @@ export function GraphCanvas({ layout, selection, edgeLabels, onSelect, children 
           maxZoom={maxZoom}
           deleteKeyCode={null}
         >
-          <Background variant={BackgroundVariant.Lines} gap={56} color="#e0dcec" lineWidth={0.7} />
+          <Background variant={BackgroundVariant.Lines} gap={56} color="var(--canvas-grid)" lineWidth={0.7} />
           {layout.nodes.length > 1 && width >= 480 && (
             <MiniMap<AtlasNode> position="bottom-right" nodeColor={nodeColor} nodeBorderRadius={4} pannable zoomable
-              style={{ width: 128, height: 78 }} maskColor="rgba(207, 200, 226, .42)" ariaLabel="Graph minimap" />
+              style={{ width: 128, height: 78 }} maskColor="var(--minimap-mask)" ariaLabel="Graph minimap" />
           )}
         </ReactFlow>
         {nodes.length === 0 && (
