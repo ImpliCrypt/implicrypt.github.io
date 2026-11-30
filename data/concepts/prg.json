@@ -1,0 +1,9 @@
+{
+  "id": "prg",
+  "name": "Pseudorandom generators",
+  "kind": "primitive",
+  "description": "An efficient deterministic algorithm that stretches a short uniform seed into a longer string computationally indistinguishable from a uniform string of the same length.",
+  "aliases": [
+    "PRG"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "id": "owf",
+  "name": "One-way functions",
+  "kind": "primitive",
+  "description": "A family of efficiently computable functions that is hard to invert on a uniformly sampled input, even when any preimage counts as a successful inversion.",
+  "aliases": [
+    "OWF"
+  ]
+}

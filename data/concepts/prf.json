@@ -1,0 +1,9 @@
+{
+  "id": "prf",
+  "name": "Pseudorandom functions",
+  "kind": "primitive",
+  "description": "An efficiently evaluable keyed family whose function under a secret random key is indistinguishable from a uniform random function to an efficient oracle algorithm.",
+  "aliases": [
+    "PRF"
+  ]
+}

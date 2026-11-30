@@ -1,0 +1,11 @@
+{
+  "id": "ind-cca2-pke",
+  "name": "IND-CCA2 public-key encryption",
+  "kind": "primitive",
+  "description": "Public-key encryption whose challenge ciphertext hides the chosen message even with adaptive decryption queries before and after the challenge, except for decrypting the challenge itself.",
+  "aliases": [
+    "IND-CCA2",
+    "CCA2",
+    "PKE"
+  ]
+}

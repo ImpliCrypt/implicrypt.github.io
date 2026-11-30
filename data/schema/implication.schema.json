@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "premises", "conclusion", "statement", "paper"],
+  "properties": {
+    "id": { "$ref": "#/$defs/id" },
+    "premises": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/id" }
+    },
+    "conclusion": { "$ref": "#/$defs/id" },
+    "statement": { "$ref": "#/$defs/text" },
+    "paper": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "authors", "year", "url", "locator"],
+      "properties": {
+        "title": { "$ref": "#/$defs/text" },
+        "authors": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+        "year": { "type": "integer", "minimum": 1 },
+        "url": { "type": "string", "pattern": "^https://[^\\s]+$" },
+        "locator": { "$ref": "#/$defs/text" }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "text": { "type": "string", "pattern": "\\S" }
+  }
+}

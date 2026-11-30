@@ -1,0 +1,9 @@
+{
+  "id": "prp",
+  "name": "Pseudorandom permutations",
+  "kind": "primitive",
+  "description": "An efficiently invertible keyed permutation family that looks like a uniform random permutation to an efficient algorithm with forward oracle access.",
+  "aliases": [
+    "PRP"
+  ]
+}

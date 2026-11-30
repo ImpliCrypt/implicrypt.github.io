@@ -1,0 +1,11 @@
+{
+  "id": "ind-cpa-pke",
+  "name": "IND-CPA public-key encryption",
+  "kind": "primitive",
+  "description": "Public-key encryption whose challenge ciphertext hides which of two chosen equal-length messages was encrypted under a chosen-plaintext attack.",
+  "aliases": [
+    "IND-CPA",
+    "CPA",
+    "PKE"
+  ]
+}

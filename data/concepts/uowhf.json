@@ -1,0 +1,10 @@
+{
+  "id": "uowhf",
+  "name": "Universal one-way hash functions",
+  "kind": "primitive",
+  "description": "An efficiently sampled hash family in which finding a collision for a target chosen before seeing the hash key is computationally hard.",
+  "aliases": [
+    "UOWHF",
+    "TCR"
+  ]
+}

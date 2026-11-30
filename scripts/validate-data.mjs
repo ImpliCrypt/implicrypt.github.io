@@ -1,0 +1,90 @@
+import { readdir, readFile } from 'node:fs/promises'
+import { basename, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import Ajv2020 from 'ajv/dist/2020.js'
+
+const data = fileURLToPath(new URL('../data/', import.meta.url))
+const ajv = new Ajv2020({ allErrors: true })
+const errors = []
+
+async function readRecords(directory, schemaName) {
+  const schema = JSON.parse(await readFile(join(data, 'schema', `${schemaName}.schema.json`), 'utf8'))
+  const validate = ajv.compile(schema)
+  const records = new Map()
+  const seenIds = new Set()
+
+  const entries = await readdir(join(data, directory), { withFileTypes: true })
+  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    if (!entry.name.endsWith('.json')) continue
+    const file = `${directory}/${entry.name}`
+    if (!entry.isFile()) {
+      errors.push(`data/${file} — each record must be a regular JSON file`)
+      continue
+    }
+
+    let record
+    try {
+      record = JSON.parse(await readFile(join(data, file), 'utf8'))
+    } catch (error) {
+      errors.push(`data/${file} — ${error.message}`)
+      continue
+    }
+
+    if (!validate(record)) {
+      for (const error of validate.errors) {
+        const field = error.params.missingProperty ?? error.params.additionalProperty
+        const path = field ? `${error.instancePath}/${field}` : error.instancePath || '/'
+        errors.push(`data/${file} ${path} — ${error.message}`)
+      }
+      continue
+    }
+
+    if (record.id !== basename(entry.name, '.json')) {
+      errors.push(`data/${file} /id — must match the filename`)
+    }
+    if (seenIds.has(record.id)) {
+      errors.push(`data/${file} /id — duplicate ID "${record.id}"`)
+    }
+    seenIds.add(record.id)
+    records.set(file, record)
+  }
+
+  return records
+}
+
+function isPaperUrl(value) {
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && url.hostname && !url.username && !url.password
+  } catch {
+    return false
+  }
+}
+
+const [concepts, implications] = await Promise.all([
+  readRecords('concepts', 'concept'),
+  readRecords('implications', 'implication'),
+])
+const conceptIds = new Set([...concepts.values()].map(({ id }) => id))
+
+for (const [file, implication] of implications) {
+  if (conceptIds.has(implication.id)) {
+    errors.push(`data/${file} /id — ID "${implication.id}" is already used by a concept`)
+  }
+  if (!conceptIds.has(implication.conclusion)) {
+    errors.push(`data/${file} /conclusion — unknown concept "${implication.conclusion}"`)
+  }
+  implication.premises.forEach((id, index) => {
+    if (!conceptIds.has(id)) errors.push(`data/${file} /premises/${index} — unknown concept "${id}"`)
+  })
+  if (!isPaperUrl(implication.paper.url)) {
+    errors.push(`data/${file} /paper/url — must be a valid HTTPS URL without credentials`)
+  }
+}
+
+if (errors.length) {
+  console.error(errors.sort().join('\n'))
+  process.exitCode = 1
+} else {
+  console.log(`Validated ${concepts.size} concepts and ${implications.size} implications.`)
+}

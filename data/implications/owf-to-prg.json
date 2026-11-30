@@ -1,0 +1,20 @@
+{
+  "id": "owf-to-prg",
+  "premises": [
+    "owf"
+  ],
+  "conclusion": "prg",
+  "statement": "Every one-way function yields a cryptographic pseudorandom generator.",
+  "paper": {
+    "title": "A Pseudorandom Generator from Any One-Way Function",
+    "authors": [
+      "Johan Håstad",
+      "Russell Impagliazzo",
+      "Leonid A. Levin",
+      "Michael Luby"
+    ],
+    "year": 1999,
+    "url": "https://johanhastad.se/prgfromowf.pdf",
+    "locator": "Sections 4.9 and 6"
+  }
+}

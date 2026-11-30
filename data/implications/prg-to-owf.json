@@ -1,0 +1,13 @@
+{
+  "id": "prg-to-owf",
+  "premises": ["prg"],
+  "conclusion": "owf",
+  "statement": "A pseudorandom generator can be stretched so that its image is sparse. An efficient inverter would then distinguish its output from uniform by checking a candidate seed.",
+  "paper": {
+    "title": "Foundations of Cryptography – A Primer",
+    "authors": ["Oded Goldreich"],
+    "year": 2005,
+    "url": "https://www.wisdom.weizmann.ac.il/~oded/PSX/foc-sur04c.pdf#page=16",
+    "locator": "Section 3.2, proof of the converse of Theorem 3.4"
+  }
+}

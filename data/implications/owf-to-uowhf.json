@@ -1,0 +1,18 @@
+{
+  "id": "owf-to-uowhf",
+  "premises": [
+    "owf"
+  ],
+  "conclusion": "uowhf",
+  "statement": "Every one-way function yields a universal one-way hash family. The construction bounds the probability of finding a collision for a target fixed before the hash key is sampled.",
+  "paper": {
+    "title": "On Constructing Universal One-Way Hash Functions from Arbitrary One-Way Functions",
+    "authors": [
+      "Jonathan Katz",
+      "Chiu-Yuen Koo"
+    ],
+    "year": 2005,
+    "url": "https://www.cs.umd.edu/~jkatz/papers/rompel.pdf",
+    "locator": "Section 3, including the final uniform construction"
+  }
+}

@@ -1,0 +1,54 @@
+# Contributing to CryptoAtlas
+
+## Submit a result through GitHub
+
+1. Open `data/concepts/` and find the IDs of the premises and conclusion. The ID is the filename without `.json`.
+2. In `data/implications/`, choose **Add file** then **Create new file**. Use a short lowercase, hyphen-separated filename and put the same ID in the JSON.
+3. Copy the example below and replace the values with your result. List every required premise in `premises`. Each listed premise must hold for the cited implication.
+4. Choose **Commit changes** and create a branch. If you have read-only access, GitHub will prompt you to make a fork. Open a pull request and mention where the paper proves the result.
+5. Check the validation output in the pull request. If you are working locally, run `npm ci` once and then `npm run validate:data` before committing.
+
+Use [GitHub’s file creation guide](https://docs.github.com/en/repositories/working-with-files/managing-files/creating-new-files) for screenshots of the web workflow.
+
+## Implication example
+
+This record already exists. Copy its structure and use a new ID when adding a result.
+
+```json
+{
+  "id": "ddh-and-uowhf-to-ind-cca2",
+  "premises": ["ddh", "uowhf"],
+  "conclusion": "ind-cca2-pke",
+  "statement": "The basic Cramer–Shoup construction achieves adaptive chosen-ciphertext security when DDH is hard in the underlying group and the scheme uses a suitable universal one-way hash family.",
+  "paper": {
+    "title": "A Practical Public Key Cryptosystem Provably Secure Against Adaptive Chosen Ciphertext Attack",
+    "authors": ["Ronald Cramer", "Victor Shoup"],
+    "year": 1998,
+    "url": "https://people.csail.mit.edu/alinush/6.857-spring-2015/papers/cramer-shoup.pdf",
+    "locator": "Theorem 1 (the basic construction)"
+  }
+}
+```
+
+## Adding a concept
+
+When a concept is missing, add a file under `data/concepts/` in the same pull request. Specify its security notion where relevant and choose `primitive` or `assumption` for `kind`. Acronyms and alternate names can go in the optional `aliases` array.
+
+```json
+{
+  "id": "prg",
+  "name": "Pseudorandom generators",
+  "kind": "primitive",
+  "description": "An efficient deterministic algorithm that stretches a short uniform seed into a longer string computationally indistinguishable from a uniform string of the same length.",
+  "aliases": ["PRG"]
+}
+```
+
+## What reviewers check
+
+- The premises suffice jointly for the conclusion in the cited proof. State any restrictions on the parameters, security notion or adversary model.
+- The HTTPS link leads to the paper or its publisher’s record. Give the theorem, section or page where the proof appears.
+- The change uses existing concept IDs where the definitions agree. Create a separate concept for a materially different security notion.
+- Submit each direction of an equivalence as its own result, with a proof reference for that direction.
+
+The JSON Schemas are in [data/schema](data/schema/). Automated checks verify structure and references. Reviewers verify the claim against the paper.

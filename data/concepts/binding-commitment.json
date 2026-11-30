@@ -1,0 +1,9 @@
+{
+  "id": "binding-commitment",
+  "name": "Statistically binding commitment",
+  "kind": "primitive",
+  "description": "An interactive bit commitment that computationally hides the committed bit and, except with negligible probability, prevents even an unbounded sender from opening it both ways.",
+  "aliases": [
+    "Bit commitment"
+  ]
+}

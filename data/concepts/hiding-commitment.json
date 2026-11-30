@@ -1,0 +1,9 @@
+{
+  "id": "hiding-commitment",
+  "name": "Statistically hiding commitment",
+  "kind": "primitive",
+  "description": "A commitment whose transcript statistically hides the committed value, while computationally bounding the sender’s ability to open it to two different values.",
+  "aliases": [
+    "Statistical commitment"
+  ]
+}

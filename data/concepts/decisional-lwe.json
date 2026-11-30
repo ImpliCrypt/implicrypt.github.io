@@ -1,0 +1,10 @@
+{
+  "id": "decisional-lwe",
+  "name": "Decisional learning with errors",
+  "kind": "assumption",
+  "description": "For specified modulus and error parameters, random linear equations with a shared secret and small errors are computationally indistinguishable from uniform samples.",
+  "aliases": [
+    "LWE",
+    "DLWE"
+  ]
+}

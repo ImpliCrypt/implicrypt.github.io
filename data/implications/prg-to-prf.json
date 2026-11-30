@@ -1,0 +1,19 @@
+{
+  "id": "prg-to-prf",
+  "premises": [
+    "prg"
+  ],
+  "conclusion": "prf",
+  "statement": "A length-doubling pseudorandom generator yields a pseudorandom function by walking a binary tree of seeds. A cryptographic pseudorandom generator can be amplified to the required stretch.",
+  "paper": {
+    "title": "How to Construct Random Functions",
+    "authors": [
+      "Oded Goldreich",
+      "Shafi Goldwasser",
+      "Silvio Micali"
+    ],
+    "year": 1986,
+    "url": "https://www.wisdom.weizmann.ac.il/~oded/X/ggm.pdf",
+    "locator": "Sections 3.2–3.3, Theorem 3"
+  }
+}
