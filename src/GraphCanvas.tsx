@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import type { KeyboardEvent } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import {
   Background, BackgroundVariant, BaseEdge, Handle, MarkerType, MiniMap, ReactFlow, getNodesBounds,
   useReactFlow, useStore,
@@ -10,8 +10,9 @@ import type { AtlasEdge, AtlasNode } from './layout'
 
 export type Selection = { type: 'concept' | 'result'; id: string }
 
-const resultStroke = '#596882'
-const selectedStroke = '#5b41c9'
+const resultStroke = '#6e7190'
+const selectedStroke = '#5237ad'
+const premiseStroke = '#91611c'
 
 function NodeHandles({ sourcePosition, targetPosition }: NodeProps<AtlasNode>) {
   return (
@@ -25,12 +26,16 @@ function NodeHandles({ sourcePosition, targetPosition }: NodeProps<AtlasNode>) {
 function ConceptNode(props: NodeProps<AtlasNode>) {
   const { data, selected } = props
   const concept = data.concept!
+  const acronym = concept.aliases?.find((alias) => /^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(alias))
   return (
-    <div className={`concept-node ${concept.kind}${selected ? ' is-selected' : ''}${data.context ? ' is-context' : ''}`}>
+    <div className={`concept-node ${concept.kind}${selected ? ' is-selected' : ''}${data.context ? ' is-context' : ''}`}
+      data-acronym={Boolean(acronym)}>
       <NodeHandles {...props} />
       <div className="node-meta">
-        <span className={`kind-mark ${concept.kind}`} />
-        <span>{data.context ? 'Also required' : concept.kind}</span>
+        <span aria-hidden="true" className={`kind-mark ${concept.kind}`} />
+        {acronym && <span className="node-acronym">{acronym}</span>}
+        {!acronym && !data.context && <span className="node-kind">{concept.kind}</span>}
+        {data.context && <span className="node-kind">Also required</span>}
       </div>
       <span className="node-name">{concept.name}</span>
     </div>
@@ -57,16 +62,16 @@ function ImplicationEdge({ id, data, selected, markerEnd, label }: EdgeProps<Atl
       markerEnd={markerEnd}
       interactionWidth={16}
       style={{
-        stroke: selected ? selectedStroke : premise ? '#a16b20' : resultStroke,
-        strokeWidth: selected ? 2.2 : 1.65,
+        stroke: selected ? selectedStroke : premise ? premiseStroke : resultStroke,
+        strokeWidth: selected ? 2.6 : 1.8,
         strokeLinecap: 'round',
         strokeDasharray: premise ? '5 4' : undefined,
       }}
       label={label}
       labelX={data.labelPoint?.x}
       labelY={data.labelPoint?.y}
-      labelStyle={{ fill: '#3e4b65', fontSize: 12, fontWeight: 600 }}
-      labelBgStyle={{ fill: '#fff', fillOpacity: 0.96 }}
+      labelStyle={{ fill: 'var(--text-muted)', fontSize: 12, fontWeight: 650 }}
+      labelBgStyle={{ fill: 'var(--surface)', fillOpacity: 0.96 }}
       labelBgPadding={[6, 4]}
       labelBgBorderRadius={4}
     />
@@ -83,8 +88,29 @@ const minZoom = 0.01
 const maxZoom = 2.2
 
 function nodeColor(node: AtlasNode) {
-  if (node.type === 'and') return '#bc8b47'
-  return node.data.concept?.kind === 'assumption' ? '#3d929c' : '#8878d6'
+  if (node.type === 'and') return '#ad803e'
+  return node.data.concept?.kind === 'assumption' ? '#50878c' : '#8976b8'
+}
+
+function animationDuration() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180
+}
+
+function ZoomControls({ onFit, empty }: { onFit: () => void; empty: boolean }) {
+  const { zoomIn, zoomOut } = useReactFlow()
+  const percent = useStore((state) => Math.round(state.transform[2] * 100))
+
+  return (
+    <div className="zoom-controls" role="group" aria-label="Graph controls">
+      <button type="button" aria-label="Zoom out" title="Zoom out" disabled={empty}
+        onClick={() => void zoomOut({ duration: animationDuration() })}><Minus size={17} aria-hidden="true" /></button>
+      <span className="zoom-level">{empty ? '—' : `${percent}%`}</span>
+      <button type="button" aria-label="Zoom in" title="Zoom in" disabled={empty}
+        onClick={() => void zoomIn({ duration: animationDuration() })}><Plus size={17} aria-hidden="true" /></button>
+      <button type="button" className="fit-button" aria-label="Fit graph" title="Fit graph" disabled={empty}
+        onClick={onFit}><Maximize size={16} aria-hidden="true" /></button>
+    </div>
+  )
 }
 
 type Layout = { nodes: AtlasNode[]; edges: AtlasEdge[] }
@@ -93,14 +119,16 @@ interface Props {
   layout: Layout
   selection: Selection | null
   edgeLabels: boolean
-  onSelect: (selection: Selection) => void
+  onSelect: (selection: Selection, moveFocusToDetails?: boolean) => void
+  children: ReactNode
 }
 
-export function GraphCanvas({ layout, selection, edgeLabels, onSelect }: Props) {
+export function GraphCanvas({ layout, selection, edgeLabels, onSelect, children }: Props) {
   const flow = useReactFlow<AtlasNode, AtlasEdge>()
   const viewportReady = useStore((state) => state.panZoom !== null && state.width > 0 && state.height > 0)
   const width = useStore((state) => state.width)
   const height = useStore((state) => state.height)
+  const overview = useStore((state) => state.transform[2] < 0.56)
   const lastView = useRef<{ layout: Layout; width: number; height: number; selection: Selection | null } | null>(null)
   const nodes = useMemo(() => layout.nodes.map((node) => ({
     ...node,
@@ -127,7 +155,7 @@ export function GraphCanvas({ layout, selection, edgeLabels, onSelect }: Props) 
 
   function fitGraph() {
     if (layout.nodes.length) {
-      void flow.fitBounds(getNodesBounds(layout.nodes), { padding: 0.16, duration: 180 })
+      void flow.fitBounds(getNodesBounds(layout.nodes), { padding: 0.1, duration: animationDuration() })
     }
   }
 
@@ -139,11 +167,11 @@ export function GraphCanvas({ layout, selection, edgeLabels, onSelect }: Props) 
     if (previous?.layout !== layout || previous.width !== width || previous.height !== height) {
       if (layout.nodes.length) {
         const bounds = getNodesBounds(layout.nodes)
-        const readingZoom = 0.62
-        if (!previous && width < 470 && bounds.width * readingZoom > width) {
+        const readingZoom = Math.min(0.52, height / (bounds.height * 1.08))
+        if (!previous && width < 480 && bounds.width * readingZoom > width) {
           void flow.setCenter(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { zoom: readingZoom })
         } else {
-          void flow.fitBounds(bounds, { padding: 0.16, duration: previous ? 180 : 0 })
+          void flow.fitBounds(bounds, { padding: 0.1, duration: previous ? animationDuration() : 0 })
         }
       }
     } else if (selection?.type === 'concept' && selection !== previous.selection) {
@@ -152,20 +180,20 @@ export function GraphCanvas({ layout, selection, edgeLabels, onSelect }: Props) 
         void flow.setCenter(
           node.position.x + (node.width ?? 0) / 2,
           node.position.y + (node.height ?? 0) / 2,
-          { zoom: Math.max(flow.getZoom(), 0.85), duration: 180 },
+          { zoom: Math.max(flow.getZoom(), 0.85), duration: animationDuration() },
         )
       }
     }
   }, [flow, layout, selection, viewportReady, width, height])
 
-  function selectNode(node: AtlasNode) {
+  function selectNode(node: AtlasNode, moveFocusToDetails = false) {
     onSelect(node.data.resultId
       ? { type: 'result', id: node.data.resultId }
-      : { type: 'concept', id: node.id })
+      : { type: 'concept', id: node.id }, moveFocusToDetails)
   }
 
-  function selectEdge(edge: AtlasEdge) {
-    if (edge.data) onSelect({ type: 'result', id: edge.data.resultId })
+  function selectEdge(edge: AtlasEdge, moveFocusToDetails = false) {
+    if (edge.data) onSelect({ type: 'result', id: edge.data.resultId }, moveFocusToDetails)
   }
 
   function handleKeys(event: KeyboardEvent<HTMLDivElement>) {
@@ -178,8 +206,8 @@ export function GraphCanvas({ layout, selection, edgeLabels, onSelect }: Props) 
       if (node || edge) {
         event.preventDefault()
         event.stopPropagation()
-        if (node) selectNode(node)
-        else if (edge) selectEdge(edge)
+        if (node) selectNode(node, true)
+        else if (edge) selectEdge(edge, true)
       }
     }
 
@@ -203,43 +231,50 @@ export function GraphCanvas({ layout, selection, edgeLabels, onSelect }: Props) 
   }
 
   return (
-    <div
-      className="graph-canvas"
-      role="region"
-      aria-label="Implication graph. Use arrow keys to pan and plus or minus to zoom."
-      tabIndex={0}
-      onKeyDownCapture={handleKeys}
-    >
-      <ReactFlow<AtlasNode, AtlasEdge>
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={nodeTypes}
-        edgeTypes={edgeTypes}
-        onNodeClick={(_, node) => selectNode(node)}
-        onEdgeClick={(_, edge) => selectEdge(edge)}
-        ariaLabelConfig={flowAria}
-        nodesDraggable={false}
-        nodesConnectable={false}
-        edgesReconnectable={false}
-        zoomOnDoubleClick={false}
-        onlyRenderVisibleElements={layout.nodes.length > 150}
-        minZoom={minZoom}
-        maxZoom={maxZoom}
-        deleteKeyCode={null}
+    <>
+      <div
+        className="graph-canvas"
+        id="graph-canvas"
+        data-overview={overview}
+        role="region"
+        aria-label="Implication graph. Use arrow keys to pan and plus or minus to zoom."
+        tabIndex={0}
+        onKeyDownCapture={handleKeys}
       >
-        <Background variant={BackgroundVariant.Dots} gap={21} size={1.2} color="#c3ccde" />
-        {nodes.length > 0 && (
-          <MiniMap<AtlasNode> position="bottom-right" nodeColor={nodeColor} nodeBorderRadius={5} pannable zoomable
-            style={width < 470 ? { width: 112, height: 72 } : { width: 148, height: 91 }}
-            maskColor="rgba(210, 218, 234, .52)" ariaLabel="Graph minimap" />
+        <ReactFlow<AtlasNode, AtlasEdge>
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          onNodeClick={(_, node) => selectNode(node)}
+          onEdgeClick={(_, edge) => selectEdge(edge)}
+          ariaLabelConfig={flowAria}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          edgesReconnectable={false}
+          zoomOnDoubleClick={false}
+          onlyRenderVisibleElements={layout.nodes.length > 150}
+          minZoom={minZoom}
+          maxZoom={maxZoom}
+          deleteKeyCode={null}
+        >
+          <Background variant={BackgroundVariant.Lines} gap={56} color="#e0dcec" lineWidth={0.7} />
+          {layout.nodes.length > 1 && width >= 480 && (
+            <MiniMap<AtlasNode> position="bottom-right" nodeColor={nodeColor} nodeBorderRadius={4} pannable zoomable
+              style={{ width: 128, height: 78 }} maskColor="rgba(207, 200, 226, .42)" ariaLabel="Graph minimap" />
+          )}
+        </ReactFlow>
+        {nodes.length === 0 && (
+          <div className="graph-empty">
+            <strong>No visible concepts</strong>
+            <p>Enable Primitives or Assumptions in Display.</p>
+          </div>
         )}
-      </ReactFlow>
-      {nodes.length === 0 && <p className="graph-empty">No concepts match the current filters.</p>}
-      <div className="zoom-controls" aria-label="Graph controls">
-        <button type="button" aria-label="Zoom in" title="Zoom in" onClick={() => void flow.zoomIn({ duration: 150 })}><Plus size={18} /></button>
-        <button type="button" aria-label="Zoom out" title="Zoom out" onClick={() => void flow.zoomOut({ duration: 150 })}><Minus size={18} /></button>
-        <button type="button" aria-label="Fit graph" title="Fit graph" onClick={fitGraph}><Maximize size={16} /></button>
       </div>
-    </div>
+      <div className="graph-status">
+        <ZoomControls onFit={fitGraph} empty={!nodes.length} />
+        {children}
+      </div>
+    </>
   )
 }

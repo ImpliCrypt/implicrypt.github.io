@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import {
-  BookOpen, ChevronDown, ChevronRight, Crosshair, ExternalLink, GitFork,
-  Layers2, Network, Search, SlidersHorizontal, X,
+  ArrowDown, ArrowRight, ChevronDown, ChevronRight, Crosshair, ExternalLink,
+  GitFork, Network, Search, SlidersHorizontal, X,
 } from 'lucide-react'
 import { citationLabel, conceptById, concepts, implicationById, implications } from './catalog'
 import type { Concept, ConceptKind, Implication } from './catalog'
@@ -31,6 +31,10 @@ function KindMark({ kind }: { kind: ConceptKind }) {
   return <span aria-hidden="true" className={`kind-mark ${kind}`} />
 }
 
+function Count({ count, noun }: { count: number; noun: string }) {
+  return <span><strong>{count}</strong> {noun}{count === 1 ? '' : 's'}</span>
+}
+
 function RelationList({ title, results, onOpen }: {
   title: 'Incoming' | 'Outgoing'
   results: Implication[]
@@ -40,7 +44,7 @@ function RelationList({ title, results, onOpen }: {
 
   return (
     <section className="relations">
-      <h3>{title}</h3>
+      <h4>{title}</h4>
       <ul>
         {results.map((result) => (
           <li key={result.id}>
@@ -64,16 +68,24 @@ function RelationList({ title, results, onOpen }: {
 
 export function Atlas() {
   const [query, setQuery] = useState('')
+  const [indexOpen, setIndexOpen] = useState(false)
   const [selection, setSelection] = useState<Selection | null>(null)
   const [focusId, setFocusId] = useState<string>()
   const [mode, setMode] = useState<ViewMode>('all')
   const [kinds, setKinds] = useState<ReadonlySet<ConceptKind>>(() => new Set(kindOptions))
   const [direction, setDirection] = useState<Direction>('both')
   const [depth, setDepth] = useState<Depth>(Infinity)
-  const [orientation, setOrientation] = useState<Orientation>('LR')
+  const [orientation, setOrientation] = useState<Orientation>(
+    () => window.matchMedia('(max-width: 700px)').matches ? 'TB' : 'LR',
+  )
   const [edgeLabels, setEdgeLabels] = useState(false)
   const viewMenu = useRef<HTMLDetailsElement>(null)
   const conceptSearch = useRef<HTMLInputElement>(null)
+  const browseButton = useRef<HTMLButtonElement>(null)
+  const detailsHeading = useRef<HTMLHeadingElement>(null)
+  const detailTitle = useRef<HTMLHeadingElement>(null)
+  const detailsContent = useRef<HTMLDivElement>(null)
+  const focusDetails = useRef(false)
   const activeFocus = mode === 'focus' ? focusId : undefined
 
   const graph = useMemo(
@@ -88,14 +100,39 @@ export function Atlas() {
   const selectedConcept = selection?.type === 'concept' ? conceptById.get(selection.id) : undefined
   const selectedResult = selection?.type === 'result' ? implicationById.get(selection.id) : undefined
   const focusedConcept = focusId ? conceptById.get(focusId) : undefined
+  useEffect(() => {
+    if (detailsContent.current) detailsContent.current.scrollTop = 0
+    if (focusDetails.current) {
+      detailTitle.current?.focus()
+      focusDetails.current = false
+    }
+  }, [selection])
 
-  function select(next: Selection) {
+  useEffect(() => {
+    function dismissDisplay(event: PointerEvent) {
+      const menu = viewMenu.current
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false
+    }
+    document.addEventListener('pointerdown', dismissDisplay)
+    return () => document.removeEventListener('pointerdown', dismissDisplay)
+  }, [])
+
+  function select(next: Selection, moveFocusToDetails = false) {
+    focusDetails.current = moveFocusToDetails
     setSelection(next)
     if (next.type === 'concept') {
       setFocusId(next.id)
       const { kind } = conceptById.get(next.id)!
       if (!kinds.has(kind)) setKinds(new Set([...kinds, kind]))
     }
+  }
+
+  function selectFromIndex(id: string) {
+    if (browseButton.current?.getClientRects().length && document.activeElement !== conceptSearch.current) {
+      browseButton.current.focus()
+    }
+    setIndexOpen(false)
+    select({ type: 'concept', id })
   }
 
   function toggleKind(kind: ConceptKind) {
@@ -129,6 +166,7 @@ export function Atlas() {
 
   function closeMenu(event: KeyboardEvent<HTMLDetailsElement>) {
     if (event.key === 'Escape' && viewMenu.current) {
+      event.stopPropagation()
       viewMenu.current.open = false
       viewMenu.current.querySelector('summary')?.focus()
     }
@@ -136,46 +174,66 @@ export function Atlas() {
 
   return (
     <div className="app">
-      <a className="skip-link" href="#workspace">Skip to graph</a>
+      <a className="skip-link" href="#graph-canvas">Skip to graph</a>
       <header className="site-header">
         <div className="header-inner">
-          <div className="wordmark"><span className="brand-icon"><Network size={21} /></span>CryptoAtlas</div>
-          <div className="header-context"><BookOpen size={16} aria-hidden="true" /> Cryptography reference</div>
+          <div className="wordmark"><Network size={22} aria-hidden="true" /> CryptoAtlas</div>
+          <span className="header-context">Cryptography reference</span>
         </div>
       </header>
 
       <main className="main" id="workspace">
         <div className="page-intro">
           <h1>Implication explorer</h1>
-          <p>Trace what cryptographic assumptions and primitives imply, and find the papers behind each result.</p>
+          <p>Explore what cryptographic primitives and assumptions imply, and find the proofs.</p>
         </div>
 
         <div className="workspace">
-          <aside className="panel explorer" aria-labelledby="explore-title">
+          <aside className="explorer" aria-labelledby="explore-title">
             <div className="explorer-header">
-              <h2 id="explore-title"><Layers2 size={18} aria-hidden="true" /> Concepts</h2>
+              <div className="explorer-heading">
+                <h2 id="explore-title">Concept index</h2>
+                <span className="index-count" aria-live="polite">
+                  {searchResults.length}<span className="sr-only"> matching concepts</span>
+                </span>
+              </div>
               <div className="search-field">
                 <Search size={16} aria-hidden="true" />
                 <input
                   ref={conceptSearch}
                   type="search"
                   aria-label="Search concepts"
-                  placeholder="Search name or acronym"
+                  placeholder="Search concepts"
                   value={query}
-                  onChange={(event) => setQuery(event.target.value)}
+                  onChange={(event) => {
+                    setQuery(event.target.value)
+                    setIndexOpen(true)
+                  }}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter' && searchResults[0]) select({ type: 'concept', id: searchResults[0].id })
+                    if (event.key === 'Enter' && searchResults[0]) selectFromIndex(searchResults[0].id)
                   }}
                 />
                 {query && (
                   <button type="button" className="icon-button" aria-label="Clear search" onClick={() => {
                     setQuery('')
+                    setIndexOpen(true)
                     conceptSearch.current?.focus()
-                  }}><X size={15} /></button>
+                  }}><X size={15} aria-hidden="true" /></button>
                 )}
               </div>
+              <button
+                type="button"
+                className="browse-button"
+                ref={browseButton}
+                aria-controls="concept-results"
+                aria-expanded={indexOpen}
+                aria-label={`Concept index (${searchResults.length})`}
+                onClick={() => setIndexOpen(!indexOpen)}
+              >
+                Index <ChevronDown size={15} aria-hidden="true" />
+              </button>
             </div>
-            <div className="index" aria-label="Concept results">
+            <div className="index" id="concept-results" data-expanded={indexOpen}>
               {searchResults.length ? (
                 <ul>
                   {searchResults.map((concept) => (
@@ -184,7 +242,7 @@ export function Atlas() {
                         type="button"
                         className={`concept-row${selectedConcept?.id === concept.id ? ' active' : ''}`}
                         aria-pressed={selectedConcept?.id === concept.id}
-                        onClick={() => select({ type: 'concept', id: concept.id })}
+                        onClick={() => selectFromIndex(concept.id)}
                       >
                         <KindMark kind={concept.kind} />
                         <span>
@@ -195,52 +253,26 @@ export function Atlas() {
                     </li>
                   ))}
                 </ul>
-              ) : <p className="no-results">No matching concepts.</p>}
+              ) : (
+                <p className="no-results" role="status">
+                  {kinds.size ? 'No matching concepts. Try another name or acronym.' : 'Enable a concept type in Display.'}
+                </p>
+              )}
             </div>
           </aside>
 
-          <section className="panel graph-panel" aria-labelledby="graph-title">
+          <section className="graph-panel" aria-label="Implication graph">
             <div className="graph-bar">
-              <div className="graph-heading">
-                <h2 id="graph-title"><Network size={18} aria-hidden="true" /> Implication graph</h2>
-                <p aria-live="polite">
-                  {graph.concepts.length} {graph.concepts.length === 1 ? 'concept' : 'concepts'}
-                  <span aria-hidden="true"> · </span>
-                  {graph.implications.length} {graph.implications.length === 1 ? 'result' : 'results'}
-                </p>
+              <div className="scope-controls" role="group" aria-label="Graph scope">
+                <button type="button" aria-pressed={mode === 'all'} onClick={() => setMode('all')}>Full graph</button>
+                <button type="button" aria-pressed={mode === 'focus'} disabled={!focusedConcept}
+                  title={focusedConcept ? undefined : 'Select a concept to enable Focus'}
+                  onClick={() => setMode('focus')}><Crosshair size={15} aria-hidden="true" /> Focus</button>
               </div>
 
               <details className="view-menu" ref={viewMenu} onKeyDown={closeMenu}>
-                <summary className="view-toggle"><SlidersHorizontal size={16} /> View <ChevronDown size={15} /></summary>
+                <summary className="view-toggle"><SlidersHorizontal size={16} aria-hidden="true" /> Display <ChevronDown size={14} aria-hidden="true" /></summary>
                 <div className="view-popover">
-                  <fieldset>
-                    <legend>Scope</legend>
-                    <div className="segmented">
-                      <button type="button" aria-pressed={mode === 'all'} onClick={() => setMode('all')}>All graph</button>
-                      <button type="button" aria-pressed={mode === 'focus'} disabled={!focusedConcept}
-                        onClick={() => setMode('focus')}>Focus</button>
-                    </div>
-                    {!focusedConcept && <p className="view-hint">Select a concept to enable Focus.</p>}
-                  </fieldset>
-                  {mode === 'focus' && (
-                    <fieldset>
-                      <legend>Paths</legend>
-                      <label className="select-field">Direction
-                        <select value={direction} onChange={(event) => changeDirection(event.target.value as Direction)}>
-                          {directionOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-                        </select>
-                      </label>
-                      <label className="select-field">Depth
-                        <select value={depth} onChange={(event) => changeDepth(Number(event.target.value))}>
-                          {depthOptions.map((option) => (
-                            <option key={option} value={option}>
-                              {option === Infinity ? 'All steps' : `${option} ${option === 1 ? 'step' : 'steps'}`}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </fieldset>
-                  )}
                   <fieldset>
                     <legend>Show</legend>
                     {kindOptions.map((kind) => (
@@ -267,59 +299,85 @@ export function Atlas() {
 
             {activeFocus && (
               <div className="focus-bar">
-                <Crosshair size={16} aria-hidden="true" />
-                <span>Focus on <strong>{focusedConcept?.name}</strong></span>
-                <button type="button" onClick={() => setMode('all')}>Show all</button>
+                <span className="focus-label"><Crosshair size={15} aria-hidden="true" /> {focusedConcept?.name}</span>
+                <div className="path-controls">
+                  <label>
+                    <span className="sr-only">Direction</span>
+                    <select value={direction} onChange={(event) => changeDirection(event.target.value as Direction)}>
+                      {directionOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    <span className="sr-only">Depth</span>
+                    <select value={depth} onChange={(event) => changeDepth(Number(event.target.value))}>
+                      {depthOptions.map((option) => (
+                        <option key={option} value={option}>
+                          {option === Infinity ? 'All steps' : `${option} ${option === 1 ? 'step' : 'steps'}`}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
               </div>
             )}
-            <GraphCanvas layout={layout} selection={selection} edgeLabels={edgeLabels} onSelect={select} />
-            <div className="graph-legend" aria-label="Graph legend">
+            <GraphCanvas layout={layout} selection={selection} edgeLabels={edgeLabels} onSelect={select}>
+              <div className="graph-counts" role="status">
+                <Count count={graph.concepts.length} noun="concept" />
+                <Count count={graph.implications.length} noun="result" />
+              </div>
+              {selection && (
+                <a className="details-jump" href="#details-title">View details <ArrowDown size={15} aria-hidden="true" /></a>
+              )}
+            </GraphCanvas>
+            <div className="graph-legend" role="group" aria-label="Graph legend">
               <span><KindMark kind="primitive" /> Primitive</span>
               <span><KindMark kind="assumption" /> Assumption</span>
-              <span><span className="and-mark" aria-hidden="true">AND</span> All premises required</span>
-              {selection && <a className="details-jump" href="#details">View details</a>}
+              <span><span className="and-mark">AND</span> All premises required</span>
             </div>
           </section>
 
-          <aside className="panel details-panel" id="details" aria-labelledby="details-title">
+          <aside className="details-panel" id="details" aria-labelledby="details-title">
             <div className="panel-heading">
-              <h2 id="details-title"><BookOpen size={18} aria-hidden="true" /> Details</h2>
+              <h2 id="details-title" ref={detailsHeading} tabIndex={-1}>Details</h2>
               {selection && (
-                <button type="button" className="icon-button" aria-label="Clear selection" onClick={() => setSelection(null)}>
-                  <X size={18} />
+                <button type="button" className="icon-button" aria-label="Clear selection" onClick={() => {
+                  setSelection(null)
+                  detailsHeading.current?.focus({ preventScroll: true })
+                }}>
+                  <X size={17} aria-hidden="true" />
                 </button>
               )}
             </div>
-            <div className="details-content">
+            <div className="details-content" ref={detailsContent}>
               {selectedConcept && (
                 <article>
                   <div className="detail-kind"><KindMark kind={selectedConcept.kind} /> {selectedConcept.kind}</div>
-                  <h3 className="detail-title">{selectedConcept.name}</h3>
+                  <h3 className="detail-title" ref={detailTitle} tabIndex={-1}>{selectedConcept.name}</h3>
                   <p>{selectedConcept.description}</p>
                   <button className="focus-button" type="button" aria-pressed={mode === 'focus'}
                     onClick={() => setMode(mode === 'focus' ? 'all' : 'focus')}>
-                    <Crosshair size={17} /> {mode === 'focus' ? 'Show all graph' : 'Focus on this concept'}
+                    <Crosshair size={16} aria-hidden="true" /> {mode === 'focus' ? 'Show full graph' : 'Focus on this concept'}
                   </button>
                   <RelationList title="Incoming"
                     results={implications.filter((result) => result.conclusion === selectedConcept.id)}
-                    onOpen={(id) => select({ type: 'result', id })} />
+                    onOpen={(id) => select({ type: 'result', id }, true)} />
                   <RelationList title="Outgoing"
                     results={implications.filter((result) => result.premises.includes(selectedConcept.id))}
-                    onOpen={(id) => select({ type: 'result', id })} />
+                    onOpen={(id) => select({ type: 'result', id }, true)} />
                 </article>
               )}
 
               {selectedResult && (
                 <article>
-                  <div className="detail-kind"><GitFork size={15} /> Implication</div>
-                  <h3 className="detail-title">{conceptById.get(selectedResult.conclusion)?.name}</h3>
+                  <div className="detail-kind"><GitFork size={15} aria-hidden="true" /> Implication</div>
+                  <h3 className="detail-title" ref={detailTitle} tabIndex={-1}>{conceptById.get(selectedResult.conclusion)?.name}</h3>
                   <p>{selectedResult.statement}</p>
                   <section className="premises">
-                    <h3>{selectedResult.premises.length === 1 ? 'Premise' : 'Required together'}</h3>
+                    <h4>{selectedResult.premises.length === 1 ? 'Premise' : 'Required together'}</h4>
                     <ul>
                       {selectedResult.premises.map((id) => (
                         <li key={id}>
-                          <button type="button" onClick={() => select({ type: 'concept', id })}>
+                          <button type="button" onClick={() => select({ type: 'concept', id }, true)}>
                             {conceptById.get(id)?.name}<ChevronRight size={15} aria-hidden="true" />
                           </button>
                         </li>
@@ -327,25 +385,24 @@ export function Atlas() {
                     </ul>
                   </section>
                   <section className="citation">
-                    <div className="citation-heading">
-                      <h3>Proof reference</h3>
-                      <a href={selectedResult.paper.url} target="_blank" rel="noopener noreferrer">
-                        Open paper <ExternalLink size={15} aria-hidden="true" />
-                      </a>
-                    </div>
+                    <h4>Proof reference</h4>
                     <p className="paper-title">{selectedResult.paper.title}</p>
                     <p>{selectedResult.paper.authors.join(', ')} · {selectedResult.paper.year}</p>
-                    <p>{selectedResult.paper.locator}</p>
+                    <p className="paper-locator">{selectedResult.paper.locator}</p>
+                    <a href={selectedResult.paper.url} target="_blank" rel="noopener noreferrer">
+                      Open paper <ExternalLink size={15} aria-hidden="true" />
+                    </a>
                   </section>
                 </article>
               )}
 
               {!selection && (
                 <div className="details-empty">
-                  <span className="reading-icon"><GitFork size={23} aria-hidden="true" /></span>
                   <h3>Reading the graph</h3>
-                  <p>Select a concept to see what it implies or which premises imply it.</p>
-                  <p>Select an arrow to read the result and open its proof reference.</p>
+                  <ul>
+                    <li><span className="reading-mark"><KindMark kind="primitive" /></span><span><strong>Select a concept</strong> to see what it implies and what implies it.</span></li>
+                    <li><ArrowRight size={17} aria-hidden="true" /><span><strong>Select an arrow</strong> to read the result and find its proof.</span></li>
+                  </ul>
                 </div>
               )}
             </div>
