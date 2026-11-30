@@ -1,5 +1,39 @@
 # Repository instructions
 
+CryptoAtlas is a static, client-side reference for implications between cryptographic primitives and assumptions. It uses React, TypeScript, Vite, React Flow (`@xyflow/react`), and Dagre. The JSON catalog is bundled at build time.
+
+## Setup and checks
+
+- Use Node.js 24 or newer. CI uses Node.js 24. Install dependencies with `npm ci`.
+- Run `npm run dev` to start Vite on loopback. Open the URL printed in the terminal.
+- For catalog changes, run `npm run validate:data`. For TypeScript changes, `npm run typecheck` provides a quick check.
+- Run `npm run build` to reproduce the pull-request CI check. It validates the catalog, checks TypeScript, and writes the static build to `dist/`. Run `npm run preview` after building to serve that output locally.
+- For UI or graph changes, exercise the affected interactions in the browser. Check keyboard navigation and a narrow viewport when changing controls or layout.
+
+## Where to make changes
+
+- `data/concepts/` and `data/implications/` contain one JSON record per file. `src/catalog.ts` imports these files with Vite glob imports, so new records are picked up automatically.
+- `data/schema/` defines the record shapes. `scripts/validate-data.mjs` checks those shapes, IDs, concept references, and proof URL format. Keep the schemas, the validator, and the types in `src/catalog.ts` aligned when changing the data model.
+- `src/main.tsx` mounts the app. `src/Atlas.tsx` owns search, selection, view settings, and the details panel. `src/styles.css` contains the shared and responsive styles.
+- `src/graph.ts` computes the visible subgraph. `src/layout.ts` converts it to React Flow nodes and edges using Dagre. `src/GraphCanvas.tsx` renders those elements and handles canvas interaction.
+
+## Catalog changes
+
+- Follow [CONTRIBUTING.md](CONTRIBUTING.md) for record examples and citation guidance. Match each filename to its lowercase, hyphen-separated `id`. Reuse existing concept IDs when the definitions agree. Update all premise and conclusion references if an ID changes.
+- List every jointly required premise in a single implication and use a separate record for each proved direction of an equivalence.
+- Check the claim against the cited proof. State applicable conditions on parameters, security notions, or adversary models. Link to the paper or its publisher record over HTTPS and give the theorem, section, or page in `paper.locator`. The automated validator checks the record and URL format. Verifying the proof is a separate review step.
+
+## Graph behavior
+
+- Preserve the meaning of joint premises. An implication with multiple premises displays an **AND** node, and a kind filter hides the implication if it excludes any premise or the conclusion.
+- In outgoing focus, show the other premises as **Also required** when they are present only as context. Traverse through conclusions and preserve the direction and depth settings. Support cycles such as `owf` ↔ `prg`.
+- For changes to traversal or layout, check a single-premise result and `ddh-and-uowhf-to-ind-cca2` in the relevant views. Check that selecting the AND node or any of its edges opens the same proof details.
+
+## Working in the repository
+
+- Check `git status --short` before editing, preserve existing user changes, and keep the diff focused on the request. Review `git diff --check` and the final diff before handing off.
+- Make changes in source files or catalog records. Keep generated `dist/` output and installed `node_modules/` out of the diff.
+
 ## Git commits
 
 - When the user asks for a commit, create it directly on `main`. Use the existing `main` branch and do not create another branch for the commit.
