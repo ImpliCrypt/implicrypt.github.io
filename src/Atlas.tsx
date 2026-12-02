@@ -183,10 +183,7 @@ export function Atlas() {
       </header>
 
       <main className="main" id="workspace">
-        <div className="page-intro">
-          <h1>Implication explorer</h1>
-          <p>Explore what cryptographic primitives and assumptions imply, and find the proofs.</p>
-        </div>
+        <h1 className="sr-only">Implication explorer</h1>
 
         <div className="workspace">
           <aside className="explorer" aria-labelledby="explore-title">
