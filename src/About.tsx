@@ -171,14 +171,6 @@ export function About() {
           </ul>
         </Section>
 
-        <Section id="sources-title" title="Sources and review">
-          <p>
-            CryptoAtlas is developed with the help of AI, but its results are verified by people. Every result
-            contributed to the catalog is checked by a human reviewer against the paper that proves it before
-            it is added.
-          </p>
-        </Section>
-
         <Section id="contribute-title" title="Contribute">
           <p>
             CryptoAtlas is open source and grows through contributions on GitHub. There are two ways to help,
