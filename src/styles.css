@@ -122,8 +122,8 @@
   --shadow-popover: 0 14px 32px -10px oklch(0 0 0 / .7);
 }
 
-/* Expressive title faces, as in astro-theme-matcha. They carry the extra variable axes (wdth, opsz, SOFT, WONK)
-   and are used only by page titles, so other pages skip the download. */
+/* Expressive faces, as in astro-theme-matcha, with the extra variable axes (wdth, opsz, SOFT, WONK).
+   Fraunces also sets the header wordmark, so it loads on every page; Roboto Flex Display only on the About page. */
 @font-face {
   font-family: "Roboto Flex Display";
   font-style: normal;
@@ -244,8 +244,7 @@ code, pre { font-family: var(--font-mono); }
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 1.125rem;
-  font-weight: 760;
+  font-size: 1.25rem;
   letter-spacing: -.025em;
 }
 .wordmark img { display: block; flex: none; }
@@ -878,13 +877,16 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
   line-height: 2.25rem;
   letter-spacing: -.025em;
 }
-.expressive-italic {
-  display: inline-block;
+/* The header wordmark shares the title's expressive italic, without the hover motion. */
+.expressive-italic, .wordmark-text {
   color: var(--accent);
   font-family: var(--font-expressive-serif);
   font-style: italic;
   font-weight: 720;
   font-variation-settings: "wght" 720, "opsz" 72, "SOFT" 100, "WONK" 1;
+}
+.expressive-italic {
+  display: inline-block;
   transition:
     font-variation-settings 360ms var(--ease-spring-soft),
     transform 360ms var(--ease-spring),
@@ -1154,8 +1156,9 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
   .details-content { padding: 14px 14px 20px; }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 500px) {
   .header-inner { gap: 4px 8px; }
+  .wordmark { font-size: 1.125rem; }
   .theme-toggle { margin-inline-start: 0; }
   .repo-label {
     position: absolute;
@@ -1167,7 +1170,7 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
   }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 410px) {
   .wordmark-text {
     position: absolute;
     width: 1px;
