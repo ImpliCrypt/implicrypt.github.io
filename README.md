@@ -1,24 +1,72 @@
-# CryptoAtlas
+<div align="center">
+  <img src="public/favicon.svg" alt="CryptoAtlas logo" width="96" height="96">
+  <h1>CryptoAtlas</h1>
+  <p><strong>An interactive map of implications between cryptographic primitives and assumptions.<br>Each implication links to the proof behind it.</strong></p>
 
-CryptoAtlas is an interactive reference for implications between cryptographic primitives and assumptions. Each implication links to the paper or section that proves it.
+  <p>
+    <a href="https://github.com/Herbrant/CryptoAtlas/actions/workflows/validate.yml"><img src="https://github.com/Herbrant/CryptoAtlas/actions/workflows/validate.yml/badge.svg" alt="Validate CryptoAtlas"></a>
+    <img src="https://img.shields.io/badge/node-%E2%89%A524-5fa04e?logo=nodedotjs&logoColor=white" alt="Node.js 24 or newer">
+    <img src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black" alt="React 19">
+    <img src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" alt="TypeScript 5.9">
+    <img src="https://img.shields.io/badge/Vite-7-646cff?logo=vite&logoColor=white" alt="Vite 7">
+  </p>
 
-## Run locally
+  <p>
+    <a href="#overview">Overview</a> ·
+    <a href="#getting-started">Getting started</a> ·
+    <a href="#contributing">Contributing</a> ·
+    <a href="#contributors">Contributors</a> ·
+    <a href="https://github.com/Herbrant/CryptoAtlas/issues">Report an issue</a>
+  </p>
+</div>
 
-Use Node.js 24 or newer.
+## Overview
+
+CryptoAtlas is a static, client-side reference for how cryptographic assumptions and primitives imply one another. The catalog contains one JSON record per concept or implication. Each implication states its conditions and cites the paper and the theorem, section or page that proves it.
+
+## Getting started
+
+You need [Node.js](https://nodejs.org/) 24 or newer.
 
 ```sh
+git clone https://github.com/Herbrant/CryptoAtlas.git
+cd CryptoAtlas
 npm ci
 npm run dev
 ```
 
-Open the URL Vite prints. To check the catalog and build the static site, run `npm run build`. Vite writes the output to `dist/`. Use `npm run preview` to serve that build locally.
+Open the URL that Vite prints in the terminal.
 
-## Explore the graph
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the Vite development server on loopback. |
+| `npm run validate:data` | Check catalog records against the JSON Schemas, IDs, concept references and proof URLs. |
+| `npm run typecheck` | Type-check the TypeScript sources. |
+| `npm run build` | Validate the catalog, type-check, and write the static site to `dist/`. CI runs this on every pull request. |
+| `npm run preview` | Serve the contents of `dist/` locally. |
 
-Search for a concept by name or acronym and select it to see its direct implications. Use **Focus** to follow incoming or outgoing paths. A goal with multiple premises is connected through **AND**. When following outgoing paths, **Also required** marks a premise displayed for context. Open any result to inspect its conditions and proof reference.
+## Contributing
 
-The two edges linking pseudorandom generators and one-way functions represent the equivalence stated by [Håstad, Impagliazzo, Levin and Luby](https://johanhastad.se/prgfromowf.pdf). The edge from pseudorandom generators to one-way functions links to [Goldreich’s explicit proof of that direction](https://www.wisdom.weizmann.ac.il/~oded/PSX/foc-sur04c.pdf#page=16).
+Contributions are welcome, whether a new concept, a new implication, a correction to a condition or citation, or an improvement to the interface.
 
-## Contribute
+To add a result:
 
-The catalog lives in the repository as one JSON file per concept or implication. See [CONTRIBUTING.md](CONTRIBUTING.md) to add a result using GitHub’s web editor or a local checkout.
+1. Add a JSON record to `data/implications/` (or `data/concepts/` for a new concept). Name the file after its lowercase, hyphen-separated `id`.
+2. Run `npm run validate:data`, or let CI validate the pull request.
+3. Open a pull request and say where the paper proves the result.
+
+Reviewers check that:
+
+- every premise required jointly for the conclusion is listed in the same record;
+- each direction of an equivalence is a separate record with its own proof reference;
+- the paper is linked over HTTPS and `paper.locator` gives the theorem, section or page;
+- existing concept IDs are reused where the definitions agree.
+
+You can submit a result entirely through GitHub’s web editor. See [CONTRIBUTING.md](CONTRIBUTING.md) for the step-by-step guide, JSON examples and full review criteria. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
+
+## Contributors
+
+- [Davide Carnemolla](https://github.com/Herbrant)
+- [Francesco Migliaro](https://github.com/Pur2all)
+
+Contributed to CryptoAtlas? Add yourself to this list in your pull request.
