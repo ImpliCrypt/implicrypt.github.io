@@ -1,8 +1,9 @@
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
-import type { LucideIcon } from 'lucide-react'
-import { ArrowRight, Compass, Crosshair, ExternalLink, GitPullRequest, Layers, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Crosshair, ExternalLink, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router'
+import { citationLabel, conceptById, implicationById } from './catalog'
+import type { Concept } from './catalog'
 import { InPageLink } from './InPageLink'
 import { SiteHeader, repositoryUrl } from './SiteHeader'
 
@@ -16,13 +17,10 @@ function ExternalAnchor({ href, className, children }: { href: string; className
   )
 }
 
-function Section({ id, title, Icon, children }: { id: string; title: string; Icon: LucideIcon; children: ReactNode }) {
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section className="about-section" aria-labelledby={id}>
-      <div className="section-heading">
-        <span className="section-icon"><Icon size={18} aria-hidden="true" /></span>
-        <h2 id={id}>{title}</h2>
-      </div>
+      <h2 id={id}>{title}</h2>
       <div className="section-body">{children}</div>
     </section>
   )
@@ -58,6 +56,58 @@ function SampleEdge({ dashed, arrow = true }: { dashed?: boolean; arrow?: boolea
   )
 }
 
+/* A static replica of one joint-premise result from the catalog, drawn with the graph classes. */
+const heroResultId = 'ddh-and-uowhf-to-ind-cca2'
+
+function HeroNode({ concept }: { concept: Concept }) {
+  return (
+    <div className="hero-node">
+      <div className={`concept-node ${concept.kind}`}>
+        <div className="node-meta">
+          <span className={`kind-mark ${concept.kind}`} />
+          <span className="node-acronym">{concept.aliases?.[0] ?? concept.name}</span>
+        </div>
+        <span className="node-name">{concept.name}</span>
+      </div>
+    </div>
+  )
+}
+
+function HeroGraph() {
+  const result = implicationById.get(heroResultId)
+  const premises = result?.premises.map((id) => conceptById.get(id))
+  const conclusion = result && conceptById.get(result.conclusion)
+  if (!result || !conclusion || !premises?.every((premise) => premise !== undefined)) return null
+
+  const acronym = (concept: Concept) => concept.aliases?.[0] ?? concept.name
+  return (
+    <figure className="hero-graph">
+      <div className="hero-graph-canvas" aria-hidden="true">
+        <div className="hero-premises">
+          {premises.map((premise) => <HeroNode key={premise.id} concept={premise} />)}
+        </div>
+        <span className="hero-join">
+          <svg viewBox="0 0 32 160" preserveAspectRatio="none">
+            <path d="M0 36 C18 36 14 80 32 80" vectorEffect="non-scaling-stroke" />
+            <path d="M0 124 C18 124 14 80 32 80" vectorEffect="non-scaling-stroke" />
+          </svg>
+        </span>
+        <span className="and-node hero-and">AND</span>
+        <SampleEdge />
+        <div className="hero-conclusion"><HeroNode concept={conclusion} /></div>
+      </div>
+      <figcaption>
+        <span className="hero-graph-claim">
+          {premises.map(acronym).join(' and ')} together imply {conclusion.name}
+        </span>
+        <ExternalAnchor href={result.paper.url} className="hero-graph-cite">
+          {citationLabel(result)}, {result.paper.locator}
+        </ExternalAnchor>
+      </figcaption>
+    </figure>
+  )
+}
+
 function LegendTile({ title, sample, children }: { title: string; sample: ReactNode; children: ReactNode }) {
   return (
     <li className="legend-tile">
@@ -84,19 +134,22 @@ export function About() {
 
       <main className="about" id="about-content" tabIndex={-1}>
         <section className="about-hero" aria-labelledby="about-title">
-          <h1 id="about-title">About <span className="expressive-italic">CryptoAtlas</span></h1>
-          <p className="lead">
-            CryptoAtlas is an interactive reference for proven implications between cryptographic
-            primitives and hardness assumptions. Each implication links to the paper that proves it
-            and points to the theorem, section or page where the proof appears.
-          </p>
-          <div className="hero-actions">
-            <Link className="about-cta" to="/">Open the atlas <ArrowRight size={16} aria-hidden="true" /></Link>
-            <ExternalAnchor href={repositoryUrl} className="about-cta secondary">View on GitHub</ExternalAnchor>
+          <div className="about-hero-text">
+            <h1 id="about-title">About <span className="expressive-italic">CryptoAtlas</span></h1>
+            <p className="lead">
+              CryptoAtlas is an interactive reference for proven implications between cryptographic
+              primitives and hardness assumptions. Each implication links to the paper that proves it
+              and points to the theorem, section or page where the proof appears.
+            </p>
+            <div className="hero-actions">
+              <Link className="about-cta" to="/">Open the atlas <ArrowRight size={16} aria-hidden="true" /></Link>
+              <ExternalAnchor href={repositoryUrl} className="about-cta secondary">View on GitHub</ExternalAnchor>
+            </div>
           </div>
+          <HeroGraph />
         </section>
 
-        <Section id="reading-title" title="Reading the graph" Icon={Compass}>
+        <Section id="reading-title" title="Reading the graph">
           <ul className="legend-grid">
             <LegendTile title="Primitives" sample={<SampleNode kind="primitive" acronym="OWF" name="One-way functions" />}>
               Cryptographic objects such as one-way functions, pseudorandom generators or public-key encryption.
@@ -115,7 +168,7 @@ export function About() {
             </>}>
               AND joins premises that are all required together for a single result.
             </LegendTile>
-            <LegendTile title="Focus" sample={<span className="sample-pill"><Crosshair size={15} /> Focus</span>}>
+            <LegendTile title="Focus" sample={<span className="sample-pill"><Crosshair size={16} aria-hidden="true" /> Focus</span>}>
               Select a concept and use Focus to follow incoming or outgoing paths, with a chosen direction
               and number of steps.
             </LegendTile>
@@ -125,7 +178,7 @@ export function About() {
           </ul>
         </Section>
 
-        <Section id="built-title" title="How it is built" Icon={Layers}>
+        <Section id="built-title" title="How it is built">
           <p>
             CryptoAtlas is a static, client-side site built with React, TypeScript, Vite, React Flow and
             Dagre. The catalog is stored in the repository as one JSON file per concept or implication and
@@ -133,7 +186,7 @@ export function About() {
             request, and reviewers check each claim against the cited paper.
           </p>
           <div className="about-note">
-            <ShieldCheck size={18} aria-hidden="true" />
+            <ShieldCheck size={16} aria-hidden="true" />
             <p>
               CryptoAtlas is developed with the help of AI. Every implication cites the proof it relies on,
               so you can check each claim against the original paper.
@@ -141,14 +194,13 @@ export function About() {
           </div>
         </Section>
 
-        <Section id="contribute-title" title="Contribute" Icon={GitPullRequest}>
+        <Section id="contribute-title" title="Contribute">
           <p>
             CryptoAtlas grows through pull requests. Contributions to both the catalog and the code are
             welcome, from a single missing result to a fix in the interface.
           </p>
           <div className="contribute-grid">
             <article className="contribute-card">
-              <span className="card-index" aria-hidden="true">01</span>
               <h3>Add or correct results</h3>
               <p>
                 Concepts live in <code>data/concepts/</code> and implications in <code>data/implications/</code>,
@@ -166,7 +218,6 @@ export function About() {
               </div>
             </article>
             <article className="contribute-card">
-              <span className="card-index" aria-hidden="true">02</span>
               <h3>Improve the code</h3>
               <p>
                 Improvements to the interface, graph layout, accessibility and performance are welcome, as are
