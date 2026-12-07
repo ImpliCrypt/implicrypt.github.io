@@ -91,7 +91,7 @@ describe('Atlas details', () => {
     expect(details().getByText('Implication')).toBeInTheDocument()
     expect(details().getByRole('heading', { name: 'Required together' })).toBeInTheDocument()
     expect(details().getByText(/A Practical Public Key Cryptosystem/)).toBeInTheDocument()
-    expect(details().getByText('Theorem 1 (the basic construction)')).toBeInTheDocument()
+    expect(details().getByText('Theorem 1')).toBeInTheDocument()
     const paper = details().getByRole('link', { name: /Open paper/ })
     expect(paper).toHaveAttribute('href', expect.stringMatching(/^https:\/\//))
     expect(paper).toHaveAttribute('target', '_blank')
