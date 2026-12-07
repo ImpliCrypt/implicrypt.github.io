@@ -1,0 +1,196 @@
+import { ReactFlowProvider } from '@xyflow/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { Atlas } from '../../src/Atlas'
+import { concepts, implications } from '../../src/catalog'
+
+function renderAtlas() {
+  const user = userEvent.setup()
+  render(<ReactFlowProvider><Atlas /></ReactFlowProvider>)
+  return user
+}
+
+const index = () => within(document.getElementById('concept-results')!)
+const details = () => within(document.getElementById('details')!)
+const counts = () => document.querySelector('.graph-counts')!.textContent
+const search = () => screen.getByRole('searchbox', { name: 'Search concepts' })
+
+async function selectConcept(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(index().getByRole('button', { name: new RegExp(name) }))
+}
+
+async function openDisplay(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByText('Display'))
+}
+
+describe('Atlas concept index', () => {
+  it('lists every concept and counts the full graph', () => {
+    renderAtlas()
+    expect(index().getAllByRole('button')).toHaveLength(concepts.length)
+    expect(counts()).toBe(`${concepts.length} concepts${implications.length} results`)
+    expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
+  })
+
+  it('searches names and aliases with every word', async () => {
+    const user = renderAtlas()
+    await user.type(search(), 'lwe')
+    expect(index().getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Decisional learning with errorsLWE',
+    ])
+
+    await user.clear(search())
+    await user.type(search(), 'pseudorandom gen')
+    expect(index().getAllByRole('button')).toHaveLength(1)
+    expect(index().getByRole('button')).toHaveTextContent('Pseudorandom generators')
+
+    await user.type(search(), 'xyz')
+    expect(index().queryAllByRole('button')).toHaveLength(0)
+    expect(index().getByRole('status')).toHaveTextContent('No matching concepts')
+
+    await user.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(search()).toHaveValue('')
+    expect(search()).toHaveFocus()
+    expect(index().getAllByRole('button')).toHaveLength(concepts.length)
+  })
+
+  it('selects the first result when Enter is pressed in the search field', async () => {
+    const user = renderAtlas()
+    await user.type(search(), 'DDH{Enter}')
+
+    expect(details().getByRole('heading', { level: 3, name: 'Decisional Diffie–Hellman' })).toBeInTheDocument()
+    expect(index().getByRole('button', { name: /Decisional Diffie–Hellman/ })).toHaveAttribute('aria-pressed', 'true')
+    const outgoing = details().getByRole('heading', { name: 'Outgoing' }).closest('section')!
+    expect(within(outgoing).getByRole('button')).toHaveTextContent('IND-CCA2 public-key encryption')
+    expect(within(outgoing).getByRole('button')).toHaveTextContent('All premises required')
+    expect(details().queryByRole('heading', { name: 'Incoming' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Atlas details', () => {
+  it('opens a joint implication and navigates back to a premise', async () => {
+    const user = renderAtlas()
+    await selectConcept(user, 'Decisional Diffie–Hellman')
+    await user.click(details().getByRole('button', { name: /IND-CCA2 public-key encryption/ }))
+
+    const title = details().getByRole('heading', { level: 3, name: 'IND-CCA2 public-key encryption' })
+    expect(title).toHaveFocus()
+    expect(details().getByText('Implication')).toBeInTheDocument()
+    expect(details().getByRole('heading', { name: 'Required together' })).toBeInTheDocument()
+    expect(details().getByText(/A Practical Public Key Cryptosystem/)).toBeInTheDocument()
+    expect(details().getByText('Theorem 1 (the basic construction)')).toBeInTheDocument()
+    const paper = details().getByRole('link', { name: /Open paper/ })
+    expect(paper).toHaveAttribute('href', expect.stringMatching(/^https:\/\//))
+    expect(paper).toHaveAttribute('target', '_blank')
+    expect(paper).toHaveAttribute('rel', 'noopener noreferrer')
+
+    await user.click(details().getByRole('button', { name: 'Universal one-way hash functions' }))
+    expect(details().getByRole('heading', { level: 3, name: 'Universal one-way hash functions' })).toHaveFocus()
+  })
+
+  it('labels a single premise and clears the selection', async () => {
+    const user = renderAtlas()
+    await selectConcept(user, 'Pseudorandom permutations')
+    await user.click(details().getByRole('button', { name: /Pseudorandom functions/ }))
+    expect(details().getByRole('heading', { name: 'Premise' })).toBeInTheDocument()
+
+    await user.click(details().getByRole('button', { name: 'Clear selection' }))
+    expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
+    expect(details().getByRole('heading', { name: 'Details' })).toHaveFocus()
+  })
+})
+
+describe('Atlas focus', () => {
+  it('enables focus after a concept is selected and applies direction and depth', async () => {
+    const user = renderAtlas()
+    const focus = screen.getByRole('button', { name: 'Focus' })
+    expect(focus).toBeDisabled()
+
+    await selectConcept(user, 'Pseudorandom generators')
+    expect(focus).toBeEnabled()
+    await user.click(focus)
+    expect(focus).toHaveAttribute('aria-pressed', 'true')
+    expect(details().getByRole('button', { name: 'Show full graph' })).toHaveAttribute('aria-pressed', 'true')
+
+    const direction = screen.getByRole('combobox', { name: 'Direction' })
+    const depth = screen.getByRole('combobox', { name: 'Depth' })
+    await user.selectOptions(direction, 'incoming')
+    await user.selectOptions(depth, '1')
+    // owf → prg only.
+    expect(counts()).toBe('2 concepts1 result')
+
+    await user.selectOptions(direction, 'outgoing')
+    // prg → owf, prf and binding commitment.
+    expect(counts()).toBe('4 concepts3 results')
+
+    await user.click(screen.getByRole('button', { name: 'Full graph' }))
+    expect(screen.queryByRole('combobox', { name: 'Direction' })).not.toBeInTheDocument()
+    expect(counts()).toBe(`${concepts.length} concepts${implications.length} results`)
+  })
+
+  it('clears an implication selection when the traversal changes', async () => {
+    const user = renderAtlas()
+    await selectConcept(user, 'One-way functions')
+    await user.click(screen.getByRole('button', { name: 'Focus' }))
+    const outgoing = details().getByRole('heading', { name: 'Outgoing' }).closest('section')!
+    await user.click(within(outgoing).getByRole('button', { name: /Pseudorandom generators/ }))
+    expect(details().getByText('Implication')).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Depth' }), '2')
+    expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
+  })
+})
+
+describe('Atlas display settings', () => {
+  it('filters concept kinds and leaves focus on a hidden concept', async () => {
+    const user = renderAtlas()
+    await selectConcept(user, 'Decisional Diffie–Hellman')
+    await user.click(screen.getByRole('button', { name: 'Focus' }))
+
+    await openDisplay(user)
+    await user.click(screen.getByRole('checkbox', { name: 'Assumptions' }))
+
+    const assumptions = concepts.filter(({ kind }) => kind === 'assumption')
+    expect(index().getAllByRole('button')).toHaveLength(concepts.length - assumptions.length)
+    expect(index().queryByRole('button', { name: /Decisional Diffie–Hellman/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Full graph' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Focus' })).toBeDisabled()
+    expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
+
+    const hiddenResults = implications.filter(({ premises, conclusion }) =>
+      [...premises, conclusion].some((id) => assumptions.some((assumption) => assumption.id === id)))
+    expect(counts()).toBe(
+      `${concepts.length - assumptions.length} concepts${implications.length - hiddenResults.length} results`,
+    )
+  })
+
+  it('closes an implication that depends on a hidden kind', async () => {
+    const user = renderAtlas()
+    await selectConcept(user, 'Universal one-way hash functions')
+    await user.click(details().getByRole('button', { name: /IND-CCA2 public-key encryption/ }))
+
+    await openDisplay(user)
+    await user.click(screen.getByRole('checkbox', { name: 'Assumptions' }))
+    expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
+  })
+
+  it('explains an empty index when every kind is hidden', async () => {
+    const user = renderAtlas()
+    await openDisplay(user)
+    await user.click(screen.getByRole('checkbox', { name: 'Assumptions' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Primitives' }))
+
+    expect(index().getByRole('status')).toHaveTextContent('Enable a concept type in Display.')
+    expect(screen.getByText('No visible concepts')).toBeInTheDocument()
+    expect(counts()).toBe('0 concepts0 results')
+  })
+
+  it('switches the layout orientation', async () => {
+    const user = renderAtlas()
+    await openDisplay(user)
+    const vertical = screen.getByRole('button', { name: 'Vertical' })
+    expect(screen.getByRole('button', { name: 'Horizontal' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(vertical)
+    expect(vertical).toHaveAttribute('aria-pressed', 'true')
+  })
+})

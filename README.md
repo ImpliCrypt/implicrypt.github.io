@@ -4,7 +4,7 @@
   <p><strong>An interactive map of implications between cryptographic primitives and assumptions.<br>Each implication links to the proof behind it.</strong></p>
 
   <p>
-    <a href="https://github.com/Herbrant/CryptoAtlas/actions/workflows/validate.yml"><img src="https://github.com/Herbrant/CryptoAtlas/actions/workflows/validate.yml/badge.svg" alt="Validate CryptoAtlas"></a>
+    <a href="https://github.com/Herbrant/CryptoAtlas/actions/workflows/ci.yml"><img src="https://github.com/Herbrant/CryptoAtlas/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
     <img src="https://img.shields.io/badge/node-%E2%89%A524-5fa04e?logo=nodedotjs&logoColor=white" alt="Node.js 24 or newer">
     <img src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black" alt="React 19">
     <img src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" alt="TypeScript 5.9">
@@ -41,9 +41,13 @@ Open the URL that Vite prints in the terminal.
 | --- | --- |
 | `npm run dev` | Start the Vite development server on loopback. |
 | `npm run validate:data` | Check catalog records against the JSON Schemas, IDs, concept references and proof URLs. |
-| `npm run typecheck` | Type-check the TypeScript sources. |
-| `npm run build` | Validate the catalog, type-check, and write the static site to `dist/`. CI runs this on every pull request. |
+| `npm run typecheck` | Type-check the TypeScript sources and tests. |
+| `npm run build` | Validate the catalog, type-check, and write the static site to `dist/`. |
 | `npm run preview` | Serve the contents of `dist/` locally. |
+| `npm test` | Run the unit and component tests with Vitest. Use `npm run test:watch` while editing. |
+| `npm run test:e2e` | Build the site and run the Playwright end-to-end tests in Chromium at desktop and mobile sizes. Run `npx playwright install chromium` once first. |
+
+CI runs the build, the unit and component tests, and the end-to-end tests on every push and pull request.
 
 ## Contributing
 

@@ -1,9 +1,10 @@
 import { readdir, readFile } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
 
-const data = fileURLToPath(new URL('../data/', import.meta.url))
+// An optional directory argument lets the tests validate fixture catalogs.
+const data = process.argv[2] ? resolve(process.argv[2]) : fileURLToPath(new URL('../data/', import.meta.url))
 const ajv = new Ajv2020({ allErrors: true })
 const errors = []
 

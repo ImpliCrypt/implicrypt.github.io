@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest'
+import { concepts as catalogConcepts, implications as catalogImplications } from '../../src/catalog'
+import type { Concept, ConceptKind, Implication } from '../../src/catalog'
+import { visibleGraph } from '../../src/graph'
+import type { GraphView, ViewSettings } from '../../src/graph'
+
+function concept(id: string, kind: ConceptKind = 'primitive'): Concept {
+  return { id, name: id.toUpperCase(), kind, description: `Concept ${id}` }
+}
+
+function implication(premises: string[], conclusion: string): Implication {
+  return {
+    id: `${premises.join('-and-')}-to-${conclusion}`,
+    premises,
+    conclusion,
+    statement: `${premises.join(' and ')} imply ${conclusion}`,
+    paper: { title: 'Paper', authors: ['Ada Lovelace'], year: 2000, url: 'https://example.org', locator: 'Theorem 1' },
+  }
+}
+
+// a → b ⇄ c, b ∧ d → e → f, with a and f as assumptions.
+const concepts = [
+  concept('a', 'assumption'), concept('b'), concept('c'), concept('d'), concept('e'), concept('f', 'assumption'),
+]
+const implications = [
+  implication(['a'], 'b'),
+  implication(['b'], 'c'),
+  implication(['c'], 'b'),
+  implication(['b', 'd'], 'e'),
+  implication(['e'], 'f'),
+]
+const allKinds: ReadonlySet<ConceptKind> = new Set(['primitive', 'assumption'])
+
+function view(settings: Partial<ViewSettings> = {}) {
+  return visibleGraph(concepts, implications, { kinds: allKinds, direction: 'both', depth: Infinity, ...settings })
+}
+
+function ids(graph: GraphView) {
+  return {
+    concepts: graph.concepts.map(({ id }) => id).sort(),
+    implications: graph.implications.map(({ id }) => id).sort(),
+    context: [...graph.context].sort(),
+  }
+}
+
+describe('visibleGraph without focus', () => {
+  it('shows every concept and implication when all kinds are enabled', () => {
+    expect(ids(view())).toEqual({
+      concepts: ['a', 'b', 'c', 'd', 'e', 'f'],
+      implications: ['a-to-b', 'b-and-d-to-e', 'b-to-c', 'c-to-b', 'e-to-f'],
+      context: [],
+    })
+  })
+
+  it('hides implications whose premise or conclusion is filtered out', () => {
+    expect(ids(view({ kinds: new Set(['primitive']) }))).toEqual({
+      concepts: ['b', 'c', 'd', 'e'],
+      implications: ['b-and-d-to-e', 'b-to-c', 'c-to-b'],
+      context: [],
+    })
+  })
+
+  it('hides a joint implication when any one of its premises is filtered out', () => {
+    const joint = [concept('x', 'assumption'), concept('y'), concept('z')]
+    const graph = visibleGraph(joint, [implication(['x', 'y'], 'z')], {
+      kinds: new Set(['primitive']), direction: 'both', depth: Infinity,
+    })
+    expect(ids(graph)).toEqual({ concepts: ['y', 'z'], implications: [], context: [] })
+  })
+
+  it('returns an empty view when no kind is enabled', () => {
+    expect(ids(view({ kinds: new Set() }))).toEqual({ concepts: [], implications: [], context: [] })
+  })
+
+  it('falls back to the full view when the focus is hidden or unknown', () => {
+    const primitives = new Set<ConceptKind>(['primitive'])
+    expect(ids(view({ kinds: primitives, focusId: 'a' }))).toEqual(ids(view({ kinds: primitives })))
+    expect(ids(view({ focusId: 'missing' }))).toEqual(ids(view()))
+  })
+})
+
+describe('visibleGraph with focus', () => {
+  it('limits outgoing traversal to the requested depth', () => {
+    expect(ids(view({ focusId: 'a', direction: 'outgoing', depth: 1 }))).toEqual({
+      concepts: ['a', 'b'],
+      implications: ['a-to-b'],
+      context: [],
+    })
+  })
+
+  it('shows the other premises of a joint implication as context in outgoing focus', () => {
+    expect(ids(view({ focusId: 'a', direction: 'outgoing', depth: 2 }))).toEqual({
+      concepts: ['a', 'b', 'c', 'd', 'e'],
+      implications: ['a-to-b', 'b-and-d-to-e', 'b-to-c'],
+      context: ['d'],
+    })
+  })
+
+  it('traverses through conclusions without a depth limit', () => {
+    expect(ids(view({ focusId: 'a', direction: 'outgoing' }))).toEqual({
+      concepts: ['a', 'b', 'c', 'd', 'e', 'f'],
+      implications: ['a-to-b', 'b-and-d-to-e', 'b-to-c', 'c-to-b', 'e-to-f'],
+      context: ['d'],
+    })
+  })
+
+  it('visits every premise of a joint implication in incoming focus', () => {
+    expect(ids(view({ focusId: 'e', direction: 'incoming', depth: 1 }))).toEqual({
+      concepts: ['b', 'd', 'e'],
+      implications: ['b-and-d-to-e'],
+      context: [],
+    })
+    expect(ids(view({ focusId: 'e', direction: 'incoming' }))).toEqual({
+      concepts: ['a', 'b', 'c', 'd', 'e'],
+      implications: ['a-to-b', 'b-and-d-to-e', 'b-to-c', 'c-to-b'],
+      context: [],
+    })
+  })
+
+  it('combines both directions and never marks a visited concept as context', () => {
+    expect(ids(view({ focusId: 'b', direction: 'both', depth: 1 }))).toEqual({
+      concepts: ['a', 'b', 'c', 'd', 'e'],
+      implications: ['a-to-b', 'b-and-d-to-e', 'b-to-c', 'c-to-b'],
+      context: ['d'],
+    })
+    expect(ids(view({ focusId: 'd', direction: 'both', depth: 1 }))).toEqual({
+      concepts: ['b', 'd', 'e'],
+      implications: ['b-and-d-to-e'],
+      context: ['b'],
+    })
+  })
+
+  it('terminates on cycles and keeps both directions of the cycle', () => {
+    expect(ids(view({ focusId: 'c', direction: 'outgoing' }))).toEqual({
+      concepts: ['b', 'c', 'd', 'e', 'f'],
+      implications: ['b-and-d-to-e', 'b-to-c', 'c-to-b', 'e-to-f'],
+      context: ['d'],
+    })
+  })
+})
+
+describe('visibleGraph on the bundled catalog', () => {
+  const settings = { kinds: allKinds, depth: Infinity } as const
+
+  it('shows DDH as an additional prerequisite when focusing on UOWHF outgoing', () => {
+    const graph = visibleGraph(catalogConcepts, catalogImplications, {
+      ...settings, focusId: 'uowhf', direction: 'outgoing',
+    })
+    expect(graph.context).toEqual(new Set(['ddh']))
+    expect(graph.implications.map(({ id }) => id)).toContain('ddh-and-uowhf-to-ind-cca2')
+    expect(graph.concepts.map(({ id }) => id)).toEqual(expect.arrayContaining(['ddh', 'uowhf', 'ind-cca2-pke']))
+  })
+
+  it('includes both directions of the OWF ⇄ PRG equivalence', () => {
+    const graph = visibleGraph(catalogConcepts, catalogImplications, {
+      ...settings, focusId: 'owf', direction: 'both', depth: 1,
+    })
+    expect(graph.implications.map(({ id }) => id)).toEqual(expect.arrayContaining(['owf-to-prg', 'prg-to-owf']))
+  })
+})

@@ -1,0 +1,94 @@
+// @vitest-environment node
+import { execFile } from 'node:child_process'
+import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+const run = promisify(execFile)
+const script = fileURLToPath(new URL('../../scripts/validate-data.mjs', import.meta.url))
+const schemas = fileURLToPath(new URL('../../data/schema/', import.meta.url))
+
+async function validate(directory?: string) {
+  try {
+    const { stdout, stderr } = await run(process.execPath, directory ? [script, directory] : [script])
+    return { code: 0, output: stdout + stderr }
+  } catch (error) {
+    const { code, stdout, stderr } = error as { code: number; stdout: string; stderr: string }
+    return { code, output: stdout + stderr }
+  }
+}
+
+const concept = (id: string, extra: object = {}) => ({
+  id, name: id.toUpperCase(), kind: 'primitive', description: `Concept ${id}`, ...extra,
+})
+
+const implication = (extra: object = {}) => ({
+  id: 'owf-to-prg',
+  premises: ['owf'],
+  conclusion: 'prg',
+  statement: 'One-way functions imply pseudorandom generators.',
+  paper: {
+    title: 'A pseudorandom generator from any one-way function',
+    authors: ['Johan Håstad'],
+    year: 1999,
+    url: 'https://example.org/paper.pdf',
+    locator: 'Theorem 1',
+  },
+  ...extra,
+})
+
+let data: string
+
+async function write(file: string, record: unknown) {
+  await writeFile(join(data, file), typeof record === 'string' ? record : JSON.stringify(record))
+}
+
+beforeEach(async () => {
+  data = await mkdtemp(join(tmpdir(), 'cryptoatlas-data-'))
+  await cp(schemas, join(data, 'schema'), { recursive: true })
+  await mkdir(join(data, 'concepts'))
+  await mkdir(join(data, 'implications'))
+  await write('concepts/owf.json', concept('owf'))
+  await write('concepts/prg.json', concept('prg'))
+  await write('implications/owf-to-prg.json', implication())
+})
+
+afterEach(async () => {
+  await rm(data, { recursive: true, force: true })
+})
+
+describe('validate-data', () => {
+  it('accepts the repository catalog', async () => {
+    const { code, output } = await validate()
+    expect(code).toBe(0)
+    expect(output).toMatch(/^Validated \d+ concepts and \d+ implications\./)
+  })
+
+  it('accepts a valid fixture catalog', async () => {
+    expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts and 1 implications.\n' })
+  })
+
+  it.each([
+    ['an ID that differs from the filename', 'concepts/owf.json', concept('one-way'), '/id — must match the filename'],
+    ['malformed JSON', 'concepts/owf.json', '{ "id": "owf", ', 'data/concepts/owf.json'],
+    ['an unknown property', 'concepts/owf.json', concept('owf', { notes: 'x' }), '/notes — must NOT have additional properties'],
+    ['a missing property', 'concepts/owf.json', { id: 'owf', name: 'OWF', kind: 'primitive' }, '/description — must have required property'],
+    ['an unknown kind', 'concepts/owf.json', concept('owf', { kind: 'protocol' }), '/kind — must be equal to one of the allowed values'],
+    ['an unknown premise', 'implications/owf-to-prg.json', implication({ premises: ['crhf'] }), '/premises/0 — unknown concept "crhf"'],
+    ['an unknown conclusion', 'implications/owf-to-prg.json', implication({ conclusion: 'prf' }), '/conclusion — unknown concept "prf"'],
+    ['an implication ID used by a concept', 'implications/prg.json', implication({ id: 'prg' }), 'ID "prg" is already used by a concept'],
+    ['an HTTP paper URL', 'implications/owf-to-prg.json',
+      implication({ paper: { ...implication().paper, url: 'http://example.org/paper.pdf' } }), '/paper/url'],
+    ['a paper URL with credentials', 'implications/owf-to-prg.json',
+      implication({ paper: { ...implication().paper, url: 'https://user:secret@example.org/paper.pdf' } }),
+      '/paper/url — must be a valid HTTPS URL without credentials'],
+  ])('rejects %s', async (_, file, record, message) => {
+    await write(file, record)
+    const { code, output } = await validate(data)
+    expect(code).toBe(1)
+    expect(output).toContain(message)
+  })
+})
