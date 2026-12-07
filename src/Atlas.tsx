@@ -234,7 +234,7 @@ export function Atlas() {
                     setQuery('')
                     setIndexOpen(true)
                     conceptSearch.current?.focus()
-                  }}><X size={15} aria-hidden="true" /></button>
+                  }}><X size={16} aria-hidden="true" /></button>
                 )}
               </div>
               <button
@@ -246,7 +246,7 @@ export function Atlas() {
                 aria-label={`Concept index (${searchResults.length})`}
                 onClick={() => setIndexOpen(!indexOpen)}
               >
-                Index <ChevronDown size={15} aria-hidden="true" />
+                Index <ChevronDown size={16} aria-hidden="true" />
               </button>
             </div>
             <div className="index" id="concept-results" data-expanded={indexOpen}>
@@ -283,11 +283,11 @@ export function Atlas() {
                 <button type="button" aria-pressed={mode === 'all'} onClick={() => setMode('all')}>Full graph</button>
                 <button type="button" aria-pressed={mode === 'focus'} disabled={!focusedConcept}
                   title={focusedConcept ? undefined : 'Select a concept to enable Focus'}
-                  onClick={() => setMode('focus')}><Crosshair size={15} aria-hidden="true" /> Focus</button>
+                  onClick={() => setMode('focus')}><Crosshair size={16} aria-hidden="true" /> Focus</button>
               </div>
 
               <details className="view-menu" ref={viewMenu} onKeyDown={closeMenu}>
-                <summary className="view-toggle"><SlidersHorizontal size={16} aria-hidden="true" /> Display <ChevronDown size={14} aria-hidden="true" /></summary>
+                <summary className="view-toggle"><SlidersHorizontal size={16} aria-hidden="true" /> Display <ChevronDown size={16} aria-hidden="true" /></summary>
                 <div className="view-popover">
                   <fieldset>
                     <legend>Show</legend>
@@ -320,7 +320,7 @@ export function Atlas() {
 
             {activeFocus && (
               <div className="focus-bar">
-                <span className="focus-label"><Crosshair size={15} aria-hidden="true" /> {focusedConcept?.name}</span>
+                <span className="focus-label"><Crosshair size={16} aria-hidden="true" /> {focusedConcept?.name}</span>
                 <div className="path-controls">
                   <label>
                     <span className="sr-only">Direction</span>
@@ -347,7 +347,7 @@ export function Atlas() {
                 <Count count={graph.implications.length} noun="result" />
               </div>
               {selection && (
-                <InPageLink className="details-jump" target="details-title">View details <ArrowDown size={15} aria-hidden="true" /></InPageLink>
+                <InPageLink className="details-jump" target="details-title">View details <ArrowDown size={16} aria-hidden="true" /></InPageLink>
               )}
             </GraphCanvas>
             <div className="graph-legend" role="group" aria-label="Graph legend">
@@ -366,14 +366,14 @@ export function Atlas() {
                   setSelection(null)
                   detailsHeading.current?.focus({ preventScroll: true })
                 }}>
-                  <X size={17} aria-hidden="true" />
+                  <X size={16} aria-hidden="true" />
                 </button>
               )}
             </div>
             <div className="details-content" ref={detailsContent}>
               {selectedConcept && (
                 <article>
-                  <div className="detail-kind"><KindMark kind={selectedConcept.kind} /> {selectedConcept.kind}</div>
+                  <div className="detail-kind"><KindMark kind={selectedConcept.kind} /> {selectedConcept.kind === 'primitive' ? 'Primitive' : 'Assumption'}</div>
                   <h3 className="detail-title" ref={detailTitle} tabIndex={-1}>{selectedConcept.name}</h3>
                   <p>{selectedConcept.description}</p>
                   <button className="focus-button" type="button" aria-pressed={mode === 'focus'}
@@ -391,7 +391,7 @@ export function Atlas() {
 
               {selectedResult && (
                 <article>
-                  <div className="detail-kind"><GitFork size={15} aria-hidden="true" /> Implication</div>
+                  <div className="detail-kind"><GitFork size={16} aria-hidden="true" /> Implication</div>
                   <h3 className="detail-title" ref={detailTitle} tabIndex={-1}>{conceptById.get(selectedResult.conclusion)?.name}</h3>
                   {isRandomOracle(selectedResult) && (
                     <div className="model-note">
@@ -407,7 +407,7 @@ export function Atlas() {
                       {selectedResult.premises.map((id) => (
                         <li key={id}>
                           <button type="button" onClick={() => select({ type: 'concept', id }, true)}>
-                            {conceptById.get(id)?.name}<ChevronRight size={15} aria-hidden="true" />
+                            {conceptById.get(id)?.name}<ChevronRight size={16} aria-hidden="true" />
                           </button>
                         </li>
                       ))}
@@ -419,7 +419,7 @@ export function Atlas() {
                     <p>{selectedResult.paper.authors.join(', ')} · {selectedResult.paper.year}</p>
                     <p className="paper-locator">{selectedResult.paper.locator}</p>
                     <a href={selectedResult.paper.url} target="_blank" rel="noopener noreferrer">
-                      Open paper <ExternalLink size={15} aria-hidden="true" />
+                      Open paper <ExternalLink size={16} aria-hidden="true" />
                     </a>
                   </section>
                 </article>
@@ -430,7 +430,7 @@ export function Atlas() {
                   <h3>Reading the graph</h3>
                   <ul>
                     <li><span className="reading-mark"><KindMark kind="primitive" /></span><span><strong>Select a concept</strong> to see what it implies and what implies it.</span></li>
-                    <li><ArrowRight size={17} aria-hidden="true" /><span><strong>Select an arrow</strong> to read the result and find its proof.</span></li>
+                    <li><ArrowRight size={16} aria-hidden="true" /><span><strong>Select an arrow</strong> to read the result and find its proof.</span></li>
                   </ul>
                 </div>
               )}

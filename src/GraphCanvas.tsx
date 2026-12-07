@@ -109,10 +109,10 @@ function ZoomControls({ onFit, empty }: { onFit: () => void; empty: boolean }) {
   return (
     <div className="zoom-controls" role="group" aria-label="Graph controls">
       <button type="button" aria-label="Zoom out" title="Zoom out" disabled={empty}
-        onClick={() => void zoomOut({ duration: animationDuration() })}><Minus size={17} aria-hidden="true" /></button>
+        onClick={() => void zoomOut({ duration: animationDuration() })}><Minus size={16} aria-hidden="true" /></button>
       <span className="zoom-level">{empty ? '—' : `${percent}%`}</span>
       <button type="button" aria-label="Zoom in" title="Zoom in" disabled={empty}
-        onClick={() => void zoomIn({ duration: animationDuration() })}><Plus size={17} aria-hidden="true" /></button>
+        onClick={() => void zoomIn({ duration: animationDuration() })}><Plus size={16} aria-hidden="true" /></button>
       <button type="button" className="fit-button" aria-label="Fit graph" title="Fit graph" disabled={empty}
         onClick={onFit}><Maximize size={16} aria-hidden="true" /></button>
     </div>
