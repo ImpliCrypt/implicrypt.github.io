@@ -1,6 +1,9 @@
+import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { ArrowRight, Compass, Crosshair, ExternalLink, GitPullRequest, Layers, ShieldCheck } from 'lucide-react'
+import { Link } from 'react-router'
+import { InPageLink } from './InPageLink'
 import { SiteHeader, repositoryUrl } from './SiteHeader'
 
 function ExternalAnchor({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
@@ -68,12 +71,18 @@ function LegendTile({ title, sample, children }: { title: string; sample: ReactN
 }
 
 export function About() {
+  useEffect(() => {
+    const previous = document.title
+    document.title = 'About · CryptoAtlas'
+    return () => { document.title = previous }
+  }, [])
+
   return (
     <div className="app">
-      <a className="skip-link" href="#about-content">Skip to content</a>
+      <InPageLink className="skip-link" target="about-content">Skip to content</InPageLink>
       <SiteHeader current="about" />
 
-      <main className="about" id="about-content">
+      <main className="about" id="about-content" tabIndex={-1}>
         <section className="about-hero" aria-labelledby="about-title">
           <h1 id="about-title">About <span className="expressive-italic">CryptoAtlas</span></h1>
           <p className="lead">
@@ -82,7 +91,7 @@ export function About() {
             and points to the theorem, section or page where the proof appears.
           </p>
           <div className="hero-actions">
-            <a className="about-cta" href="./">Open the atlas <ArrowRight size={16} aria-hidden="true" /></a>
+            <Link className="about-cta" to="/">Open the atlas <ArrowRight size={16} aria-hidden="true" /></Link>
             <ExternalAnchor href={repositoryUrl} className="about-cta secondary">View on GitHub</ExternalAnchor>
           </div>
         </section>

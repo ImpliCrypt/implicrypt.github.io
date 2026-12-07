@@ -10,6 +10,7 @@ import { visibleGraph } from './graph'
 import type { Depth, Direction, Orientation } from './graph'
 import { layoutGraph } from './layout'
 import { GraphCanvas } from './GraphCanvas'
+import { InPageLink } from './InPageLink'
 import { SiteHeader } from './SiteHeader'
 import type { Selection } from './GraphCanvas'
 
@@ -175,7 +176,7 @@ export function Atlas() {
 
   return (
     <div className="app">
-      <a className="skip-link" href="#graph-canvas">Skip to graph</a>
+      <InPageLink className="skip-link" target="graph-canvas">Skip to graph</InPageLink>
       <SiteHeader current="atlas" />
 
       <main className="main" id="workspace">
@@ -319,7 +320,7 @@ export function Atlas() {
                 <Count count={graph.implications.length} noun="result" />
               </div>
               {selection && (
-                <a className="details-jump" href="#details-title">View details <ArrowDown size={15} aria-hidden="true" /></a>
+                <InPageLink className="details-jump" target="details-title">View details <ArrowDown size={15} aria-hidden="true" /></InPageLink>
               )}
             </GraphCanvas>
             <div className="graph-legend" role="group" aria-label="Graph legend">

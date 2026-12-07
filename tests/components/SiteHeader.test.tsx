@@ -1,13 +1,18 @@
-import { render, screen } from '@testing-library/react'
+import { render as renderElement, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { MemoryRouter } from 'react-router'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { SiteHeader } from '../../src/SiteHeader'
+
+const render = (element: ReactElement) => renderElement(<MemoryRouter>{element}</MemoryRouter>)
 
 describe('SiteHeader', () => {
   it('marks the current page', () => {
     const { unmount } = render(<SiteHeader current="atlas" />)
     expect(screen.getByRole('link', { name: 'CryptoAtlas' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'About' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about')
     unmount()
 
     render(<SiteHeader current="about" />)

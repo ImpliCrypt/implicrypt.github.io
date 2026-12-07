@@ -1,13 +1,14 @@
 import { ReactFlowProvider } from '@xyflow/react'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { Atlas } from '../../src/Atlas'
 import { concepts, implications } from '../../src/catalog'
 
 function renderAtlas() {
   const user = userEvent.setup()
-  render(<ReactFlowProvider><Atlas /></ReactFlowProvider>)
+  render(<MemoryRouter><ReactFlowProvider><Atlas /></ReactFlowProvider></MemoryRouter>)
   return user
 }
 
