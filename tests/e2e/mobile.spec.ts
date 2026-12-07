@@ -3,7 +3,7 @@ import { detailTitle, expect, node, openDisplay, test } from './fixtures'
 test.skip(({ isMobile }) => !isMobile, 'Narrow viewport behavior')
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('./')
+  await page.goto('./#/atlas')
   await expect(node(page, 'owf')).toBeAttached()
 })
 

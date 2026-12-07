@@ -8,15 +8,16 @@ import { SiteHeader } from '../../src/SiteHeader'
 const render = (element: ReactElement) => renderElement(<MemoryRouter>{element}</MemoryRouter>)
 
 describe('SiteHeader', () => {
-  it('marks the current page', () => {
-    const { unmount } = render(<SiteHeader current="atlas" />)
-    expect(screen.getByRole('link', { name: 'CryptoAtlas' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'About' })).not.toHaveAttribute('aria-current')
-    expect(screen.getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about')
+  it('links the wordmark to the home page', () => {
+    const { unmount } = render(<SiteHeader current="home" />)
+    const home = screen.getByRole('link', { name: 'CryptoAtlas' })
+    expect(home).toHaveAttribute('href', '/')
+    expect(home).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('link', { name: 'About' })).not.toBeInTheDocument()
     unmount()
 
-    render(<SiteHeader current="about" />)
-    expect(screen.getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page')
+    render(<SiteHeader current="atlas" />)
+    expect(screen.getByRole('link', { name: 'CryptoAtlas' })).not.toHaveAttribute('aria-current')
   })
 
   it('opens the repository in a new tab', () => {

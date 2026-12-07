@@ -5,12 +5,12 @@ import {
 const joint = 'ddh-and-uowhf-to-ind-cca2'
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('./')
+  await page.goto('./#/atlas')
   await expect(node(page, 'owf')).toBeVisible()
 })
 
 test('renders the whole catalog', async ({ page }) => {
-  await expect(page).toHaveTitle('CryptoAtlas')
+  await expect(page).toHaveTitle('Atlas · CryptoAtlas')
   await expect(graphCounts(page)).toHaveText(countsFor())
   await expect(page.locator('.react-flow__node-concept')).toHaveCount(concepts.length)
   await expect(page.locator('.react-flow__node-and')).toHaveCount(

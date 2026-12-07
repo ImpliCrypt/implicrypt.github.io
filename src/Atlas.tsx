@@ -119,6 +119,12 @@ export function Atlas() {
     return () => document.removeEventListener('pointerdown', dismissDisplay)
   }, [])
 
+  useEffect(() => {
+    const previous = document.title
+    document.title = 'Atlas · CryptoAtlas'
+    return () => { document.title = previous }
+  }, [])
+
   function select(next: Selection, moveFocusToDetails = false) {
     focusDetails.current = moveFocusToDetails
     setSelection(next)

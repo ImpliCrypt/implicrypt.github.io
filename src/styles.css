@@ -125,7 +125,7 @@
 }
 
 /* Expressive faces, as in astro-theme-matcha, with the extra variable axes (wdth, opsz, SOFT, WONK).
-   Fraunces also sets the header wordmark, so it loads on every page; Roboto Flex Display only on the About page. */
+   Fraunces also sets the header wordmark, so it loads on every page; Roboto Flex Display only on the home page. */
 @font-face {
   font-family: "Roboto Flex Display";
   font-style: normal;
@@ -226,7 +226,7 @@ code, pre { font-family: var(--font-mono); }
   margin-inline: auto;
   padding: var(--header-offset) var(--gutter) 0;
 }
-.site-header[data-page="about"] { position: sticky; top: 0; }
+.site-header[data-page="home"] { position: sticky; top: 0; }
 .header-inner {
   min-height: var(--header-height);
   display: flex;
@@ -271,7 +271,6 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 }
 .header-link svg { display: block; flex: none; }
 .header-link:hover { background: var(--surface-hover); }
-.header-link[aria-current="page"] { background: var(--accent-soft); color: var(--accent-soft-ink); }
 .theme-toggle {
   display: flex;
   gap: 2px;
@@ -1042,19 +1041,6 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 .legend-text h3 { font-size: .9375rem; font-weight: 600; line-height: 1.4; }
 .legend-text p { margin-top: 4px; font-size: .875rem; line-height: 1.55; }
 
-.about-note {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  gap: 12px;
-  margin-top: 24px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--rail);
-}
-.about-note svg { margin-top: 4px; color: var(--text-muted); }
-.about-note p { font-size: .9375rem; }
-
 .contribute-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1072,9 +1058,17 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 }
 .contribute-card h3 { font-size: 1.0625rem; font-weight: 600; line-height: 1.4; }
 .contribute-card p { margin-top: 8px; }
-.contribute-card ul { margin-top: 8px; padding-left: 20px; list-style: disc; color: var(--text-muted); }
-.contribute-card li + li { margin-top: 4px; }
-.contribute-card li::marker { color: var(--text-disabled); }
+.contribute-card .contribute-audience {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: .875rem;
+  font-weight: 560;
+}
+.contribute-audience svg { flex: none; color: var(--text-muted); }
 .contribute-links {
   display: flex;
   flex-wrap: wrap;

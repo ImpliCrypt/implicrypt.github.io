@@ -1,6 +1,5 @@
-import { useEffect } from 'react'
 import type { ReactNode } from 'react'
-import { ArrowRight, Crosshair, ExternalLink, ShieldCheck } from 'lucide-react'
+import { ArrowRight, BookOpen, Code, Crosshair, ExternalLink } from 'lucide-react'
 import { Link } from 'react-router'
 import { citationLabel, conceptById, implicationById } from './catalog'
 import type { Concept } from './catalog'
@@ -121,28 +120,22 @@ function LegendTile({ title, sample, children }: { title: string; sample: ReactN
 }
 
 export function About() {
-  useEffect(() => {
-    const previous = document.title
-    document.title = 'About · CryptoAtlas'
-    return () => { document.title = previous }
-  }, [])
-
   return (
     <div className="app">
       <InPageLink className="skip-link" target="about-content">Skip to content</InPageLink>
-      <SiteHeader current="about" />
+      <SiteHeader current="home" />
 
       <main className="about" id="about-content" tabIndex={-1}>
         <section className="about-hero" aria-labelledby="about-title">
           <div className="about-hero-text">
-            <h1 id="about-title">About <span className="expressive-italic">CryptoAtlas</span></h1>
+            <h1 id="about-title"><span className="expressive-italic">CryptoAtlas</span></h1>
             <p className="lead">
               CryptoAtlas is an interactive reference for proven implications between cryptographic
               primitives and hardness assumptions. Each implication links to the paper that proves it
               and points to the theorem, section or page where the proof appears.
             </p>
             <div className="hero-actions">
-              <Link className="about-cta" to="/">Open the atlas <ArrowRight size={16} aria-hidden="true" /></Link>
+              <Link className="about-cta" to="/atlas">Open the atlas <ArrowRight size={16} aria-hidden="true" /></Link>
               <ExternalAnchor href={repositoryUrl} className="about-cta secondary">View on GitHub</ExternalAnchor>
             </div>
           </div>
@@ -178,55 +171,37 @@ export function About() {
           </ul>
         </Section>
 
-        <Section id="built-title" title="How it is built">
+        <Section id="sources-title" title="Sources and review">
           <p>
-            CryptoAtlas is a static, client-side site built with React, TypeScript, Vite, React Flow and
-            Dagre. The catalog is stored in the repository as one JSON file per concept or implication and
-            is bundled at build time. Automated checks validate the structure of every record in each pull
-            request, and reviewers check each claim against the cited paper.
+            CryptoAtlas is developed with the help of AI, but its results are verified by people. Every result
+            contributed to the catalog is checked by a human reviewer against the paper that proves it before
+            it is added.
           </p>
-          <div className="about-note">
-            <ShieldCheck size={16} aria-hidden="true" />
-            <p>
-              CryptoAtlas is developed with the help of AI. Every implication cites the proof it relies on,
-              so you can check each claim against the original paper.
-            </p>
-          </div>
         </Section>
 
         <Section id="contribute-title" title="Contribute">
           <p>
-            CryptoAtlas grows through pull requests. Contributions to both the catalog and the code are
-            welcome, from a single missing result to a fix in the interface.
+            CryptoAtlas is open source and grows through contributions on GitHub. There are two ways to help,
+            depending on your background.
           </p>
           <div className="contribute-grid">
             <article className="contribute-card">
+              <p className="contribute-audience"><BookOpen size={16} aria-hidden="true" /> For researchers and students</p>
               <h3>Add or correct results</h3>
               <p>
-                Concepts live in <code>data/concepts/</code> and implications in <code>data/implications/</code>,
-                one JSON file each. A pull request can add a new result, fix a statement or improve a citation.
+                Know a result that is missing, a statement that needs a condition, or a citation that points to
+                the wrong place? Propose it with a reference to the paper that proves it.
               </p>
-              <ul>
-                <li>Cite the paper over HTTPS and give the theorem, section or page of the proof.</li>
-                <li>List every premise that the result jointly requires.</li>
-                <li>Submit each direction of an equivalence as its own result.</li>
-              </ul>
-              <p>Spotted a wrong claim or a broken link? A pull request with the correction is the fastest fix.</p>
               <div className="contribute-links">
-                <ExternalAnchor href={`${repositoryUrl}/new/main/data/implications`}>Add a result on GitHub</ExternalAnchor>
                 <ExternalAnchor href={`${repositoryUrl}/blob/main/CONTRIBUTING.md`}>Contribution guide</ExternalAnchor>
+                <ExternalAnchor href={`${repositoryUrl}/new/main/data/implications`}>Add a result on GitHub</ExternalAnchor>
               </div>
             </article>
             <article className="contribute-card">
-              <h3>Improve the code</h3>
+              <p className="contribute-audience"><Code size={16} aria-hidden="true" /> For developers and designers</p>
+              <h3>Improve the site</h3>
               <p>
-                Improvements to the interface, graph layout, accessibility and performance are welcome, as are
-                bug fixes. Run the site locally with Node.js 24 or newer:
-              </p>
-              <pre><code>npm ci{'\n'}npm run dev</code></pre>
-              <p>
-                Before opening a pull request, run <code>npm run build</code>. It validates the catalog, checks
-                TypeScript and builds the site, like the check that runs on every pull request.
+                Help with the interface, the graph layout, accessibility or performance, or fix a bug you ran into.
               </p>
               <div className="contribute-links">
                 <ExternalAnchor href={repositoryUrl}>Repository</ExternalAnchor>
