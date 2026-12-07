@@ -178,7 +178,6 @@ export function Atlas() {
       <header className="site-header">
         <div className="header-inner">
           <div className="wordmark"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={26} height={26} /> CryptoAtlas</div>
-          <span className="header-context">Cryptography reference</span>
         </div>
       </header>
 

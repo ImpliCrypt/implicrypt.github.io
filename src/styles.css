@@ -19,7 +19,6 @@
   --control-line: #6f7880;
   --header: #1e1e24;
   --header-ink: #e7ecef;
-  --header-muted: #b4bcc3;
   --header-accent: #ff784f;
   --accent: #0e6ba8;
   --accent-wash: #f2f7fb;
@@ -106,7 +105,6 @@ svg { flex-shrink: 0; }
   letter-spacing: -.025em;
 }
 .wordmark img { display: block; flex: none; }
-.header-context { color: var(--header-muted); font-size: .8125rem; }
 
 .main { padding-block: 16px; }
 
@@ -574,7 +572,6 @@ svg { flex-shrink: 0; }
 @media (max-width: 700px) {
   :root { --gutter: 14px; }
   .header-inner { min-height: 48px; }
-  .header-context { font-size: .75rem; }
   .main { padding-block: 12px; }
   .workspace { display: flex; flex-direction: column; min-height: 0; }
   .explorer { height: auto; }
