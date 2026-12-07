@@ -103,7 +103,7 @@ svg { flex-shrink: 0; }
   font-weight: 720;
   letter-spacing: -.025em;
 }
-.wordmark svg { color: var(--header-accent); }
+.wordmark img { display: block; flex: none; }
 .header-context { color: var(--header-muted); font-size: .8125rem; }
 
 .main { padding-block: 16px; }

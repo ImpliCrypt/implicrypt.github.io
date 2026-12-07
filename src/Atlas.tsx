@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import {
   ArrowDown, ArrowRight, ChevronDown, ChevronRight, Crosshair, ExternalLink,
-  GitFork, Network, Search, SlidersHorizontal, X,
+  GitFork, Search, SlidersHorizontal, X,
 } from 'lucide-react'
 import { citationLabel, conceptById, concepts, implicationById, implications } from './catalog'
 import type { Concept, ConceptKind, Implication } from './catalog'
@@ -177,7 +177,7 @@ export function Atlas() {
       <a className="skip-link" href="#graph-canvas">Skip to graph</a>
       <header className="site-header">
         <div className="header-inner">
-          <div className="wordmark"><Network size={22} aria-hidden="true" /> CryptoAtlas</div>
+          <div className="wordmark"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={26} height={26} /> CryptoAtlas</div>
           <span className="header-context">Cryptography reference</span>
         </div>
       </header>
