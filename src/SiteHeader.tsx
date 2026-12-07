@@ -1,11 +1,38 @@
+import { Monitor, Moon, Sun } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { useThemePreference } from './theme'
+import type { ThemePreference } from './theme'
+
 export const repositoryUrl = 'https://github.com/Herbrant/CryptoAtlas'
+
+const themeOptions: { value: ThemePreference; label: string; Icon: LucideIcon }[] = [
+  { value: 'system', label: 'System theme', Icon: Monitor },
+  { value: 'light', label: 'Light theme', Icon: Sun },
+  { value: 'dark', label: 'Dark theme', Icon: Moon },
+]
+
+function ThemeToggle() {
+  const [preference, setPreference] = useThemePreference()
+
+  return (
+    <div className="theme-toggle" role="group" aria-label="Color theme">
+      {themeOptions.map(({ value, label, Icon }) => (
+        <button key={value} type="button" aria-label={label} title={label} aria-pressed={preference === value}
+          onClick={() => setPreference(value)}>
+          <Icon size={16} aria-hidden="true" />
+        </button>
+      ))}
+    </div>
+  )
+}
 
 export function SiteHeader({ current }: { current: 'atlas' | 'about' }) {
   return (
-    <header className="site-header">
+    <header className="site-header" data-page={current}>
       <div className="header-inner">
         <a className="wordmark" href="./" aria-current={current === 'atlas' ? 'page' : undefined}>
-          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={26} height={26} /> CryptoAtlas
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={26} height={26} />
+          <span className="wordmark-text">CryptoAtlas</span>
         </a>
         <nav className="site-nav" aria-label="Site">
           <a className="header-link" href="./about.html" aria-current={current === 'about' ? 'page' : undefined}>About</a>
@@ -16,6 +43,7 @@ export function SiteHeader({ current }: { current: 'atlas' | 'about' }) {
             <span className="repo-label">GitHub</span>
             <span className="sr-only"> repository (opens in a new tab)</span>
           </a>
+          <ThemeToggle />
         </nav>
       </div>
     </header>

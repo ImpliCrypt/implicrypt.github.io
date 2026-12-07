@@ -1,15 +1,69 @@
 import type { ReactNode } from 'react'
-import { ArrowRight, ExternalLink } from 'lucide-react'
-import { concepts, implications } from './catalog'
+import type { LucideIcon } from 'lucide-react'
+import { ArrowRight, Compass, Crosshair, ExternalLink, GitPullRequest, Layers, ShieldCheck } from 'lucide-react'
 import { SiteHeader, repositoryUrl } from './SiteHeader'
 
-function ExternalAnchor({ href, children }: { href: string; children: ReactNode }) {
+function ExternalAnchor({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer">
+    <a href={href} className={className} target="_blank" rel="noopener noreferrer">
       {children}
       <ExternalLink size={14} aria-hidden="true" />
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
+  )
+}
+
+function Section({ id, title, Icon, children }: { id: string; title: string; Icon: LucideIcon; children: ReactNode }) {
+  return (
+    <section className="about-section" aria-labelledby={id}>
+      <div className="section-heading">
+        <span className="section-icon"><Icon size={18} aria-hidden="true" /></span>
+        <h2 id={id}>{title}</h2>
+      </div>
+      <div className="section-body">{children}</div>
+    </section>
+  )
+}
+
+/* Static replicas of the graph elements. They reuse the graph classes so the legend matches the atlas. */
+function SampleNode({ kind, acronym, name, context }: {
+  kind: 'primitive' | 'assumption'
+  acronym?: string
+  name?: string
+  context?: boolean
+}) {
+  return (
+    <div className={`sample-node${name ? '' : ' compact'}`}>
+      <div className={`concept-node ${kind}${context ? ' is-context' : ''}`}>
+        <div className="node-meta">
+          <span className={`kind-mark ${kind}`} />
+          {acronym && <span className="node-acronym">{acronym}</span>}
+          {context && <span className="node-kind">Also required</span>}
+        </div>
+        {name && <span className="node-name">{name}</span>}
+      </div>
+    </div>
+  )
+}
+
+function SampleEdge({ dashed, arrow = true }: { dashed?: boolean; arrow?: boolean }) {
+  return (
+    <svg className={`sample-edge${dashed ? ' dashed' : ''}`} viewBox="0 0 44 12" width={44} height={12}>
+      <path d={arrow ? 'M1 6 H40' : 'M1 6 H43'} />
+      {arrow && <path className="arrow-head" d="M34 1.5 L41 6 L34 10.5" />}
+    </svg>
+  )
+}
+
+function LegendTile({ title, sample, children }: { title: string; sample: ReactNode; children: ReactNode }) {
+  return (
+    <li className="legend-tile">
+      <div className="legend-sample" aria-hidden="true">{sample}</div>
+      <div className="legend-text">
+        <h3>{title}</h3>
+        <p>{children}</p>
+      </div>
+    </li>
   )
 }
 
@@ -20,57 +74,72 @@ export function About() {
       <SiteHeader current="about" />
 
       <main className="about" id="about-content">
-        <section className="about-intro" aria-labelledby="about-title">
-          <h1 id="about-title">About CryptoAtlas</h1>
-          <p>
+        <section className="about-hero" aria-labelledby="about-title">
+          <h1 id="about-title">About <span className="expressive-italic">CryptoAtlas</span></h1>
+          <p className="lead">
             CryptoAtlas is an interactive reference for proven implications between cryptographic
             primitives and hardness assumptions. Each implication links to the paper that proves it
             and points to the theorem, section or page where the proof appears.
           </p>
-          <p>
-            The catalog currently lists <strong>{concepts.length}</strong> concepts
-            and <strong>{implications.length}</strong> implications.
-          </p>
-          <a className="about-cta" href="./">Open the atlas <ArrowRight size={16} aria-hidden="true" /></a>
+          <div className="hero-actions">
+            <a className="about-cta" href="./">Open the atlas <ArrowRight size={16} aria-hidden="true" /></a>
+            <ExternalAnchor href={repositoryUrl} className="about-cta secondary">View on GitHub</ExternalAnchor>
+          </div>
         </section>
 
-        <section className="about-section" aria-labelledby="reading-title">
-          <h2 id="reading-title">Reading the graph</h2>
-          <ul className="about-legend">
-            <li><span className="kind-mark primitive" aria-hidden="true" /><span><strong>Primitives</strong> are cryptographic objects such as one-way functions, pseudorandom generators or public-key encryption.</span></li>
-            <li><span className="kind-mark assumption" aria-hidden="true" /><span><strong>Assumptions</strong> are computational problems believed to be hard, such as DDH.</span></li>
-            <li><ArrowRight size={16} aria-hidden="true" /><span><strong>An arrow</strong> is an implication. Select it to read the statement and its proof reference.</span></li>
-            <li><span className="and-mark">AND</span><span><strong>AND</strong> joins premises that are all required together for a single result.</span></li>
+        <Section id="reading-title" title="Reading the graph" Icon={Compass}>
+          <ul className="legend-grid">
+            <LegendTile title="Primitives" sample={<SampleNode kind="primitive" acronym="OWF" name="One-way functions" />}>
+              Cryptographic objects such as one-way functions, pseudorandom generators or public-key encryption.
+            </LegendTile>
+            <LegendTile title="Assumptions" sample={<SampleNode kind="assumption" acronym="DDH" name="Decisional Diffie–Hellman" />}>
+              Computational problems believed to be hard, such as DDH.
+            </LegendTile>
+            <LegendTile title="Implications" sample={<>
+              <SampleNode kind="primitive" acronym="OWF" /><SampleEdge /><SampleNode kind="primitive" acronym="PRG" />
+            </>}>
+              An arrow is an implication. Select it to read the statement and its proof reference.
+            </LegendTile>
+            <LegendTile title="Joint premises" sample={<>
+              <span className="sample-stack"><SampleEdge dashed arrow={false} /><SampleEdge dashed arrow={false} /></span>
+              <span className="and-node sample-and">AND</span><SampleEdge />
+            </>}>
+              AND joins premises that are all required together for a single result.
+            </LegendTile>
+            <LegendTile title="Focus" sample={<span className="sample-pill"><Crosshair size={15} /> Focus</span>}>
+              Select a concept and use Focus to follow incoming or outgoing paths, with a chosen direction
+              and number of steps.
+            </LegendTile>
+            <LegendTile title="Also required" sample={<SampleNode kind="assumption" name="Decisional Diffie–Hellman" context />}>
+              When following outgoing paths, a dashed node marks a premise displayed only for context.
+            </LegendTile>
           </ul>
-          <p>
-            Select a concept and use <strong>Focus</strong> to follow incoming or outgoing paths, with a
-            chosen direction and number of steps. When following outgoing paths, <strong>Also
-            required</strong> marks a premise displayed only for context.
-          </p>
-        </section>
+        </Section>
 
-        <section className="about-section" aria-labelledby="built-title">
-          <h2 id="built-title">How it is built</h2>
+        <Section id="built-title" title="How it is built" Icon={Layers}>
           <p>
             CryptoAtlas is a static, client-side site built with React, TypeScript, Vite, React Flow and
             Dagre. The catalog is stored in the repository as one JSON file per concept or implication and
             is bundled at build time. Automated checks validate the structure of every record in each pull
             request, and reviewers check each claim against the cited paper.
           </p>
-          <p>
-            CryptoAtlas is developed with the help of AI. Every implication cites the proof it relies on,
-            so you can check each claim against the original paper.
-          </p>
-        </section>
+          <div className="about-note">
+            <ShieldCheck size={18} aria-hidden="true" />
+            <p>
+              CryptoAtlas is developed with the help of AI. Every implication cites the proof it relies on,
+              so you can check each claim against the original paper.
+            </p>
+          </div>
+        </Section>
 
-        <section className="about-section" aria-labelledby="contribute-title">
-          <h2 id="contribute-title">Contribute</h2>
+        <Section id="contribute-title" title="Contribute" Icon={GitPullRequest}>
           <p>
             CryptoAtlas grows through pull requests. Contributions to both the catalog and the code are
             welcome, from a single missing result to a fix in the interface.
           </p>
           <div className="contribute-grid">
             <article className="contribute-card">
+              <span className="card-index" aria-hidden="true">01</span>
               <h3>Add or correct results</h3>
               <p>
                 Concepts live in <code>data/concepts/</code> and implications in <code>data/implications/</code>,
@@ -88,6 +157,7 @@ export function About() {
               </div>
             </article>
             <article className="contribute-card">
+              <span className="card-index" aria-hidden="true">02</span>
               <h3>Improve the code</h3>
               <p>
                 Improvements to the interface, graph layout, accessibility and performance are welcome, as are
@@ -104,7 +174,7 @@ export function About() {
               </div>
             </article>
           </div>
-        </section>
+        </Section>
       </main>
     </div>
   )
