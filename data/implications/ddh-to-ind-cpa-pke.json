@@ -1,0 +1,17 @@
+{
+  "id": "ddh-to-ind-cpa-pke",
+  "premises": [
+    "ddh"
+  ],
+  "conclusion": "ind-cpa-pke",
+  "statement": "If DDH holds in a cyclic group G, ElGamal encryption of messages in G is IND-CPA secure. Encoding messages outside G, such as in all of Z_p^*, can leak information.",
+  "paper": {
+    "title": "The Joy of Cryptography",
+    "authors": [
+      "Mike Rosulek"
+    ],
+    "year": 2021,
+    "url": "https://joyofcryptography.com/pdf/book.pdf#page=275",
+    "locator": "Section 15.3, Construction 15.6 and Claim 15.7, p. 264 (January 2021 edition)"
+  }
+}

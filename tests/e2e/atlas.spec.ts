@@ -71,6 +71,28 @@ test('opens the same proof from the AND node and each of its edges with the keyb
   }
 })
 
+test('marks random-oracle results and hides them in Display', async ({ page }) => {
+  const rom = 'rsa-to-euf-cma-signature'
+  const fo = 'ind-cpa-pke-and-ind-cpa-ske-to-ind-cca2-pke'
+  await expect(edge(page, rom)).toHaveClass(/is-random-oracle/)
+  await expect(edge(page, rom).locator('.react-flow__edge-text')).toHaveText('ROM')
+  await expect(edge(page, 'owf-to-prg')).not.toHaveClass(/is-random-oracle/)
+  // The badge sits on the result arrow only, not on the AND node.
+  await expect(edge(page, fo).locator('.react-flow__edge-text')).toHaveText('ROM')
+  await expect(node(page, `and:${fo}`)).toHaveText('AND')
+
+  await node(page, `and:${fo}`).focus()
+  await page.keyboard.press('Enter')
+  await expect(details(page)).toContainText('Random oracle model.')
+
+  const display = await openDisplay(page)
+  await display.getByRole('checkbox', { name: 'Random oracle results' }).uncheck()
+  await expect(graphCounts(page)).toHaveText(countsFor({ randomOracle: false }))
+  await expect(edge(page, rom)).toHaveCount(0)
+  await expect(node(page, `and:${fo}`)).toHaveCount(0)
+  await expect(details(page).getByRole('heading', { name: 'Reading the graph' })).toBeVisible()
+})
+
 test('hides concepts and joint implications filtered out in Display', async ({ page }) => {
   const display = await openDisplay(page)
   await display.getByRole('checkbox', { name: 'Assumptions' }).uncheck()
@@ -147,6 +169,8 @@ test.describe('with a pointer', () => {
     await expect(page.locator('.react-flow__node.selected')).toHaveCount(1)
     await expect(page.getByRole('button', { name: /One-way functions/ }).first()).toHaveAttribute('aria-pressed', 'true')
 
+    // Selecting a concept zooms in on it; fit the graph so the AND node is back in view.
+    await page.getByRole('button', { name: 'Fit graph' }).click()
     await node(page, `and:${joint}`).click()
     await expect(detailTitle(page)).toHaveText('IND-CCA2 public-key encryption')
     await expect(details(page).getByRole('link', { name: /Open paper/ })).toHaveAttribute('target', '_blank')
@@ -161,4 +185,23 @@ test.describe('with a pointer', () => {
     await expect(detailTitle(page)).toHaveText('Pseudorandom functions')
     await expect(page.locator('.react-flow__node.selected[data-id="prf"]')).toHaveCount(1)
   })
+})
+
+test('keeps every concept label inside its node at reading zoom', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const canvas = page.locator('#graph-canvas')
+  await canvas.focus()
+  // Overview mode shows short acronyms; zoom in until the full names appear.
+  while (await canvas.getAttribute('data-overview') === 'true') await page.keyboard.press('+')
+  // Measure with the web fonts: the fallback font is wider and wraps differently.
+  await page.evaluate(async () => { await document.fonts.ready })
+
+  // Poll so the check reads the settled layout rather than a frame mid-zoom.
+  await expect.poll(() => page.locator('.concept-node').evaluateAll((nodes) => nodes.flatMap((node) => {
+    const box = node.getBoundingClientRect()
+    return [...node.querySelectorAll('.node-meta, .node-name')].some((part) => {
+      const rect = part.getBoundingClientRect()
+      return rect.top < box.top - 0.5 || rect.bottom > box.bottom + 0.5 || rect.right > box.right + 0.5
+    }) ? [node.querySelector('.node-name')!.textContent] : []
+  }))).toEqual([])
 })

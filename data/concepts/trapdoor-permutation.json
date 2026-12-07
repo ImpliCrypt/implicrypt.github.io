@@ -1,0 +1,9 @@
+{
+  "id": "trapdoor-permutation",
+  "name": "Trapdoor permutations",
+  "kind": "primitive",
+  "description": "An efficiently sampled family of one-way permutations in which a secret trapdoor generated with each permutation enables efficient inversion.",
+  "aliases": [
+    "TDP"
+  ]
+}

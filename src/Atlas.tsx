@@ -4,7 +4,7 @@ import {
   ArrowDown, ArrowRight, ChevronDown, ChevronRight, Crosshair, ExternalLink,
   GitFork, Search, SlidersHorizontal, X,
 } from 'lucide-react'
-import { citationLabel, conceptById, concepts, implicationById, implications } from './catalog'
+import { citationLabel, conceptById, concepts, implicationById, implications, isRandomOracle } from './catalog'
 import type { Concept, ConceptKind, Implication } from './catalog'
 import { visibleGraph } from './graph'
 import type { Depth, Direction, Orientation } from './graph'
@@ -33,6 +33,10 @@ function KindMark({ kind }: { kind: ConceptKind }) {
   return <span aria-hidden="true" className={`kind-mark ${kind}`} />
 }
 
+function RomMark() {
+  return <span className="rom-mark">ROM</span>
+}
+
 function Count({ count, noun }: { count: number; noun: string }) {
   return <span><strong>{count}</strong> {noun}{count === 1 ? '' : 's'}</span>
 }
@@ -57,7 +61,11 @@ function RelationList({ title, results, onOpen }: {
                     ? result.premises.map((id) => conceptById.get(id)?.name).join(' + ')
                     : conceptById.get(result.conclusion)?.name}
                 </span>
-                <small>{citationLabel(result)}{result.premises.length > 1 ? ' · All premises required' : ''}</small>
+                <small>
+                  {citationLabel(result)}
+                  {result.premises.length > 1 ? ' · All premises required' : ''}
+                  {isRandomOracle(result) ? ' · Random oracle model' : ''}
+                </small>
               </span>
               <ChevronRight size={16} aria-hidden="true" />
             </button>
@@ -77,6 +85,7 @@ export function Atlas() {
   const [kinds, setKinds] = useState<ReadonlySet<ConceptKind>>(() => new Set(kindOptions))
   const [direction, setDirection] = useState<Direction>('both')
   const [depth, setDepth] = useState<Depth>(Infinity)
+  const [randomOracle, setRandomOracle] = useState(true)
   const [orientation, setOrientation] = useState<Orientation>(
     () => window.matchMedia('(max-width: 700px)').matches ? 'TB' : 'LR',
   )
@@ -91,8 +100,8 @@ export function Atlas() {
   const activeFocus = mode === 'focus' ? focusId : undefined
 
   const graph = useMemo(
-    () => visibleGraph(concepts, implications, { kinds, focusId: activeFocus, direction, depth }),
-    [kinds, activeFocus, direction, depth],
+    () => visibleGraph(concepts, implications, { kinds, focusId: activeFocus, direction, depth, randomOracle }),
+    [kinds, activeFocus, direction, depth, randomOracle],
   )
   const layout = useMemo(() => layoutGraph(graph, orientation), [graph, orientation])
   const searchResults = useMemo(
@@ -132,6 +141,8 @@ export function Atlas() {
       setFocusId(next.id)
       const { kind } = conceptById.get(next.id)!
       if (!kinds.has(kind)) setKinds(new Set([...kinds, kind]))
+    } else if (!randomOracle && isRandomOracle(implicationById.get(next.id)!)) {
+      setRandomOracle(true)
     }
   }
 
@@ -160,6 +171,11 @@ export function Atlas() {
         (id) => !next.has(conceptById.get(id)!.kind),
       )
     ) setSelection(null)
+  }
+
+  function toggleRandomOracle(next: boolean) {
+    setRandomOracle(next)
+    if (!next && selectedResult && isRandomOracle(selectedResult)) setSelection(null)
   }
 
   function changeDirection(next: Direction) {
@@ -282,6 +298,11 @@ export function Atlas() {
                       </label>
                     ))}
                     <label className="check-field">
+                      <input type="checkbox" checked={randomOracle}
+                        onChange={(event) => toggleRandomOracle(event.target.checked)} />
+                      Random oracle results
+                    </label>
+                    <label className="check-field">
                       <input type="checkbox" checked={edgeLabels} onChange={(event) => setEdgeLabels(event.target.checked)} />
                       Citation labels
                     </label>
@@ -333,6 +354,7 @@ export function Atlas() {
               <span><KindMark kind="primitive" /> Primitive</span>
               <span><KindMark kind="assumption" /> Assumption</span>
               <span><span className="and-mark">AND</span> All premises required</span>
+              <span><RomMark /> Random oracle model</span>
             </div>
           </section>
 
@@ -371,6 +393,13 @@ export function Atlas() {
                 <article>
                   <div className="detail-kind"><GitFork size={15} aria-hidden="true" /> Implication</div>
                   <h3 className="detail-title" ref={detailTitle} tabIndex={-1}>{conceptById.get(selectedResult.conclusion)?.name}</h3>
+                  {isRandomOracle(selectedResult) && (
+                    <div className="model-note">
+                      <RomMark />
+                      <p><strong>Random oracle model.</strong> The proof treats a hash function as a truly random
+                        function, so it is a heuristic argument for any concrete hash.</p>
+                    </div>
+                  )}
                   <p>{selectedResult.statement}</p>
                   <section className="premises">
                     <h4>{selectedResult.premises.length === 1 ? 'Premise' : 'Required together'}</h4>

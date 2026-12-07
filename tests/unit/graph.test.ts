@@ -68,6 +68,21 @@ describe('visibleGraph without focus', () => {
     expect(ids(graph)).toEqual({ concepts: ['y', 'z'], implications: [], context: [] })
   })
 
+  it('hides random-oracle results only when they are excluded', () => {
+    const rom = { ...implication(['b', 'd'], 'e'), model: 'random-oracle' as const }
+    const results = implications.map((result) => (result.id === rom.id ? rom : result))
+    const settings = { kinds: allKinds, direction: 'both', depth: Infinity } as const
+    expect(ids(visibleGraph(concepts, results, settings)).implications).toContain(rom.id)
+    expect(ids(visibleGraph(concepts, results, { ...settings, randomOracle: true })).implications).toContain(rom.id)
+
+    const standard = visibleGraph(concepts, results, { ...settings, randomOracle: false })
+    expect(ids(standard).implications).toEqual(['a-to-b', 'b-to-c', 'c-to-b', 'e-to-f'])
+    expect(ids(standard).concepts).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
+    // Focus does not traverse through a hidden random-oracle result.
+    expect(ids(visibleGraph(concepts, results, { ...settings, randomOracle: false, focusId: 'e', direction: 'incoming' })))
+      .toEqual({ concepts: ['e'], implications: [], context: [] })
+  })
+
   it('returns an empty view when no kind is enabled', () => {
     expect(ids(view({ kinds: new Set() }))).toEqual({ concepts: [], implications: [], context: [] })
   })

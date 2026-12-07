@@ -1,0 +1,10 @@
+{
+  "id": "crhf",
+  "name": "Collision-resistant hash functions",
+  "kind": "primitive",
+  "description": "An efficiently sampled family of compressing functions in which, given a random key, no efficient algorithm finds two distinct inputs with the same output.",
+  "aliases": [
+    "CRHF",
+    "CRH"
+  ]
+}

@@ -15,17 +15,20 @@ export interface ViewSettings {
   focusId?: string
   direction: Direction
   depth: Depth
+  /** Whether to include results proved in the random oracle model. Defaults to true. */
+  randomOracle?: boolean
 }
 
 export function visibleGraph(
   concepts: Concept[],
   implications: Implication[],
-  { kinds, focusId, direction, depth }: ViewSettings,
+  { kinds, focusId, direction, depth, randomOracle = true }: ViewSettings,
 ): GraphView {
   const eligible = concepts.filter(({ kind }) => kinds.has(kind))
   const eligibleIds = new Set(eligible.map(({ id }) => id))
   const results = implications.filter(
-    ({ premises, conclusion }) => eligibleIds.has(conclusion) && premises.every((id) => eligibleIds.has(id)),
+    (result) => (randomOracle || result.model !== 'random-oracle')
+      && eligibleIds.has(result.conclusion) && result.premises.every((id) => eligibleIds.has(id)),
   )
 
   if (!focusId || !eligibleIds.has(focusId)) {

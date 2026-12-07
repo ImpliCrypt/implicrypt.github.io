@@ -1,0 +1,10 @@
+{
+  "id": "leveled-fhe",
+  "name": "Leveled fully homomorphic encryption",
+  "kind": "primitive",
+  "description": "IND-CPA public-key encryption that supports evaluating any circuit of a depth bound fixed at key generation on ciphertexts, with compact outputs.",
+  "aliases": [
+    "Leveled FHE",
+    "FHE"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "authenticated-encryption",
+  "name": "Authenticated encryption",
+  "kind": "primitive",
+  "description": "Symmetric-key encryption that is IND-CPA secure and in which no efficient adversary produces a new ciphertext that decrypts successfully (INT-CTXT), which together imply IND-CCA security.",
+  "aliases": [
+    "AE",
+    "IND-CCA SKE",
+    "INT-CTXT"
+  ]
+}

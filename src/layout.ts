@@ -2,7 +2,7 @@ import dagre from '@dagrejs/dagre'
 import type { Node as DagreNode } from '@dagrejs/dagre'
 import { Position } from '@xyflow/react'
 import type { Edge, Node } from '@xyflow/react'
-import { citationLabel } from './catalog'
+import { citationLabel, isRandomOracle } from './catalog'
 import type { Concept } from './catalog'
 import type { GraphView, Orientation } from './graph'
 
@@ -12,12 +12,12 @@ type EdgeRoute = { path: string; labelPoint?: Point }
 const rankSeparation = 100
 
 export type AtlasNode = Node<
-  { concept?: Concept; resultId?: string; context?: boolean },
+  { concept?: Concept; resultId?: string; context?: boolean; randomOracle?: boolean },
   'concept' | 'and'
 >
 
 export type AtlasEdge = Edge<
-  EdgeRoute & { resultId: string; part: 'premise' | 'result' },
+  EdgeRoute & { resultId: string; part: 'premise' | 'result'; randomOracle: boolean },
   'implication'
 >
 
@@ -112,6 +112,8 @@ export function layoutGraph(view: GraphView, orientation: Orientation) {
     const jointId = `and:${result.id}`
     const joint = result.premises.length > 1
     const label = citationLabel(result)
+    const randomOracle = isRandomOracle(result)
+    const proof = randomOracle ? `${label} in the random oracle model` : label
 
     if (joint) {
       nodes.push({
@@ -120,8 +122,8 @@ export function layoutGraph(view: GraphView, orientation: Orientation) {
         position: { x: 0, y: 0 },
         width: 66,
         height: 38,
-        ariaLabel: `All ${result.premises.length} premises required for ${label}`,
-        data: { resultId: result.id },
+        ariaLabel: `All ${result.premises.length} premises required for ${proof}`,
+        data: { resultId: result.id, randomOracle },
       })
       for (const premise of result.premises) {
         edges.push({
@@ -129,8 +131,8 @@ export function layoutGraph(view: GraphView, orientation: Orientation) {
           source: premise,
           target: jointId,
           type: 'implication',
-          ariaLabel: `Required premise for ${label}`,
-          data: { path: '', resultId: result.id, part: 'premise' },
+          ariaLabel: `Required premise for ${proof}`,
+          data: { path: '', resultId: result.id, part: 'premise', randomOracle },
         })
       }
     }
@@ -140,9 +142,12 @@ export function layoutGraph(view: GraphView, orientation: Orientation) {
       source: joint ? jointId : result.premises[0],
       target: result.conclusion,
       type: 'implication',
-      label,
-      ariaLabel: `Implication proved by ${label}`,
-      data: { path: '', resultId: result.id, part: 'result' },
+      label: randomOracle ? `${label} · ROM` : label,
+      className: randomOracle ? 'is-random-oracle' : undefined,
+      ariaLabel: randomOracle
+        ? `Implication proved in the random oracle model by ${label}`
+        : `Implication proved by ${label}`,
+      data: { path: '', resultId: result.id, part: 'result', randomOracle },
     })
   }
 

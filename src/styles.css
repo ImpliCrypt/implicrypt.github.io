@@ -59,6 +59,10 @@
   --joint-line: oklch(0.3 0.03 var(--hue-primary));
   --joint-soft: oklch(0.942 0.022 calc(var(--hue-primary) - 15));
   --joint-hover: oklch(0.9 0.03 calc(var(--hue-primary) - 11));
+  --hue-rom: 28;
+  --rom: oklch(0.5 0.15 var(--hue-rom));
+  --rom-line: oklch(0.58 0.16 var(--hue-rom));
+  --rom-soft: oklch(0.955 0.03 var(--hue-rom));
 
   --radius-sm: 8px;
   --radius-md: 10px;
@@ -118,6 +122,9 @@
   --joint-line: oklch(0.7 0.02 calc(var(--hue-primary) - 12));
   --joint-soft: oklch(0.27 0.02 calc(var(--hue-primary) - 1));
   --joint-hover: oklch(0.32 0.025 calc(var(--hue-primary) - 1));
+  --rom: oklch(0.82 0.11 var(--hue-rom));
+  --rom-line: oklch(0.7 0.13 var(--hue-rom));
+  --rom-soft: oklch(0.28 0.05 var(--hue-rom));
 
   --shadow-xs: none;
   --shadow-md: 0 6px 18px -6px oklch(0 0 0 / .55);
@@ -630,6 +637,7 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
   font-weight: 620;
   line-height: 1.12;
 }
+[data-long="true"] .node-name { font-size: .9375rem; }
 .graph-canvas[data-overview="true"] .concept-node:not(.is-context) .node-kind,
 .graph-canvas[data-overview="true"] [data-acronym="false"]:not(.is-context) .node-meta,
 .graph-canvas[data-overview="true"] [data-acronym="true"]:not(.is-context) .node-name { display: none; }
@@ -651,6 +659,7 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
   transition: background-color 160ms ease;
 }
 .and-node:hover { background: var(--joint-hover); }
+.and-node.is-random-oracle { border-color: var(--rom-line); }
 .graph-canvas[data-overview="true"] .and-node { font-size: 1.125rem; }
 .and-node.is-selected, .react-flow__node:focus-visible > .and-node {
   outline: 3px solid var(--accent);
@@ -695,6 +704,16 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
   border-radius: var(--radius-pill);
   color: var(--joint);
   background: var(--joint-soft);
+  font-size: .6875rem;
+  font-weight: 760;
+  letter-spacing: .04em;
+}
+.rom-mark {
+  padding: 1px 7px;
+  border: 1px solid var(--rom-line);
+  border-radius: var(--radius-pill);
+  color: var(--rom);
+  background: var(--rom-soft);
   font-size: .6875rem;
   font-weight: 760;
   letter-spacing: .04em;
@@ -761,6 +780,19 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
   letter-spacing: .04em;
   text-transform: uppercase;
 }
+.model-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--rom-line);
+  border-radius: var(--radius-md);
+  background: var(--rom-soft);
+}
+.model-note .rom-mark { flex: none; margin-top: 1px; background: var(--surface); }
+.model-note p { color: var(--ink); font-family: var(--font-sans); font-size: .8125rem; line-height: 1.5; }
+.model-note strong { font-weight: 700; }
 .detail-title {
   margin-bottom: 10px;
   font-size: 1.5rem;

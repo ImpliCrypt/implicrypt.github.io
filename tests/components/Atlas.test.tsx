@@ -5,6 +5,9 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { Atlas } from '../../src/Atlas'
 import { concepts, implications } from '../../src/catalog'
+import type { ConceptKind } from '../../src/catalog'
+import { visibleGraph } from '../../src/graph'
+import type { ViewSettings } from '../../src/graph'
 
 function renderAtlas() {
   const user = userEvent.setup()
@@ -15,6 +18,12 @@ function renderAtlas() {
 const index = () => within(document.getElementById('concept-results')!)
 const details = () => within(document.getElementById('details')!)
 const counts = () => document.querySelector('.graph-counts')!.textContent
+const allKinds: ReadonlySet<ConceptKind> = new Set(['primitive', 'assumption'])
+const countsFor = (settings: Partial<ViewSettings>) => {
+  const graph = visibleGraph(concepts, implications, { kinds: allKinds, direction: 'both', depth: Infinity, ...settings })
+  const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`
+  return `${plural(graph.concepts.length, 'concept')}${plural(graph.implications.length, 'result')}`
+}
 const search = () => screen.getByRole('searchbox', { name: 'Search concepts' })
 
 async function selectConcept(user: ReturnType<typeof userEvent.setup>, name: string) {
@@ -62,8 +71,11 @@ describe('Atlas concept index', () => {
     expect(details().getByRole('heading', { level: 3, name: 'Decisional Diffie–Hellman' })).toBeInTheDocument()
     expect(index().getByRole('button', { name: /Decisional Diffie–Hellman/ })).toHaveAttribute('aria-pressed', 'true')
     const outgoing = details().getByRole('heading', { name: 'Outgoing' }).closest('section')!
-    expect(within(outgoing).getByRole('button')).toHaveTextContent('IND-CCA2 public-key encryption')
-    expect(within(outgoing).getByRole('button')).toHaveTextContent('All premises required')
+    const cramerShoup = within(outgoing).getByRole('button', { name: /IND-CCA2 public-key encryption/ })
+    expect(cramerShoup).toHaveTextContent('All premises required')
+    expect(within(outgoing).getAllByRole('button')).toHaveLength(
+      implications.filter(({ premises }) => premises.includes('ddh')).length,
+    )
     expect(details().queryByRole('heading', { name: 'Incoming' })).not.toBeInTheDocument()
   })
 })
@@ -117,12 +129,12 @@ describe('Atlas focus', () => {
     const depth = screen.getByRole('combobox', { name: 'Depth' })
     await user.selectOptions(direction, 'incoming')
     await user.selectOptions(depth, '1')
-    // owf → prg only.
-    expect(counts()).toBe('2 concepts1 result')
+    const incoming = countsFor({ focusId: 'prg', direction: 'incoming', depth: 1 })
+    expect(counts()).toBe(incoming)
 
     await user.selectOptions(direction, 'outgoing')
-    // prg → owf, prf and binding commitment.
-    expect(counts()).toBe('4 concepts3 results')
+    const outgoing = countsFor({ focusId: 'prg', direction: 'outgoing', depth: 1 })
+    expect(counts()).toBe(outgoing)
 
     await user.click(screen.getByRole('button', { name: 'Full graph' }))
     expect(screen.queryByRole('combobox', { name: 'Direction' })).not.toBeInTheDocument()
@@ -173,6 +185,28 @@ describe('Atlas display settings', () => {
     await openDisplay(user)
     await user.click(screen.getByRole('checkbox', { name: 'Assumptions' }))
     expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
+  })
+
+  it('marks a random-oracle result and hides it with the Random oracle results setting', async () => {
+    const user = renderAtlas()
+    await selectConcept(user, 'RSA assumption')
+    const outgoing = details().getByRole('heading', { name: 'Outgoing' }).closest('section')!
+    const signature = within(outgoing).getByRole('button', { name: /EUF-CMA digital signatures/ })
+    expect(signature).toHaveTextContent('Random oracle model')
+    await user.click(signature)
+    expect(details().getByText('Random oracle model.')).toBeInTheDocument()
+
+    await openDisplay(user)
+    await user.click(screen.getByRole('checkbox', { name: 'Random oracle results' }))
+    expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
+    expect(counts()).toBe(countsFor({ randomOracle: false }))
+    expect(countsFor({ randomOracle: false })).not.toBe(countsFor({}))
+  })
+
+  it('shows the random oracle model in the legend', () => {
+    renderAtlas()
+    const legend = screen.getByRole('group', { name: 'Graph legend' })
+    expect(within(legend).getByText('ROM')).toBeInTheDocument()
   })
 
   it('explains an empty index when every kind is hidden', async () => {

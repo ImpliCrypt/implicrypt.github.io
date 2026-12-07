@@ -1,0 +1,17 @@
+{
+  "id": "factoring-to-owf",
+  "premises": [
+    "factoring"
+  ],
+  "conclusion": "owf",
+  "statement": "If factoring products of two large random primes is hard, squaring modulo N is a one-way function family indexed by N. Extracting square roots for even a noticeable fraction of quadratic residues yields a randomized factoring algorithm.",
+  "paper": {
+    "title": "Digitalized Signatures and Public-Key Functions as Intractable as Factorization",
+    "authors": [
+      "Michael O. Rabin"
+    ],
+    "year": 1979,
+    "url": "https://hdl.handle.net/1721.1/149499",
+    "locator": "Section 4, Theorems 1 and 2"
+  }
+}

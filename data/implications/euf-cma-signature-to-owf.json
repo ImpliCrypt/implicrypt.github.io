@@ -1,0 +1,17 @@
+{
+  "id": "euf-cma-signature-to-owf",
+  "premises": [
+    "euf-cma-signature"
+  ],
+  "conclusion": "owf",
+  "statement": "Any existentially unforgeable signature scheme yields a one-way function: the map from key-generation randomness to the public key cannot be efficiently inverted.",
+  "paper": {
+    "title": "One-Way Functions are Necessary and Sufficient for Secure Signatures",
+    "authors": [
+      "John Rompel"
+    ],
+    "year": 1990,
+    "url": "https://doi.org/10.1145/100216.100269",
+    "locator": "Section 2, Lemma 1"
+  }
+}

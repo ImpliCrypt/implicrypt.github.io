@@ -47,6 +47,33 @@ describe('layoutGraph', () => {
     for (const edge of edges) expect(edge.data?.resultId).toBe(id)
   })
 
+  it('marks random-oracle results on every edge and on the AND node', () => {
+    const concept = (id: string) => ({ id, name: id, kind: 'primitive' as const, description: id })
+    const paper = { title: 'Paper', authors: ['Ada Lovelace'], year: 2000, url: 'https://example.org', locator: '§1' }
+    const single = { id: 'a-to-c', premises: ['a'], conclusion: 'c', statement: 's', paper, model: 'random-oracle' as const }
+    const joint = { ...single, id: 'a-and-b-to-c', premises: ['a', 'b'] }
+    const { nodes, edges } = layoutGraph({
+      concepts: ['a', 'b', 'c'].map(concept), implications: [single, joint], context: new Set(),
+    }, 'LR')
+
+    const result = edges.find(({ id }) => id === single.id)!
+    expect(result).toMatchObject({
+      label: 'Lovelace 2000 · ROM',
+      className: 'is-random-oracle',
+      data: { randomOracle: true, part: 'result' },
+    })
+    expect(result.ariaLabel).toMatch(/random oracle model/)
+    expect(nodes.find(({ id }) => id === `and:${joint.id}`)?.data.randomOracle).toBe(true)
+    for (const edge of edges) expect(edge.data?.randomOracle).toBe(true)
+  })
+
+  it('leaves standard-model results unmarked', () => {
+    const [edge] = layoutGraph(viewOf('prf-to-prp'), 'LR').edges
+    expect(edge.className).toBeUndefined()
+    expect(edge.data?.randomOracle).toBe(false)
+    expect(edge.label).not.toMatch(/ROM/)
+  })
+
   it('marks context concepts as additional prerequisites', () => {
     const view = visibleGraph(concepts, implications, {
       kinds: allKinds, focusId: 'uowhf', direction: 'outgoing', depth: Infinity,

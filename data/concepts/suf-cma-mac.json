@@ -1,0 +1,10 @@
+{
+  "id": "suf-cma-mac",
+  "name": "SUF-CMA message authentication codes",
+  "kind": "primitive",
+  "description": "Symmetric-key tags in which no efficient adversary with adaptive tagging and verification access produces a valid message–tag pair that the tagging oracle did not return.",
+  "aliases": [
+    "SUF-CMA",
+    "MAC"
+  ]
+}

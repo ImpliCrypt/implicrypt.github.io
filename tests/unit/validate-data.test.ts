@@ -71,6 +71,11 @@ describe('validate-data', () => {
     expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts and 1 implications.\n' })
   })
 
+  it('accepts a random-oracle result', async () => {
+    await write('implications/owf-to-prg.json', implication({ model: 'random-oracle' }))
+    expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts and 1 implications.\n' })
+  })
+
   it.each([
     ['an ID that differs from the filename', 'concepts/owf.json', concept('one-way'), '/id — must match the filename'],
     ['malformed JSON', 'concepts/owf.json', '{ "id": "owf", ', 'data/concepts/owf.json'],
@@ -79,6 +84,8 @@ describe('validate-data', () => {
     ['an unknown kind', 'concepts/owf.json', concept('owf', { kind: 'protocol' }), '/kind — must be equal to one of the allowed values'],
     ['an unknown premise', 'implications/owf-to-prg.json', implication({ premises: ['crhf'] }), '/premises/0 — unknown concept "crhf"'],
     ['an unknown conclusion', 'implications/owf-to-prg.json', implication({ conclusion: 'prf' }), '/conclusion — unknown concept "prf"'],
+    ['an unknown proof model', 'implications/owf-to-prg.json', implication({ model: 'generic-group' }),
+      '/model — must be equal to one of the allowed values'],
     ['an implication ID used by a concept', 'implications/prg.json', implication({ id: 'prg' }), 'ID "prg" is already used by a concept'],
     ['an HTTP paper URL', 'implications/owf-to-prg.json',
       implication({ paper: { ...implication().paper, url: 'http://example.org/paper.pdf' } }), '/paper/url'],

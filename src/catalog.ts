@@ -13,6 +13,8 @@ export interface Implication {
   premises: string[]
   conclusion: string
   statement: string
+  /** Idealized model the proof relies on. Absent for standard-model results. */
+  model?: 'random-oracle'
   paper: {
     title: string
     authors: string[]
@@ -39,4 +41,8 @@ export const implicationById = new Map(implications.map((implication) => [implic
 export function citationLabel({ paper }: Implication) {
   const surname = paper.authors[0].trim().split(/\s+/).at(-1)
   return `${surname}${paper.authors.length > 1 ? ' et al.' : ''} ${paper.year}`
+}
+
+export function isRandomOracle({ model }: Implication) {
+  return model === 'random-oracle'
 }

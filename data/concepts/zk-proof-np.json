@@ -1,0 +1,10 @@
+{
+  "id": "zk-proof-np",
+  "name": "Zero-knowledge proofs for NP",
+  "kind": "primitive",
+  "description": "Interactive proofs for every NP language that are complete and sound against unbounded provers and computationally zero-knowledge against efficient verifiers.",
+  "aliases": [
+    "ZK",
+    "ZKP"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "dlog-to-hiding-commitment",
+  "premises": [
+    "dlog"
+  ],
+  "conclusion": "hiding-commitment",
+  "statement": "The Pedersen commitment g^s h^t in a prime-order group is perfectly hiding, and it is computationally binding when discrete logarithms are hard and the committer does not know log_g h.",
+  "paper": {
+    "title": "Non-Interactive and Information-Theoretic Secure Verifiable Secret Sharing",
+    "authors": [
+      "Torben Pryds Pedersen"
+    ],
+    "year": 1991,
+    "url": "https://link.springer.com/content/pdf/10.1007/3-540-46766-1_9.pdf#page=3",
+    "locator": "Section 3, Theorem 3.1, p. 131"
+  }
+}

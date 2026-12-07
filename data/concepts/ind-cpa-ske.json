@@ -1,0 +1,11 @@
+{
+  "id": "ind-cpa-ske",
+  "name": "IND-CPA symmetric encryption",
+  "kind": "primitive",
+  "description": "Symmetric-key encryption whose challenge ciphertext hides which of two chosen equal-length messages was encrypted, even with adaptive access to an encryption oracle.",
+  "aliases": [
+    "IND-CPA SKE",
+    "Symmetric encryption",
+    "SKE"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "ind-cpa-ske-and-suf-cma-mac-to-authenticated-encryption",
+  "premises": [
+    "ind-cpa-ske",
+    "suf-cma-mac"
+  ],
+  "conclusion": "authenticated-encryption",
+  "statement": "Encrypt-then-MAC with independent keys, combining IND-CPA symmetric encryption with a strongly unforgeable MAC computed over the ciphertext, has ciphertext integrity and is therefore IND-CCA secure. A MAC that is only weakly unforgeable does not suffice.",
+  "paper": {
+    "title": "Authenticated Encryption: Relations among Notions and Analysis of the Generic Composition Paradigm",
+    "authors": [
+      "Mihir Bellare",
+      "Chanathip Namprempre"
+    ],
+    "year": 2000,
+    "url": "https://eprint.iacr.org/2000/025",
+    "locator": "Full version, Section 4.3, Theorems 4.3 and 4.4, with Theorem 3.2 for IND-CCA"
+  }
+}

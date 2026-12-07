@@ -11,6 +11,7 @@ import type { AtlasEdge, AtlasNode } from './layout'
 export type Selection = { type: 'concept' | 'result'; id: string }
 
 const resultStroke = 'var(--result-edge)'
+const randomOracleStroke = 'var(--rom-line)'
 const selectedStroke = 'var(--accent)'
 
 function NodeHandles({ sourcePosition, targetPosition }: NodeProps<AtlasNode>) {
@@ -22,13 +23,16 @@ function NodeHandles({ sourcePosition, targetPosition }: NodeProps<AtlasNode>) {
   )
 }
 
+// Names longer than this wrap to a third line at the default size, so they get a smaller font.
+const longName = 32
+
 function ConceptNode(props: NodeProps<AtlasNode>) {
   const { data, selected } = props
   const concept = data.concept!
   const acronym = concept.aliases?.find((alias) => /^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(alias))
   return (
     <div className={`concept-node ${concept.kind}${selected ? ' is-selected' : ''}${data.context ? ' is-context' : ''}`}
-      data-acronym={Boolean(acronym)}>
+      data-acronym={Boolean(acronym)} data-long={concept.name.length > longName}>
       <NodeHandles {...props} />
       <div className="node-meta">
         <span aria-hidden="true" className={`kind-mark ${concept.kind}`} />
@@ -43,7 +47,7 @@ function ConceptNode(props: NodeProps<AtlasNode>) {
 
 function AndNode(props: NodeProps<AtlasNode>) {
   return (
-    <div className={`and-node${props.selected ? ' is-selected' : ''}`}>
+    <div className={`and-node${props.selected ? ' is-selected' : ''}${props.data.randomOracle ? ' is-random-oracle' : ''}`}>
       <NodeHandles {...props} />
       AND
     </div>
@@ -54,6 +58,7 @@ function ImplicationEdge({ id, data, selected, markerEnd, label }: EdgeProps<Atl
   if (!data?.path) return null
 
   const premise = data.part === 'premise'
+  const randomOracle = data.randomOracle && !premise
   return (
     <BaseEdge
       id={id}
@@ -61,16 +66,18 @@ function ImplicationEdge({ id, data, selected, markerEnd, label }: EdgeProps<Atl
       markerEnd={markerEnd}
       interactionWidth={16}
       style={{
-        stroke: selected ? selectedStroke : premise ? 'var(--joint)' : resultStroke,
+        stroke: selected ? selectedStroke : premise ? 'var(--joint)' : randomOracle ? randomOracleStroke : resultStroke,
         strokeWidth: selected ? 2.6 : 1.8,
         strokeLinecap: 'round',
-        strokeDasharray: premise ? '5 4' : undefined,
+        strokeDasharray: premise ? '5 4' : randomOracle ? '10 4 1 4' : undefined,
       }}
       label={label}
       labelX={data.labelPoint?.x}
       labelY={data.labelPoint?.y}
-      labelStyle={{ fill: 'var(--text-muted)', fontSize: 12, fontWeight: 650 }}
-      labelBgStyle={{ fill: 'var(--surface)', fillOpacity: 0.96 }}
+      labelStyle={{ fill: randomOracle ? 'var(--rom)' : 'var(--text-muted)', fontSize: 12, fontWeight: randomOracle ? 760 : 650 }}
+      labelBgStyle={randomOracle
+        ? { fill: 'var(--rom-soft)', fillOpacity: 1, stroke: 'var(--rom-line)', strokeWidth: 1 }
+        : { fill: 'var(--surface)', fillOpacity: 0.96 }}
       labelBgPadding={[6, 4]}
       labelBgBorderRadius={4}
     />
@@ -87,7 +94,7 @@ const minZoom = 0.01
 const maxZoom = 2.2
 
 function nodeColor(node: AtlasNode) {
-  if (node.type === 'and') return 'var(--joint)'
+  if (node.type === 'and') return node.data.randomOracle ? 'var(--rom-line)' : 'var(--joint)'
   return node.data.concept?.kind === 'assumption' ? 'var(--assumption)' : 'var(--primitive)'
 }
 
@@ -137,13 +144,15 @@ export function GraphCanvas({ layout, selection, edgeLabels, onSelect, children 
   })), [layout, selection])
   const edges = useMemo(() => layout.edges.map((edge) => {
     const selected = selection?.type === 'result' && edge.data?.resultId === selection.id
+    const randomOracle = edge.data?.part === 'result' && edge.data.randomOracle
     return {
       ...edge,
       selected,
-      label: edgeLabels ? edge.label : undefined,
+      // Random-oracle results keep a ROM badge even when citation labels are off.
+      label: edgeLabels ? edge.label : randomOracle ? 'ROM' : undefined,
       markerEnd: edge.data?.part === 'result' ? {
         type: MarkerType.Arrow,
-        color: selected ? selectedStroke : resultStroke,
+        color: selected ? selectedStroke : randomOracle ? randomOracleStroke : resultStroke,
         width: 24,
         height: 24,
         markerUnits: 'userSpaceOnUse',

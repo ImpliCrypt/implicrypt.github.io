@@ -30,6 +30,21 @@ This record already exists. Copy its structure and use a new ID when adding a re
 }
 ```
 
+## Results in an idealized model
+
+If the proof models a hash function as a random oracle, add `"model": "random-oracle"` after `statement` and say so in the statement too. The atlas marks these results with a **ROM** badge, and readers can hide them in **Display**. Leave the field out for standard-model proofs.
+
+```json
+{
+  "id": "rsa-to-euf-cma-signature",
+  "premises": ["rsa"],
+  "conclusion": "euf-cma-signature",
+  "statement": "In the random oracle model, RSA full-domain-hash signatures are existentially unforgeable under adaptive chosen-message attack if the RSA problem is hard.",
+  "model": "random-oracle",
+  "paper": { "…": "…" }
+}
+```
+
 ## Adding a concept
 
 When a concept is missing, add a file under `data/concepts/` in the same pull request. Specify its security notion where relevant and choose `primitive` or `assumption` for `kind`. Acronyms and alternate names can go in the optional `aliases` array.
@@ -48,6 +63,7 @@ When a concept is missing, add a file under `data/concepts/` in the same pull re
 
 - The premises suffice jointly for the conclusion in the cited proof. State any restrictions on the parameters, security notion or adversary model.
 - The HTTPS link leads to the paper or its publisher’s record. Give the theorem, section or page where the proof appears.
+- Results that rely on a random oracle set `"model": "random-oracle"`.
 - The change uses existing concept IDs where the definitions agree. Create a separate concept for a materially different security notion.
 - Submit each direction of an equivalence as its own result, with a proof reference for that direction.
 

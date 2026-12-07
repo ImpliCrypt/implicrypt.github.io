@@ -1,0 +1,10 @@
+{
+  "id": "euf-cma-signature",
+  "name": "EUF-CMA digital signatures",
+  "kind": "primitive",
+  "description": "Public-key signatures in which no efficient adversary with adaptive access to a signing oracle produces a valid signature on a message it never queried.",
+  "aliases": [
+    "EUF-CMA",
+    "Digital signatures"
+  ]
+}

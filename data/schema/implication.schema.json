@@ -13,6 +13,7 @@
     },
     "conclusion": { "$ref": "#/$defs/id" },
     "statement": { "$ref": "#/$defs/text" },
+    "model": { "enum": ["random-oracle"] },
     "paper": {
       "type": "object",
       "additionalProperties": false,

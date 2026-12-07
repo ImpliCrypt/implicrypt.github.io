@@ -1,0 +1,10 @@
+{
+  "id": "ibe",
+  "name": "Identity-based encryption",
+  "kind": "primitive",
+  "description": "Public-key encryption in which any string serves as a public key and an authority derives the matching secret key; security here is IND-ID-CCA, with adaptive key-extraction and decryption queries.",
+  "aliases": [
+    "IBE",
+    "IND-ID-CCA"
+  ]
+}

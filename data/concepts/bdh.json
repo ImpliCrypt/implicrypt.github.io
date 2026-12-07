@@ -1,0 +1,9 @@
+{
+  "id": "bdh",
+  "name": "Bilinear Diffie–Hellman",
+  "kind": "assumption",
+  "description": "In groups with an efficient bilinear pairing ê, computing ê(P, P)^{abc} from P, aP, bP and cP for random a, b and c is computationally hard.",
+  "aliases": [
+    "BDH"
+  ]
+}

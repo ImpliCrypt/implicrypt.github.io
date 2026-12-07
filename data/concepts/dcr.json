@@ -1,0 +1,10 @@
+{
+  "id": "dcr",
+  "name": "Decisional composite residuosity",
+  "kind": "assumption",
+  "description": "For an RSA modulus N, uniformly random N-th residues modulo N² are computationally indistinguishable from uniformly random units modulo N².",
+  "aliases": [
+    "DCR",
+    "DCRA"
+  ]
+}

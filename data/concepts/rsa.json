@@ -1,0 +1,9 @@
+{
+  "id": "rsa",
+  "name": "RSA assumption",
+  "kind": "assumption",
+  "description": "Given an RSA modulus N of unknown factorization, an exponent e coprime to φ(N) and a uniformly random y in Z*_N, computing the e-th root of y modulo N is computationally hard.",
+  "aliases": [
+    "RSA"
+  ]
+}
