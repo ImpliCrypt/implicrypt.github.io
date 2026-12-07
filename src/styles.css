@@ -33,14 +33,15 @@
   --primitive-line: #2081c3;
   --primitive-fill: #f2f7fb;
   --primitive-hover: #e1edf7;
-  --assumption: #1e1e24;
-  --assumption-line: #5b606b;
-  --assumption-fill: #f4f5f7;
-  --assumption-soft: #e4e7eb;
-  --joint: #b23f1a;
-  --joint-line: #ff784f;
-  --joint-soft: #fff0ea;
-  --joint-hover: #ffdccf;
+  /* Primitives are cool (Ocean), assumptions warm (Coral), AND nodes neutral (Shadow Grey). */
+  --assumption: #b23f1a;
+  --assumption-line: #ff784f;
+  --assumption-fill: #fff3ee;
+  --assumption-soft: #ffe0d4;
+  --joint: #1e1e24;
+  --joint-line: #1e1e24;
+  --joint-soft: #e7ecef;
+  --joint-hover: #d6dde2;
   --gutter: 36px;
 }
 
