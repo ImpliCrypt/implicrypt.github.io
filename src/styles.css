@@ -51,6 +51,7 @@
   --primitive-fill: oklch(0.97 0.03 calc(var(--hue-primary) - 7));
   --primitive-hover: oklch(0.94 0.055 calc(var(--hue-primary) - 7));
   --assumption: oklch(0.47 0.1 calc(var(--hue-tertiary) - 16));
+  --logo-yuzu: oklch(0.77 0.145 calc(var(--hue-tertiary) - 3));
   --assumption-line: oklch(0.64 0.145 var(--hue-tertiary));
   --assumption-fill: oklch(0.975 0.035 calc(var(--hue-tertiary) + 10));
   --assumption-soft: oklch(0.935 0.082 calc(var(--hue-tertiary) + 10));
@@ -109,6 +110,7 @@
   --primitive-fill: oklch(0.25 0.045 calc(var(--hue-primary) - 1));
   --primitive-hover: oklch(0.29 0.065 calc(var(--hue-primary) - 1));
   --assumption: oklch(0.84 0.135 calc(var(--hue-tertiary) + 6));
+  --logo-yuzu: oklch(0.84 0.135 calc(var(--hue-tertiary) + 6));
   --assumption-line: oklch(0.72 0.13 calc(var(--hue-tertiary) + 2));
   --assumption-fill: oklch(0.25 0.04 calc(var(--hue-tertiary) + 4));
   --assumption-soft: oklch(0.33 0.068 calc(var(--hue-tertiary) + 2));
@@ -247,7 +249,12 @@ code, pre { font-family: var(--font-mono); }
   font-size: 1.25rem;
   letter-spacing: -.025em;
 }
-.wordmark img { display: block; flex: none; }
+.wordmark .logo-mark { display: block; flex: none; }
+/* The logo shows an assumption (yuzu) implying a primitive (matcha), as in the graph. */
+.logo-tile { fill: var(--accent-soft); }
+.logo-assumption { fill: var(--logo-yuzu); }
+.logo-primitive { fill: var(--accent); }
+.logo-arrow { fill: var(--accent-soft-ink); stroke: var(--accent-soft-ink); }
 a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radius-sm); }
 .site-nav { display: flex; align-items: center; gap: 6px; }
 .header-link {

@@ -26,12 +26,25 @@ function ThemeToggle() {
   )
 }
 
+// Same drawing as public/favicon.svg, inlined so its colors follow the site theme toggle.
+function LogoMark() {
+  return (
+    <svg className="logo-mark" viewBox="0 0 64 64" width={26} height={26} aria-hidden="true" focusable="false">
+      <rect className="logo-tile" width="64" height="64" rx="20" />
+      <circle className="logo-assumption" cx="19" cy="19" r="10" />
+      <path className="logo-arrow" d="M26 26l8.5 8.5" strokeWidth="3.5" strokeLinecap="round" />
+      <path className="logo-arrow" d="M30 37.5l9.5 2-2-9.5z" strokeWidth="2" strokeLinejoin="round" />
+      <circle className="logo-primitive" cx="46" cy="46" r="9" />
+    </svg>
+  )
+}
+
 export function SiteHeader({ current }: { current: 'atlas' | 'about' }) {
   return (
     <header className="site-header" data-page={current}>
       <div className="header-inner">
         <a className="wordmark" href="./" aria-current={current === 'atlas' ? 'page' : undefined}>
-          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={26} height={26} />
+          <LogoMark />
           <span className="wordmark-text">CryptoAtlas</span>
         </a>
         <nav className="site-nav" aria-label="Site">
