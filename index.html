@@ -11,7 +11,7 @@
         const stored = localStorage.getItem('cryptoatlas-theme')
         const dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
         document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-        document.querySelector('meta[name="theme-color"]').content = dark ? '#0e140c' : '#f9f9f0'
+        document.querySelector('meta[name="theme-color"]').content = dark ? '#111210' : '#f9f9f0'
       } catch {}
     </script>
     <title>CryptoAtlas</title>

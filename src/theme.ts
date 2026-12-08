@@ -5,7 +5,7 @@ export type ThemePreference = 'system' | 'light' | 'dark'
 // Keep in sync with the inline script in index.html.
 const storageKey = 'cryptoatlas-theme'
 const darkQuery = '(prefers-color-scheme: dark)'
-const themeColors = { light: '#f9f9f0', dark: '#0e140c' }
+const themeColors = { light: '#f9f9f0', dark: '#111210' }
 
 function storedPreference(): ThemePreference {
   try {
