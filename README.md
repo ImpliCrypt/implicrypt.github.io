@@ -16,6 +16,7 @@
     <a href="#getting-started">Getting started</a> ·
     <a href="#contributing">Contributing</a> ·
     <a href="#contributors">Contributors</a> ·
+    <a href="#license">License</a> ·
     <a href="https://github.com/Herbrant/CryptoAtlas/issues">Report an issue</a>
   </p>
 </div>
@@ -74,3 +75,15 @@ You can submit a result entirely through GitHub’s web editor. See [CONTRIBUTIN
 - [Francesco Migliaro](https://github.com/Pur2all)
 
 Contributed to CryptoAtlas? Add yourself to this list in your pull request.
+
+## License
+
+CryptoAtlas is released under the [MIT License](LICENSE). This covers the source code and the catalog in `data/`.
+
+The built site bundles third-party packages, unmodified, under their own licenses:
+
+- [elkjs](https://github.com/kieler/elkjs), which lays out the graph, is offered under EPL-2.0 or GPL-3.0-or-later. CryptoAtlas uses it under the [Eclipse Public License 2.0](https://www.eclipse.org/legal/epl-2.0/). Its source code is available from its repository.
+- The fonts from [Fontsource](https://fontsource.org/) (Fira Code, Fraunces, Lato and Roboto Flex) are under the [SIL Open Font License 1.1](https://openfontlicense.org/).
+- The other libraries, including React, React Flow, React Router and Lucide, are under the MIT, ISC or BSD-3-Clause licenses.
+
+`npm run build` writes the name, version, license, source repository and license text of every bundled package to `dist/third-party-licenses.txt`. Publish that file with the site. The home page links to it.

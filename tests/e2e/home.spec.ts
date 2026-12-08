@@ -43,3 +43,15 @@ for (const path of ['./#/about', './#/missing']) {
     await expect(page).toHaveURL(/#\/$/)
   })
 }
+
+test('publishes the third-party licenses with the site', async ({ page, request }) => {
+  await page.goto('./')
+  const link = page.getByRole('link', { name: 'their own licenses' })
+  await expect(link).toHaveAttribute('href', 'third-party-licenses.txt')
+
+  const response = await request.get(new URL('third-party-licenses.txt', page.url()).href)
+  expect(response.ok()).toBe(true)
+  const text = await response.text()
+  expect(text).toContain('License: EPL-2.0 OR GPL-3.0-or-later')
+  expect(text).toContain('Source: https://github.com/kieler/elkjs')
+})

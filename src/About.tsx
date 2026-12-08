@@ -173,8 +173,11 @@ export function About() {
 
         <Section id="contribute-title" title="Contribute">
           <p>
-            CryptoAtlas is open source and grows through contributions on GitHub. There are two ways to help,
-            depending on your background.
+            CryptoAtlas is open source under the{' '}
+            <ExternalAnchor href={`${repositoryUrl}/blob/main/LICENSE`}>MIT License</ExternalAnchor> and grows through
+            contributions on GitHub. The site includes software from other projects under{' '}
+            <a href="third-party-licenses.txt">their own licenses</a>. There are two ways to help, depending on your
+            background.
           </p>
           <div className="contribute-grid">
             <article className="contribute-card">

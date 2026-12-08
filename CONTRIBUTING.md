@@ -68,3 +68,7 @@ When a concept is missing, add a file under `data/concepts/` in the same pull re
 - Submit each direction of an equivalence as its own result, with a proof reference for that direction.
 
 The JSON Schemas are in [data/schema](data/schema/). Automated checks verify structure and references. Reviewers verify the claim against the paper.
+
+## License
+
+By contributing, you agree that your contribution is released under the project’s [MIT License](LICENSE).
