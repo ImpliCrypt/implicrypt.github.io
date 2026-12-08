@@ -7,7 +7,7 @@ import {
 import { citationLabel, conceptById, concepts, implicationById, implications, isRandomOracle } from './catalog'
 import type { Concept, ConceptKind, Implication } from './catalog'
 import { visibleGraph } from './graph'
-import type { Depth, Direction, Orientation } from './graph'
+import type { Depth, Direction, GraphView, Orientation } from './graph'
 import { layoutGraph } from './layout'
 import { GraphCanvas } from './GraphCanvas'
 import { InPageLink } from './InPageLink'
@@ -15,6 +15,31 @@ import { SiteHeader } from './SiteHeader'
 import type { Selection } from './GraphCanvas'
 
 type ViewMode = 'all' | 'focus'
+type GraphLayout = Awaited<ReturnType<typeof layoutGraph>>
+
+const emptyLayout: GraphLayout = { nodes: [], edges: [] }
+
+/** Lays out the graph asynchronously and keeps the previous layout on screen until the next one is ready. */
+function useGraphLayout(graph: GraphView, orientation: Orientation, edgeLabels: boolean) {
+  const [state, setState] = useState({ layout: emptyLayout, pending: true })
+  useEffect(() => {
+    let current = true
+    setState((previous) => previous.pending ? previous : { ...previous, pending: true })
+    layoutGraph(graph, orientation, edgeLabels).then(
+      (layout) => {
+        if (current) setState({ layout, pending: false })
+      },
+      (error: unknown) => {
+        console.error('Graph layout failed', error)
+        if (current) setState((previous) => ({ ...previous, pending: false }))
+      },
+    )
+    return () => {
+      current = false
+    }
+  }, [graph, orientation, edgeLabels])
+  return state
+}
 
 const kindOptions = ['primitive', 'assumption'] as const
 const depthOptions = [1, 2, 3, Infinity] as const
@@ -103,7 +128,7 @@ export function Atlas() {
     () => visibleGraph(concepts, implications, { kinds, focusId: activeFocus, direction, depth, randomOracle }),
     [kinds, activeFocus, direction, depth, randomOracle],
   )
-  const layout = useMemo(() => layoutGraph(graph, orientation), [graph, orientation])
+  const { layout, pending: layoutPending } = useGraphLayout(graph, orientation, edgeLabels)
   const searchResults = useMemo(
     () => concepts.filter((concept) => kinds.has(concept.kind) && matches(concept, query)),
     [kinds, query],
@@ -341,7 +366,8 @@ export function Atlas() {
                 </div>
               </div>
             )}
-            <GraphCanvas layout={layout} selection={selection} edgeLabels={edgeLabels} onSelect={select}>
+            <GraphCanvas layout={layout} pending={layoutPending} selection={selection} edgeLabels={edgeLabels}
+              onSelect={select}>
               <div className="graph-counts" role="status">
                 <Count count={graph.concepts.length} noun="concept" />
                 <Count count={graph.implications.length} noun="result" />

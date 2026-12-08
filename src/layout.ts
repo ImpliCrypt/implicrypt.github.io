@@ -1,5 +1,4 @@
-import dagre from '@dagrejs/dagre'
-import type { Node as DagreNode } from '@dagrejs/dagre'
+import type { ELK, ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk.bundled.js'
 import { Position } from '@xyflow/react'
 import type { Edge, Node } from '@xyflow/react'
 import { citationLabel, isRandomOracle } from './catalog'
@@ -7,9 +6,16 @@ import type { Concept } from './catalog'
 import type { GraphView, Orientation } from './graph'
 
 type Point = { x: number; y: number }
+/** A laid-out box measured from its center. */
+type Box = Point & { width: number; height: number }
 type EdgeRoute = { path: string; labelPoint?: Point }
 
 const rankSeparation = 100
+const labelledLayerSeparation = 36
+
+// Edge labels render at 12px with 6px × 4px padding (see `ImplicationEdge` in GraphCanvas).
+const labelCharacterWidth = 7
+const labelHeight = 22
 
 export type AtlasNode = Node<
   { concept?: Concept; resultId?: string; context?: boolean; randomOracle?: boolean },
@@ -20,6 +26,18 @@ export type AtlasEdge = Edge<
   EdgeRoute & { resultId: string; part: 'premise' | 'result'; randomOracle: boolean },
   'implication'
 >
+
+/**
+ * The label shown on an edge. Random-oracle results keep a ROM badge even when citation labels are off.
+ */
+export function displayedLabel(edge: AtlasEdge, edgeLabels: boolean) {
+  const randomOracle = edge.data?.part === 'result' && edge.data.randomOracle
+  return edgeLabels ? edge.label : randomOracle ? 'ROM' : undefined
+}
+
+function labelWidth(text: string) {
+  return Math.ceil(text.length * labelCharacterWidth) + 12
+}
 
 function interpolate(start: Point, end: Point, fraction: number): Point {
   return {
@@ -54,7 +72,7 @@ function roundedRoute(points: Point[]): EdgeRoute {
   return { path, labelPoint }
 }
 
-function reciprocalRoute(source: DagreNode, target: DagreNode, horizontal: boolean): EdgeRoute | undefined {
+function reciprocalRoute(source: Box, target: Box, horizontal: boolean): EdgeRoute | undefined {
   const axis = horizontal ? 'x' : 'y'
   const crossAxis = horizontal ? 'y' : 'x'
   const size = horizontal ? 'width' : 'height'
@@ -63,7 +81,7 @@ function reciprocalRoute(source: DagreNode, target: DagreNode, horizontal: boole
   const end = target[axis] - direction * target[size] / 2
   const gap = (end - start) * direction
 
-  // Keep the entire pair in the clear gap between adjacent ranks.
+  // Keep the entire pair in the clear gap between adjacent layers.
   if (gap <= 0 || gap > rankSeparation) return
 
   const port = horizontal ? 11 : 18
@@ -85,19 +103,52 @@ function reciprocalRoute(source: DagreNode, target: DagreNode, horizontal: boole
   return { path, labelPoint }
 }
 
-export function layoutGraph(view: GraphView, orientation: Orientation) {
-  const engine = new dagre.graphlib.Graph({ multigraph: true })
-  engine.setGraph({
-    rankdir: orientation,
-    nodesep: 36,
-    ranksep: rankSeparation,
-    edgesep: 30,
-    acyclicer: 'greedy',
-    ranker: 'tight-tree',
-  })
-  engine.setDefaultEdgeLabel(() => ({}))
+let engine: Promise<ELK> | undefined
 
-  const nodes: AtlasNode[] = view.concepts.map((concept) => ({
+// ELK is large, so it loads in its own chunk on the first layout instead of with the atlas page.
+function elk() {
+  engine ??= import('elkjs/lib/elk.bundled.js').then(({ default: Engine }) => new Engine())
+  return engine
+}
+
+/**
+ * Options for ELK Layered, the layer-based algorithm of Schulze, Spönemann and von Hanxleden,
+ * "Drawing layered graphs with port constraints" (JVLC 2014).
+ */
+function layoutOptions(orientation: Orientation, edgeLabels: boolean): Record<string, string> {
+  return {
+    'elk.algorithm': 'layered',
+    'elk.direction': orientation === 'LR' ? 'RIGHT' : 'DOWN',
+    'elk.edgeRouting': 'POLYLINE',
+    // Break cycles such as owf ↔ prg greedily and settle ties with the node order below, which helps keep
+    // the relative order of concepts stable across focus views (Domrös and von Hanxleden 2022).
+    'elk.layered.cycleBreaking.strategy': 'GREEDY_MODEL_ORDER',
+    'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
+    'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP',
+    'elk.layered.crossingMinimization.greedySwitch.type': 'TWO_SIDED',
+    'elk.layered.thoroughness': '20',
+    'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
+    'elk.edgeLabels.placement': 'CENTER',
+    'elk.spacing.nodeNode': '36',
+    // Centered labels get a layer of their own between the nodes they connect, which already widens the gap.
+    'elk.layered.spacing.nodeNodeBetweenLayers': String(edgeLabels ? labelledLayerSeparation : rankSeparation),
+    'elk.spacing.edgeNode': '24',
+    'elk.spacing.edgeEdge': '30',
+    'elk.layered.spacing.edgeNodeBetweenLayers': '24',
+    'elk.layered.spacing.edgeEdgeBetweenLayers': '16',
+    'elk.spacing.edgeLabel': '4',
+    'elk.randomSeed': '1',
+  }
+}
+
+export async function layoutGraph(view: GraphView, orientation: Orientation, edgeLabels = false) {
+  const horizontal = orientation === 'LR'
+  // Assumptions first, then primitives, each in catalog order. ELK uses this order to break ties.
+  const ordered = [
+    ...view.concepts.filter(({ kind }) => kind === 'assumption'),
+    ...view.concepts.filter(({ kind }) => kind !== 'assumption'),
+  ]
+  const nodes: AtlasNode[] = ordered.map((concept) => ({
     id: concept.id,
     type: 'concept',
     position: { x: 0, y: 0 },
@@ -151,28 +202,74 @@ export function layoutGraph(view: GraphView, orientation: Orientation) {
     })
   }
 
-  for (const node of nodes) engine.setNode(node.id, { width: node.width!, height: node.height! })
-  for (const edge of edges) {
-    engine.setEdge(edge.source, edge.target, { width: 0, height: 0 }, edge.id)
-  }
-  if (nodes.length) dagre.layout(engine)
+  if (!nodes.length) return { nodes, edges }
 
-  const horizontal = orientation === 'LR'
+  // AND nodes take every premise through one port and emit the result from the opposite side,
+  // so the joint premises meet at a single point.
+  const inputPort = (id: string) => `${id}:in`
+  const outputPort = (id: string) => `${id}:out`
+  const graph: ElkNode = {
+    id: 'root',
+    layoutOptions: layoutOptions(orientation, edgeLabels),
+    children: nodes.map((node) => ({
+      id: node.id,
+      width: node.width,
+      height: node.height,
+      ...(node.type === 'and' && {
+        layoutOptions: { 'elk.portConstraints': 'FIXED_SIDE' },
+        ports: [
+          { id: inputPort(node.id), layoutOptions: { 'elk.port.side': horizontal ? 'WEST' : 'NORTH' } },
+          { id: outputPort(node.id), layoutOptions: { 'elk.port.side': horizontal ? 'EAST' : 'SOUTH' } },
+        ],
+      }),
+    })),
+    edges: edges.map((edge): ElkExtendedEdge => {
+      const text = displayedLabel(edge, edgeLabels)
+      return {
+        id: edge.id,
+        sources: [edge.source.startsWith('and:') ? outputPort(edge.source) : edge.source],
+        targets: [edge.target.startsWith('and:') ? inputPort(edge.target) : edge.target],
+        labels: typeof text === 'string' ? [{ text, width: labelWidth(text), height: labelHeight }] : undefined,
+      }
+    }),
+  }
+
+  const laidOut = await (await elk()).layout(graph)
+  const boxes = new Map((laidOut.children ?? []).map(({ id, x = 0, y = 0, width = 0, height = 0 }) => [
+    id,
+    { x: x + width / 2, y: y + height / 2, width, height },
+  ]))
+  const routes = new Map((laidOut.edges ?? []).map((edge) => [edge.id, edge]))
+
   for (const node of nodes) {
-    const { x, y } = engine.node(node.id)
+    const { x, y } = boxes.get(node.id)!
     node.position = { x: x - node.width! / 2, y: y - node.height! / 2 }
     node.sourcePosition = horizontal ? Position.Right : Position.Bottom
     node.targetPosition = horizontal ? Position.Left : Position.Top
   }
+
+  const between = (source: string, target: string) =>
+    edges.filter((edge) => edge.source === source && edge.target === target).length
   for (const edge of edges) {
-    const { points } = engine.edge(edge.source, edge.target, edge.id)
     const reciprocal = edge.source !== edge.target
-      && engine.outEdges(edge.source, edge.target)?.length === 1
-      && engine.outEdges(edge.target, edge.source)?.length === 1
+      && between(edge.source, edge.target) === 1
+      && between(edge.target, edge.source) === 1
     const route = reciprocal
-      ? reciprocalRoute(engine.node(edge.source), engine.node(edge.target), horizontal)
+      ? reciprocalRoute(boxes.get(edge.source)!, boxes.get(edge.target)!, horizontal)
       : undefined
-    Object.assign(edge.data!, route ?? roundedRoute(points))
+    if (route) {
+      Object.assign(edge.data!, route)
+      continue
+    }
+
+    const { sections = [], labels = [] } = routes.get(edge.id) ?? {}
+    const points = sections.flatMap(({ startPoint, bendPoints = [], endPoint }, index) =>
+      [...(index === 0 ? [startPoint] : []), ...bendPoints, endPoint])
+    Object.assign(edge.data!, roundedRoute(points))
+    const [label] = labels
+    if (label?.x !== undefined && label.y !== undefined) {
+      edge.data!.labelPoint = { x: label.x + (label.width ?? 0) / 2, y: label.y + (label.height ?? 0) / 2 }
+    }
   }
 
   return { nodes, edges }

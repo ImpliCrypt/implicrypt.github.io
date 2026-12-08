@@ -5,6 +5,7 @@ import type { ConceptKind } from '../../src/catalog'
 import { visibleGraph } from '../../src/graph'
 import type { GraphView } from '../../src/graph'
 import { layoutGraph } from '../../src/layout'
+import { countCrossings, nodeBox, overlaps, pathPoints } from './geometry'
 
 const allKinds: ReadonlySet<ConceptKind> = new Set(['primitive', 'assumption'])
 const fullView = visibleGraph(concepts, implications, { kinds: allKinds, direction: 'both', depth: Infinity })
@@ -16,8 +17,8 @@ function viewOf(...resultIds: string[]): GraphView {
 }
 
 describe('layoutGraph', () => {
-  it('draws a single-premise implication as one edge without an AND node', () => {
-    const { nodes, edges } = layoutGraph(viewOf('prf-to-prp'), 'LR')
+  it('draws a single-premise implication as one edge without an AND node', async () => {
+    const { nodes, edges } = await layoutGraph(viewOf('prf-to-prp'), 'LR')
     expect(nodes.map(({ id, type }) => [id, type]).sort()).toEqual([['prf', 'concept'], ['prp', 'concept']])
     expect(edges).toHaveLength(1)
     expect(edges[0]).toMatchObject({
@@ -29,9 +30,9 @@ describe('layoutGraph', () => {
     })
   })
 
-  it('routes joint premises through an AND node that shares the proof with all its edges', () => {
+  it('routes joint premises through an AND node that shares the proof with all its edges', async () => {
     const id = 'ddh-and-uowhf-to-ind-cca2'
-    const { nodes, edges } = layoutGraph(viewOf(id), 'LR')
+    const { nodes, edges } = await layoutGraph(viewOf(id), 'LR')
 
     const and = nodes.find((node) => node.type === 'and')
     expect(and).toMatchObject({ id: `and:${id}`, data: { resultId: id } })
@@ -47,12 +48,12 @@ describe('layoutGraph', () => {
     for (const edge of edges) expect(edge.data?.resultId).toBe(id)
   })
 
-  it('marks random-oracle results on every edge and on the AND node', () => {
+  it('marks random-oracle results on every edge and on the AND node', async () => {
     const concept = (id: string) => ({ id, name: id, kind: 'primitive' as const, description: id })
     const paper = { title: 'Paper', authors: ['Ada Lovelace'], year: 2000, url: 'https://example.org', locator: '§1' }
     const single = { id: 'a-to-c', premises: ['a'], conclusion: 'c', statement: 's', paper, model: 'random-oracle' as const }
     const joint = { ...single, id: 'a-and-b-to-c', premises: ['a', 'b'] }
-    const { nodes, edges } = layoutGraph({
+    const { nodes, edges } = await layoutGraph({
       concepts: ['a', 'b', 'c'].map(concept), implications: [single, joint], context: new Set(),
     }, 'LR')
 
@@ -67,18 +68,18 @@ describe('layoutGraph', () => {
     for (const edge of edges) expect(edge.data?.randomOracle).toBe(true)
   })
 
-  it('leaves standard-model results unmarked', () => {
-    const [edge] = layoutGraph(viewOf('prf-to-prp'), 'LR').edges
+  it('leaves standard-model results unmarked', async () => {
+    const [edge] = (await layoutGraph(viewOf('prf-to-prp'), 'LR')).edges
     expect(edge.className).toBeUndefined()
     expect(edge.data?.randomOracle).toBe(false)
     expect(edge.label).not.toMatch(/ROM/)
   })
 
-  it('marks context concepts as additional prerequisites', () => {
+  it('marks context concepts as additional prerequisites', async () => {
     const view = visibleGraph(concepts, implications, {
       kinds: allKinds, focusId: 'uowhf', direction: 'outgoing', depth: Infinity,
     })
-    const { nodes } = layoutGraph(view, 'LR')
+    const { nodes } = await layoutGraph(view, 'LR')
     const ddh = nodes.find(({ id }) => id === 'ddh')!
     expect(ddh.data.context).toBe(true)
     expect(ddh.ariaLabel).toMatch(/additional prerequisite/)
@@ -88,8 +89,8 @@ describe('layoutGraph', () => {
   it.each([
     ['LR', Position.Right, Position.Left],
     ['TB', Position.Bottom, Position.Top],
-  ] as const)('positions every node and routes every edge in %s orientation', (orientation, source, target) => {
-    const { nodes, edges } = layoutGraph(fullView, orientation)
+  ] as const)('positions every node and routes every edge in %s orientation', async (orientation, source, target) => {
+    const { nodes, edges } = await layoutGraph(fullView, orientation)
     expect(nodes).toHaveLength(fullView.concepts.length + fullView.implications.filter(
       ({ premises }) => premises.length > 1,
     ).length)
@@ -102,26 +103,60 @@ describe('layoutGraph', () => {
     for (const edge of edges) expect(edge.data?.path).toMatch(/^M -?\d/)
   })
 
-  it('keeps the nodes apart', () => {
-    const { nodes } = layoutGraph(fullView, 'LR')
+  it('keeps the nodes apart', async () => {
+    const { nodes } = await layoutGraph(fullView, 'LR')
     for (const [index, a] of nodes.entries()) {
       for (const b of nodes.slice(index + 1)) {
-        const overlapX = a.position.x < b.position.x + b.width! && b.position.x < a.position.x + a.width!
-        const overlapY = a.position.y < b.position.y + b.height! && b.position.y < a.position.y + a.height!
-        expect(overlapX && overlapY, `${a.id} overlaps ${b.id}`).toBe(false)
+        expect(overlaps(nodeBox(a), nodeBox(b)), `${a.id} overlaps ${b.id}`).toBe(false)
       }
     }
   })
 
-  it('draws the two directions of a reciprocal pair as distinct curves', () => {
-    const { edges } = layoutGraph(viewOf('owf-to-prg', 'prg-to-owf'), 'LR')
+  it.each(['LR', 'TB'] as const)('keeps citation labels off the nodes in %s orientation', async (orientation) => {
+    const { nodes, edges } = await layoutGraph(fullView, orientation, true)
+    for (const edge of edges.filter(({ data }) => data?.part === 'result')) {
+      const text = String(edge.label)
+      const { x, y } = edge.data!.labelPoint!
+      // A slightly narrower box than the rendered label, so the check tolerates the width estimate.
+      const label = { x: x - text.length * 3, y: y - 8, width: text.length * 6, height: 16 }
+      for (const node of nodes) {
+        expect(overlaps(label, nodeBox(node)), `${edge.id} label covers ${node.id}`).toBe(false)
+      }
+    }
+  })
+
+  it('brings the joint premises into the AND node at a single point', async () => {
+    const id = 'ddh-and-uowhf-to-ind-cca2'
+    for (const orientation of ['LR', 'TB'] as const) {
+      const { edges } = await layoutGraph(fullView, orientation)
+      const ends = edges.filter(({ target }) => target === `and:${id}`).map(({ data }) => pathPoints(data!.path).at(-1))
+      expect(ends).toHaveLength(2)
+      expect(ends[1]).toEqual(ends[0])
+    }
+  })
+
+  // Dagre drew 20 (LR) and 22 (TB) crossing pairs for the full catalog before the move to ELK Layered.
+  it.each(['LR', 'TB'] as const)('keeps edge crossings low in %s orientation', async (orientation) => {
+    for (const edgeLabels of [false, true]) {
+      const { edges } = await layoutGraph(fullView, orientation, edgeLabels)
+      expect(countCrossings(edges)).toBeLessThanOrEqual(6)
+    }
+  })
+
+  it('lays out the same view identically every time', async () => {
+    const [first, second] = await Promise.all([layoutGraph(fullView, 'LR', true), layoutGraph(fullView, 'LR', true)])
+    expect(second).toEqual(first)
+  })
+
+  it('draws the two directions of a reciprocal pair as distinct curves', async () => {
+    const { edges } = await layoutGraph(viewOf('owf-to-prg', 'prg-to-owf'), 'LR')
     const [forward, backward] = ['owf-to-prg', 'prg-to-owf'].map((id) => edges.find((edge) => edge.id === id)!)
     expect(forward.data?.path).toContain(' Q ')
     expect(backward.data?.path).toContain(' Q ')
     expect(forward.data?.path).not.toBe(backward.data?.path)
   })
 
-  it('handles an empty view', () => {
-    expect(layoutGraph({ concepts: [], implications: [], context: new Set() }, 'TB')).toEqual({ nodes: [], edges: [] })
+  it('handles an empty view', async () => {
+    expect(await layoutGraph({ concepts: [], implications: [], context: new Set() }, 'TB')).toEqual({ nodes: [], edges: [] })
   })
 })

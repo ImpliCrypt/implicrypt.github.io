@@ -6,6 +6,7 @@ import {
 } from '@xyflow/react'
 import type { EdgeProps, NodeProps } from '@xyflow/react'
 import { Maximize, Minus, Plus } from 'lucide-react'
+import { displayedLabel } from './layout'
 import type { AtlasEdge, AtlasNode } from './layout'
 
 export type Selection = { type: 'concept' | 'result'; id: string }
@@ -123,13 +124,15 @@ type Layout = { nodes: AtlasNode[]; edges: AtlasEdge[] }
 
 interface Props {
   layout: Layout
+  /** Whether a new layout is being computed. The canvas keeps showing the previous one meanwhile. */
+  pending: boolean
   selection: Selection | null
   edgeLabels: boolean
   onSelect: (selection: Selection, moveFocusToDetails?: boolean) => void
   children: ReactNode
 }
 
-export function GraphCanvas({ layout, selection, edgeLabels, onSelect, children }: Props) {
+export function GraphCanvas({ layout, pending, selection, edgeLabels, onSelect, children }: Props) {
   const flow = useReactFlow<AtlasNode, AtlasEdge>()
   const viewportReady = useStore((state) => state.panZoom !== null && state.width > 0 && state.height > 0)
   const width = useStore((state) => state.width)
@@ -148,8 +151,7 @@ export function GraphCanvas({ layout, selection, edgeLabels, onSelect, children 
     return {
       ...edge,
       selected,
-      // Random-oracle results keep a ROM badge even when citation labels are off.
-      label: edgeLabels ? edge.label : randomOracle ? 'ROM' : undefined,
+      label: displayedLabel(edge, edgeLabels),
       markerEnd: edge.data?.part === 'result' ? {
         type: MarkerType.Arrow,
         color: selected ? selectedStroke : randomOracle ? randomOracleStroke : resultStroke,
@@ -244,6 +246,7 @@ export function GraphCanvas({ layout, selection, edgeLabels, onSelect, children 
         className="graph-canvas"
         id="graph-canvas"
         data-overview={overview}
+        data-layout-pending={pending}
         role="region"
         aria-label="Implication graph. Use arrow keys to pan and plus or minus to zoom."
         tabIndex={0}
@@ -272,7 +275,7 @@ export function GraphCanvas({ layout, selection, edgeLabels, onSelect, children 
               style={{ width: 128, height: 78 }} maskColor="var(--minimap-mask)" ariaLabel="Graph minimap" />
           )}
         </ReactFlow>
-        {nodes.length === 0 && (
+        {!pending && nodes.length === 0 && (
           <div className="graph-empty">
             <strong>No visible concepts</strong>
             <p>Enable Primitives or Assumptions in Display.</p>

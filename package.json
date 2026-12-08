@@ -15,12 +15,12 @@
     "test:e2e": "vite build && playwright test"
   },
   "dependencies": {
-    "@dagrejs/dagre": "^2.0.0",
     "@fontsource-variable/fira-code": "^5.3.1",
     "@fontsource-variable/fraunces": "^5.3.1",
     "@fontsource-variable/roboto-flex": "^5.3.2",
     "@fontsource/lato": "^5.3.1",
     "@xyflow/react": "^12.0.0",
+    "elkjs": "^0.12.2",
     "lucide-react": "^0.500.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

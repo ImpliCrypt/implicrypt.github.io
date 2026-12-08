@@ -1,5 +1,5 @@
 import { ReactFlowProvider } from '@xyflow/react'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
@@ -209,6 +209,15 @@ describe('Atlas display settings', () => {
     expect(within(legend).getByText('ROM')).toBeInTheDocument()
   })
 
+  it('does not report an empty graph while the layout is computed', async () => {
+    renderAtlas()
+    const canvas = document.getElementById('graph-canvas')!
+    expect(canvas).toHaveAttribute('data-layout-pending', 'true')
+    expect(screen.queryByText('No visible concepts')).not.toBeInTheDocument()
+    await waitFor(() => expect(canvas).toHaveAttribute('data-layout-pending', 'false'))
+    expect(screen.queryByText('No visible concepts')).not.toBeInTheDocument()
+  })
+
   it('explains an empty index when every kind is hidden', async () => {
     const user = renderAtlas()
     await openDisplay(user)
@@ -216,7 +225,7 @@ describe('Atlas display settings', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Primitives' }))
 
     expect(index().getByRole('status')).toHaveTextContent('Enable a concept type in Display.')
-    expect(screen.getByText('No visible concepts')).toBeInTheDocument()
+    expect(await screen.findByText('No visible concepts')).toBeInTheDocument()
     expect(counts()).toBe('0 concepts0 results')
   })
 
