@@ -4,13 +4,16 @@ import {
   ArrowDown, ArrowRight, ChevronDown, ChevronRight, Crosshair, ExternalLink,
   GitFork, Search, SlidersHorizontal, X,
 } from 'lucide-react'
-import { citationLabel, conceptById, concepts, implicationById, implications, isRandomOracle } from './catalog'
-import type { Concept, ConceptKind, Implication } from './catalog'
+import {
+  citationLabel, conceptById, concepts, implicationById, implications, isMachineChecked, isRandomOracle,
+} from './catalog'
+import type { Concept, ConceptKind, Implication, Mechanization } from './catalog'
 import { visibleGraph } from './graph'
 import type { Depth, Direction, GraphView, Orientation } from './graph'
 import { layoutGraph } from './layout'
 import { GraphCanvas } from './GraphCanvas'
 import { InPageLink } from './InPageLink'
+import { SealIcon } from './Seal'
 import { SiteHeader } from './SiteHeader'
 import type { Selection } from './GraphCanvas'
 
@@ -62,6 +65,30 @@ function RomMark() {
   return <span className="rom-mark">ROM</span>
 }
 
+function MechanizationReference({ mechanization }: { mechanization: Mechanization }) {
+  const { tool, paper, artifact, scope } = mechanization
+  return (
+    <section className="citation mechanization">
+      <h4><SealIcon /> Machine-checked proof</h4>
+      <p className="paper-tool">Verified in {tool}</p>
+      <p className="paper-title">{paper.title}</p>
+      <p>{paper.authors.join(', ')} · {paper.year}</p>
+      <p className="paper-locator">{paper.locator}</p>
+      {scope && <p className="paper-scope">{scope}</p>}
+      <div className="citation-links">
+        <a href={paper.url} target="_blank" rel="noopener noreferrer">
+          Open paper <ExternalLink size={16} aria-hidden="true" />
+        </a>
+        {artifact && (
+          <a href={artifact} target="_blank" rel="noopener noreferrer">
+            View formal proof <ExternalLink size={16} aria-hidden="true" />
+          </a>
+        )}
+      </div>
+    </section>
+  )
+}
+
 function Count({ count, noun }: { count: number; noun: string }) {
   return <span><strong>{count}</strong> {noun}{count === 1 ? '' : 's'}</span>
 }
@@ -90,6 +117,7 @@ function RelationList({ title, results, onOpen }: {
                   {citationLabel(result)}
                   {result.premises.length > 1 ? ' · All premises required' : ''}
                   {isRandomOracle(result) ? ' · Random oracle model' : ''}
+                  {isMachineChecked(result) ? ' · Machine-checked' : ''}
                 </small>
               </span>
               <ChevronRight size={16} aria-hidden="true" />
@@ -381,6 +409,7 @@ export function Atlas() {
               <span><KindMark kind="assumption" /> Assumption</span>
               <span><span className="and-mark">AND</span> All premises required</span>
               <span><RomMark /> Random oracle model</span>
+              <span><SealIcon /> Machine-checked proof</span>
             </div>
           </section>
 
@@ -448,6 +477,9 @@ export function Atlas() {
                       Open paper <ExternalLink size={16} aria-hidden="true" />
                     </a>
                   </section>
+                  {selectedResult.mechanization && (
+                    <MechanizationReference mechanization={selectedResult.mechanization} />
+                  )}
                 </article>
               )}
 

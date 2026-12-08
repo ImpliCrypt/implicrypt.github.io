@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef } from 'react'
-import type { KeyboardEvent, ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import {
   Background, BackgroundVariant, BaseEdge, Handle, MarkerType, MiniMap, ReactFlow, getNodesBounds,
   useReactFlow, useStore,
 } from '@xyflow/react'
 import type { EdgeProps, NodeProps } from '@xyflow/react'
 import { Maximize, Minus, Plus } from 'lucide-react'
-import { displayedLabel } from './layout'
+import { displayedLabel, sealGap, sealSize } from './layout'
+import { Seal } from './Seal'
 import type { AtlasEdge, AtlasNode } from './layout'
 
 export type Selection = { type: 'concept' | 'result'; id: string }
@@ -55,33 +56,80 @@ function AndNode(props: NodeProps<AtlasNode>) {
   )
 }
 
+const labelPadding: [number, number] = [6, 4]
+
+/**
+ * The label of a machine-checked result: the seal followed by any label text in one pill, or the seal alone
+ * on the arrow when there is no text. It reuses React Flow's label classes so it looks like the other labels.
+ */
+function SealedLabel({ x, y, text, textStyle, backgroundStyle }: {
+  x: number
+  y: number
+  text?: string
+  textStyle: CSSProperties
+  backgroundStyle: CSSProperties
+}) {
+  const textElement = useRef<SVGTextElement>(null)
+  const [textWidth, setTextWidth] = useState(0)
+  useLayoutEffect(() => {
+    setTextWidth(textElement.current?.getBBox().width ?? 0)
+  }, [text])
+
+  if (text === undefined) {
+    return <g className="edge-seal is-standalone" transform={`translate(${x} ${y})`}><Seal /></g>
+  }
+
+  const [paddingX, paddingY] = labelPadding
+  const width = paddingX * 2 + sealSize + sealGap + textWidth
+  const height = sealSize + paddingY * 2
+  return (
+    <g className="react-flow__edge-textwrapper" transform={`translate(${x - width / 2} ${y - height / 2})`}>
+      <rect className="react-flow__edge-textbg" width={width} height={height} rx={4} ry={4} style={backgroundStyle} />
+      <g className="edge-seal" transform={`translate(${paddingX + sealSize / 2} ${height / 2})`}><Seal /></g>
+      <text ref={textElement} className="react-flow__edge-text" x={paddingX + sealSize + sealGap} y={height / 2}
+        dominantBaseline="central" style={textStyle}>{text}</text>
+    </g>
+  )
+}
+
 function ImplicationEdge({ id, data, selected, markerEnd, label }: EdgeProps<AtlasEdge>) {
   if (!data?.path) return null
 
   const premise = data.part === 'premise'
   const randomOracle = data.randomOracle && !premise
+  const sealed = data.machineChecked && !premise && data.labelPoint !== undefined
+  const textStyle: CSSProperties = {
+    fill: randomOracle ? 'var(--rom)' : 'var(--text-muted)', fontSize: 12, fontWeight: randomOracle ? 760 : 650,
+  }
+  const backgroundStyle: CSSProperties = randomOracle
+    ? { fill: 'var(--rom-soft)', fillOpacity: 1, stroke: 'var(--rom-line)', strokeWidth: 1 }
+    : { fill: 'var(--surface)', fillOpacity: 0.96 }
   return (
-    <BaseEdge
-      id={id}
-      path={data.path}
-      markerEnd={markerEnd}
-      interactionWidth={16}
-      style={{
-        stroke: selected ? selectedStroke : premise ? 'var(--joint)' : randomOracle ? randomOracleStroke : resultStroke,
-        strokeWidth: selected ? 2.6 : 1.8,
-        strokeLinecap: 'round',
-        strokeDasharray: premise ? '5 4' : randomOracle ? '10 4 1 4' : undefined,
-      }}
-      label={label}
-      labelX={data.labelPoint?.x}
-      labelY={data.labelPoint?.y}
-      labelStyle={{ fill: randomOracle ? 'var(--rom)' : 'var(--text-muted)', fontSize: 12, fontWeight: randomOracle ? 760 : 650 }}
-      labelBgStyle={randomOracle
-        ? { fill: 'var(--rom-soft)', fillOpacity: 1, stroke: 'var(--rom-line)', strokeWidth: 1 }
-        : { fill: 'var(--surface)', fillOpacity: 0.96 }}
-      labelBgPadding={[6, 4]}
-      labelBgBorderRadius={4}
-    />
+    <>
+      <BaseEdge
+        id={id}
+        path={data.path}
+        markerEnd={markerEnd}
+        interactionWidth={16}
+        style={{
+          stroke: selected ? selectedStroke : premise ? 'var(--joint)' : randomOracle ? randomOracleStroke : resultStroke,
+          strokeWidth: selected ? 2.6 : 1.8,
+          strokeLinecap: 'round',
+          strokeDasharray: premise ? '5 4' : randomOracle ? '10 4 1 4' : undefined,
+        }}
+        label={sealed ? undefined : label}
+        labelX={data.labelPoint?.x}
+        labelY={data.labelPoint?.y}
+        labelStyle={textStyle}
+        labelBgStyle={backgroundStyle}
+        labelBgPadding={labelPadding}
+        labelBgBorderRadius={4}
+      />
+      {sealed && (
+        <SealedLabel x={data.labelPoint!.x} y={data.labelPoint!.y} text={typeof label === 'string' ? label : undefined}
+          textStyle={textStyle} backgroundStyle={backgroundStyle} />
+      )}
+    </>
   )
 }
 

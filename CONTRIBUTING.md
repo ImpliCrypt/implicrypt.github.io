@@ -45,6 +45,29 @@ If the proof models a hash function as a random oracle, add `"model": "random-or
 }
 ```
 
+## Machine-checked proofs
+
+If a peer-reviewed paper verifies the same claim in a proof assistant, add a `mechanization` object after `paper`. The atlas marks these results with a check seal on the result arrow and lists the formal proof in the details.
+
+```json
+"mechanization": {
+  "tool": "EasyCrypt",
+  "paper": {
+    "title": "Computer-Aided Security Proofs for the Working Cryptographer",
+    "authors": ["Gilles Barthe", "Benjamin Grégoire", "Sylvain Heraud", "Santiago Zanella Béguelin"],
+    "year": 2011,
+    "url": "https://doi.org/10.1007/978-3-642-22792-9_5",
+    "locator": "Section 4, Theorem 1"
+  },
+  "artifact": "https://github.com/EasyCrypt/easycrypt/tree/main/examples/cramer-shoup",
+  "scope": "The hash function is assumed target-collision-resistant, which is universal one-way hashing."
+}
+```
+
+`tool` is one of `CertiCrypt`, `EasyCrypt`, `CryptHOL`, `SSProve`, `FCF`, `Coq`, `Isabelle/HOL` or `Lean`. `artifact` links to the formal development and is optional. Use `scope` for restrictions of the formal theorem, such as message length, admitted axioms or an abstract instantiation.
+
+Add the field only when the formal theorem implies the statement of the record, with the same premises, security notion and model. A formalization of a different construction or a stronger assumption does not qualify. Preprints that have not appeared at a peer-reviewed venue do not qualify either.
+
 ## Adding a concept
 
 When a concept is missing, add a file under `data/concepts/` in the same pull request. Specify its security notion where relevant and choose `primitive` or `assumption` for `kind`. Acronyms and alternate names can go in the optional `aliases` array.
@@ -64,6 +87,7 @@ When a concept is missing, add a file under `data/concepts/` in the same pull re
 - The premises suffice jointly for the conclusion in the cited proof. State any restrictions on the parameters, security notion or adversary model.
 - The HTTPS link leads to the paper or its publisher’s record. Give the theorem, section or page where the proof appears.
 - Results that rely on a random oracle set `"model": "random-oracle"`.
+- A `mechanization` cites a peer-reviewed paper whose formal theorem matches the record, and its `scope` states any restrictions.
 - The change uses existing concept IDs where the definitions agree. Create a separate concept for a materially different security notion.
 - Submit each direction of an equivalence as its own result, with a proof reference for that direction.
 

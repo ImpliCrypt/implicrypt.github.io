@@ -60,6 +60,9 @@
   --rom: oklch(0.5 0.15 var(--hue-rom));
   --rom-line: oklch(0.58 0.16 var(--hue-rom));
   --rom-soft: oklch(0.955 0.03 var(--hue-rom));
+  /* The machine-checked seal uses the matcha accent, so it stays within the two-hue palette. */
+  --verified: var(--accent);
+  --verified-ink: var(--accent-ink);
 
   --radius-sm: 8px;
   --radius-md: 10px;
@@ -673,6 +676,16 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
   font-weight: 600;
   letter-spacing: .04em;
 }
+/* The machine-checked seal: a filled disc with a check, drawn in SVG on edges, in the legend and in details. */
+.seal circle { fill: var(--verified); }
+.seal path { fill: none; stroke: var(--verified-ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.seal-icon { flex: none; overflow: visible; }
+/* Without a label the seal sits on the arrow, ringed in the canvas color so the line does not run through it. */
+/* Edges only take clicks on their stroke, so the seal opts in to select its result like a label does. */
+.edge-seal.is-standalone { pointer-events: all; cursor: pointer; }
+.edge-seal.is-standalone circle { stroke: var(--canvas); stroke-width: 2.5; paint-order: stroke; }
+.edge-seal.is-standalone .seal { transform-box: fill-box; transform-origin: center; transition: transform 160ms var(--ease); }
+.graph-canvas[data-overview="true"] .edge-seal.is-standalone .seal { transform: scale(2.2); }
 .graph-counts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .graph-counts strong, .zoom-level {
   color: var(--ink);
@@ -815,6 +828,11 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 .citation p { margin-top: 4px; color: var(--text-muted); font-family: var(--font-sans); font-size: .8125rem; line-height: 1.5; }
 .citation .paper-title { margin-top: 0; color: var(--ink); font-family: var(--font-ui); font-size: .9375rem; font-weight: 500; line-height: 1.4; }
 .citation .paper-locator { margin-top: 8px; color: var(--ink); font-family: var(--font-mono); font-size: .75rem; }
+.citation h4 { display: flex; align-items: center; gap: 8px; }
+.citation .paper-tool { margin: 0 0 8px; color: var(--ink); font-weight: 600; }
+.citation .paper-scope { margin-top: 8px; }
+.citation-links { display: flex; flex-wrap: wrap; column-gap: 16px; }
+.mechanization { margin-top: 12px; }
 .citation a {
   display: inline-flex;
   align-items: center;

@@ -13,5 +13,19 @@
     "year": 1991,
     "url": "https://link.springer.com/content/pdf/10.1007/3-540-46766-1_9.pdf#page=3",
     "locator": "Section 3, Theorem 3.1, p. 131"
+  },
+  "mechanization": {
+    "tool": "EasyCrypt",
+    "paper": {
+      "title": "Automated Cryptographic Analysis of the Pedersen Commitment Scheme",
+      "authors": [
+        "Roberto Metere",
+        "Changyu Dong"
+      ],
+      "year": 2017,
+      "url": "https://arxiv.org/abs/1705.05897",
+      "locator": "Section 4.3, lemmas perfect_hiding and computational_binding"
+    },
+    "scope": "Binding is reduced to computing discrete logarithms in a group of order q, where Z_q is treated as a field."
   }
 }

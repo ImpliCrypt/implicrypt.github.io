@@ -29,6 +29,7 @@ CryptoAtlas is a static, client-side reference for implications between cryptogr
 ## Graph behavior
 
 - Keep random-oracle results marked. An implication with `"model": "random-oracle"` shows a **ROM** badge on its result arrow and in its details, and the **Random oracle results** display setting hides it.
+- Keep machine-checked results marked. An implication with a `mechanization` shows a matcha-green check seal on its result arrow, inside the label pill or on the arrow itself when citation labels are off, and lists the formal proof in its details. Add a mechanization only when a peer-reviewed paper proves the same claim in a proof assistant.
 - Preserve the meaning of joint premises. An implication with multiple premises displays an **AND** node, and a kind filter hides the implication if it excludes any premise or the conclusion.
 - In outgoing focus, show the other premises as **Also required** when they are present only as context. Traverse through conclusions and preserve the direction and depth settings. Support cycles such as `owf` ↔ `prg`.
 - For changes to traversal or layout, check a single-premise result and `ddh-and-uowhf-to-ind-cca2` in the relevant views. Check that selecting the AND node or any of its edges opens the same proof details.

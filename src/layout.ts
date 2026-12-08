@@ -1,7 +1,7 @@
 import type { ELK, ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk.bundled.js'
 import { Position } from '@xyflow/react'
 import type { Edge, Node } from '@xyflow/react'
-import { citationLabel, isRandomOracle } from './catalog'
+import { citationLabel, isMachineChecked, isRandomOracle } from './catalog'
 import type { Concept } from './catalog'
 import type { GraphView, Orientation } from './graph'
 
@@ -18,25 +18,36 @@ const labelCharacterWidth = 7
 const labelHeight = 22
 
 export type AtlasNode = Node<
-  { concept?: Concept; resultId?: string; context?: boolean; randomOracle?: boolean },
+  { concept?: Concept; resultId?: string; context?: boolean; randomOracle?: boolean; machineChecked?: boolean },
   'concept' | 'and'
 >
 
 export type AtlasEdge = Edge<
-  EdgeRoute & { resultId: string; part: 'premise' | 'result'; randomOracle: boolean },
+  EdgeRoute & { resultId: string; part: 'premise' | 'result'; randomOracle: boolean; machineChecked: boolean },
   'implication'
 >
 
+/** Diameter of the seal that marks a machine-checked result, and its gap to the label text. */
+export const sealSize = 14
+export const sealGap = 4
+
 /**
- * The label shown on an edge. Random-oracle results keep a ROM badge even when citation labels are off.
+ * The label text shown on an edge. Random-oracle results keep a ROM badge even when citation labels are off.
+ * Machine-checked results also carry a seal, which `ImplicationEdge` draws next to this text.
  */
 export function displayedLabel(edge: AtlasEdge, edgeLabels: boolean) {
   const randomOracle = edge.data?.part === 'result' && edge.data.randomOracle
   return edgeLabels ? edge.label : randomOracle ? 'ROM' : undefined
 }
 
-function labelWidth(text: string) {
-  return Math.ceil(text.length * labelCharacterWidth) + 12
+/** Whether an edge shows the machine-checked seal: only result arrows do, so joint premises stay plain. */
+export function showsSeal(edge: AtlasEdge) {
+  return edge.data?.part === 'result' && edge.data.machineChecked
+}
+
+function labelWidth(text: string | undefined, seal: boolean) {
+  if (text === undefined) return sealSize + 6
+  return Math.ceil(text.length * labelCharacterWidth) + 12 + (seal ? sealSize + sealGap : 0)
 }
 
 function interpolate(start: Point, end: Point, fraction: number): Point {
@@ -164,7 +175,8 @@ export async function layoutGraph(view: GraphView, orientation: Orientation, edg
     const joint = result.premises.length > 1
     const label = citationLabel(result)
     const randomOracle = isRandomOracle(result)
-    const proof = randomOracle ? `${label} in the random oracle model` : label
+    const machineChecked = isMachineChecked(result)
+    const proof = `${label}${randomOracle ? ' in the random oracle model' : ''}${machineChecked ? ', machine-checked' : ''}`
 
     if (joint) {
       nodes.push({
@@ -174,7 +186,7 @@ export async function layoutGraph(view: GraphView, orientation: Orientation, edg
         width: 66,
         height: 38,
         ariaLabel: `All ${result.premises.length} premises required for ${proof}`,
-        data: { resultId: result.id, randomOracle },
+        data: { resultId: result.id, randomOracle, machineChecked },
       })
       for (const premise of result.premises) {
         edges.push({
@@ -183,7 +195,7 @@ export async function layoutGraph(view: GraphView, orientation: Orientation, edg
           target: jointId,
           type: 'implication',
           ariaLabel: `Required premise for ${proof}`,
-          data: { path: '', resultId: result.id, part: 'premise', randomOracle },
+          data: { path: '', resultId: result.id, part: 'premise', randomOracle, machineChecked },
         })
       }
     }
@@ -195,10 +207,9 @@ export async function layoutGraph(view: GraphView, orientation: Orientation, edg
       type: 'implication',
       label: randomOracle ? `${label} · ROM` : label,
       className: randomOracle ? 'is-random-oracle' : undefined,
-      ariaLabel: randomOracle
-        ? `Implication proved in the random oracle model by ${label}`
-        : `Implication proved by ${label}`,
-      data: { path: '', resultId: result.id, part: 'result', randomOracle },
+      ariaLabel: `Implication proved ${randomOracle ? 'in the random oracle model ' : ''}by ${label}`
+        + (machineChecked ? ', with a machine-checked proof' : ''),
+      data: { path: '', resultId: result.id, part: 'result', randomOracle, machineChecked },
     })
   }
 
@@ -224,12 +235,17 @@ export async function layoutGraph(view: GraphView, orientation: Orientation, edg
       }),
     })),
     edges: edges.map((edge): ElkExtendedEdge => {
-      const text = displayedLabel(edge, edgeLabels)
+      const label = displayedLabel(edge, edgeLabels)
+      const text = typeof label === 'string' ? label : undefined
+      const seal = showsSeal(edge)
       return {
         id: edge.id,
         sources: [edge.source.startsWith('and:') ? outputPort(edge.source) : edge.source],
         targets: [edge.target.startsWith('and:') ? inputPort(edge.target) : edge.target],
-        labels: typeof text === 'string' ? [{ text, width: labelWidth(text), height: labelHeight }] : undefined,
+        labels: text !== undefined || seal
+          // ELK skips labels with empty text, so a seal without text gets a placeholder; only its size matters.
+          ? [{ text: text ?? 'seal', width: labelWidth(text, seal), height: labelHeight }]
+          : undefined,
       }
     }),
   }

@@ -4,7 +4,7 @@ import { citationLabel, concepts, implicationById, implications } from '../../sr
 import type { ConceptKind } from '../../src/catalog'
 import { visibleGraph } from '../../src/graph'
 import type { GraphView } from '../../src/graph'
-import { layoutGraph } from '../../src/layout'
+import { displayedLabel, layoutGraph, showsSeal } from '../../src/layout'
 import { countCrossings, nodeBox, overlaps, pathPoints } from './geometry'
 
 const allKinds: ReadonlySet<ConceptKind> = new Set(['primitive', 'assumption'])
@@ -66,6 +66,39 @@ describe('layoutGraph', () => {
     expect(result.ariaLabel).toMatch(/random oracle model/)
     expect(nodes.find(({ id }) => id === `and:${joint.id}`)?.data.randomOracle).toBe(true)
     for (const edge of edges) expect(edge.data?.randomOracle).toBe(true)
+  })
+
+  it('marks machine-checked result arrows with a seal that keeps room even without label text', async () => {
+    const concept = (id: string) => ({ id, name: id, kind: 'primitive' as const, description: id })
+    const paper = { title: 'Paper', authors: ['Ada Lovelace'], year: 2000, url: 'https://example.org', locator: '§1' }
+    const mechanization = { tool: 'EasyCrypt' as const, paper }
+    const checked = { id: 'a-to-c', premises: ['a'], conclusion: 'c', statement: 's', paper, mechanization }
+    const both = { ...checked, id: 'b-to-c', premises: ['b'], model: 'random-oracle' as const }
+    const joint = { ...checked, id: 'a-and-b-to-c', premises: ['a', 'b'] }
+    const { nodes, edges } = await layoutGraph({
+      concepts: ['a', 'b', 'c'].map(concept), implications: [checked, both, joint], context: new Set(),
+    }, 'LR')
+    const byId = (id: string) => edges.find((edge) => edge.id === id)!
+
+    expect(byId(checked.id)).toMatchObject({ label: 'Lovelace 2000', data: { machineChecked: true } })
+    expect(byId(checked.id).ariaLabel).toMatch(/machine-checked proof/)
+    expect(byId(both.id).label).toBe('Lovelace 2000 · ROM')
+    expect(displayedLabel(byId(checked.id), false)).toBeUndefined()
+    expect(displayedLabel(byId(both.id), false)).toBe('ROM')
+    // The seal is placed like a label, so the arrow gets a label point even when no text is shown.
+    const point = byId(checked.id).data!.labelPoint!
+    const [source, target] = ['a', 'c'].map((id) => nodes.find((node) => node.id === id)!)
+    expect(point.x).toBeGreaterThan(source.position.x + source.width!)
+    expect(point.x).toBeLessThan(target.position.x)
+    expect(showsSeal(byId(joint.id))).toBe(true)
+    expect(showsSeal(byId(`and:${joint.id}:a`))).toBe(false)
+    expect(nodes.find(({ id }) => id === `and:${joint.id}`)?.data.machineChecked).toBe(true)
+  })
+
+  it('leaves results without a machine-checked proof unsealed', async () => {
+    const [plain] = (await layoutGraph(viewOf('prf-to-prp'), 'LR')).edges
+    expect(plain.data?.machineChecked).toBe(false)
+    expect(showsSeal(plain)).toBe(false)
   })
 
   it('leaves standard-model results unmarked', async () => {

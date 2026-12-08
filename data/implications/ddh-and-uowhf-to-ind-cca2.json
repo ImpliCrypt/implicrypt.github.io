@@ -15,5 +15,22 @@
     "year": 1998,
     "url": "https://people.csail.mit.edu/alinush/6.857-spring-2015/papers/cramer-shoup.pdf",
     "locator": "Theorem 1"
+  },
+  "mechanization": {
+    "tool": "EasyCrypt",
+    "paper": {
+      "title": "Computer-Aided Security Proofs for the Working Cryptographer",
+      "authors": [
+        "Gilles Barthe",
+        "Benjamin Grégoire",
+        "Sylvain Heraud",
+        "Santiago Zanella Béguelin"
+      ],
+      "year": 2011,
+      "url": "https://doi.org/10.1007/978-3-642-22792-9_5",
+      "locator": "Section 4, Theorem 1"
+    },
+    "artifact": "https://github.com/EasyCrypt/easycrypt/tree/main/examples/cramer-shoup",
+    "scope": "The hash function is assumed target-collision-resistant, which is universal one-way hashing. The bound covers adversaries limited to q_D decryption queries."
   }
 }

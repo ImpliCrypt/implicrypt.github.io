@@ -66,6 +66,7 @@ test('opens the same proof from the AND node and each of its edges with the keyb
     await expect(detailTitle(page)).toBeFocused()
     await expect(details(page).getByRole('heading', { name: 'Required together' })).toBeVisible()
     await expect(details(page)).toContainText('Cramer, Victor Shoup · 1998')
+    await expect(details(page)).toContainText('Verified in EasyCrypt')
     await expect(page.locator(`.react-flow__node.selected[data-id="and:${joint}"]`)).toHaveCount(1)
     await expect(page.locator('.react-flow__edge.selected')).toHaveCount(3)
   }
@@ -75,7 +76,9 @@ test('marks random-oracle results and hides them in Display', async ({ page }) =
   const rom = 'rsa-to-euf-cma-signature'
   const fo = 'ind-cpa-pke-and-ind-cpa-ske-to-ind-cca2-pke'
   await expect(edge(page, rom)).toHaveClass(/is-random-oracle/)
+  // RSA-FDH also has a machine-checked proof, so its ROM badge carries the seal.
   await expect(edge(page, rom).locator('.react-flow__edge-text')).toHaveText('ROM')
+  await expect(edge(page, rom).locator('.react-flow__edge-textwrapper .edge-seal')).toHaveCount(1)
   await expect(edge(page, 'owf-to-prg')).not.toHaveClass(/is-random-oracle/)
   // The badge sits on the result arrow only, not on the AND node.
   await expect(edge(page, fo).locator('.react-flow__edge-text')).toHaveText('ROM')
@@ -91,6 +94,24 @@ test('marks random-oracle results and hides them in Display', async ({ page }) =
   await expect(edge(page, rom)).toHaveCount(0)
   await expect(node(page, `and:${fo}`)).toHaveCount(0)
   await expect(details(page).getByRole('heading', { name: 'Reading the graph' })).toBeVisible()
+})
+
+test('seals machine-checked results on the result arrow only', async ({ page }) => {
+  await expect(edge(page, joint).locator('.edge-seal.is-standalone')).toBeVisible()
+  await expect(edge(page, joint).locator('.react-flow__edge-text')).toHaveCount(0)
+  await expect(edge(page, `and:${joint}:ddh`).locator('.edge-seal')).toHaveCount(0)
+  await expect(node(page, `and:${joint}`)).toHaveText('AND')
+  await expect(edge(page, 'owf-to-prg').locator('.edge-seal')).toHaveCount(0)
+
+  // Selecting the seal selects its result.
+  await edge(page, joint).locator('.edge-seal').click()
+  await expect(detailTitle(page)).toHaveText('IND-CCA2 public-key encryption')
+
+  const display = await openDisplay(page)
+  await display.getByRole('checkbox', { name: 'Citation labels' }).check()
+  await expect(edge(page, joint).locator('.react-flow__edge-text')).toHaveText('Cramer et al. 1998')
+  await expect(edge(page, joint).locator('.react-flow__edge-textwrapper .edge-seal')).toBeVisible()
+  await expect(edge(page, 'owf-to-prg').locator('.edge-seal')).toHaveCount(0)
 })
 
 test('hides concepts and joint implications filtered out in Display', async ({ page }) => {
@@ -173,7 +194,8 @@ test.describe('with a pointer', () => {
     await page.getByRole('button', { name: 'Fit graph' }).click()
     await node(page, `and:${joint}`).click()
     await expect(detailTitle(page)).toHaveText('IND-CCA2 public-key encryption')
-    await expect(details(page).getByRole('link', { name: /Open paper/ })).toHaveAttribute('target', '_blank')
+    await expect(details(page).getByRole('link', { name: /Open paper/ })).toHaveCount(2)
+    await expect(details(page).getByRole('link', { name: /Open paper/ }).first()).toHaveAttribute('target', '_blank')
   })
 
   test('uses the horizontal layout and selects from the index', async ({ page }) => {

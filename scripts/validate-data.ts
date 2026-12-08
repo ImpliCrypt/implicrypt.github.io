@@ -82,8 +82,15 @@ for (const [file, implication] of implications) {
   implication.premises.forEach((id, index) => {
     if (!conceptIds.has(id)) errors.push(`data/${file} /premises/${index} — unknown concept "${id}"`)
   })
-  if (!isPaperUrl(implication.paper.url)) {
-    errors.push(`data/${file} /paper/url — must be a valid HTTPS URL without credentials`)
+  const urls: [string, string | undefined][] = [
+    ['/paper/url', implication.paper.url],
+    ['/mechanization/paper/url', implication.mechanization?.paper.url],
+    ['/mechanization/artifact', implication.mechanization?.artifact],
+  ]
+  for (const [path, url] of urls) {
+    if (url !== undefined && !isPaperUrl(url)) {
+      errors.push(`data/${file} ${path} — must be a valid HTTPS URL without credentials`)
+    }
   }
 }
 

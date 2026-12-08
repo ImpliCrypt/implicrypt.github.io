@@ -92,10 +92,17 @@ describe('Atlas details', () => {
     expect(details().getByRole('heading', { name: 'Required together' })).toBeInTheDocument()
     expect(details().getByText(/A Practical Public Key Cryptosystem/)).toBeInTheDocument()
     expect(details().getByText('Theorem 1')).toBeInTheDocument()
-    const paper = details().getByRole('link', { name: /Open paper/ })
+    const reference = details().getByRole('heading', { name: 'Proof reference' }).closest('section')!
+    const paper = within(reference).getByRole('link', { name: /Open paper/ })
     expect(paper).toHaveAttribute('href', expect.stringMatching(/^https:\/\//))
     expect(paper).toHaveAttribute('target', '_blank')
     expect(paper).toHaveAttribute('rel', 'noopener noreferrer')
+
+    const mechanization = details().getByRole('heading', { name: 'Machine-checked proof' }).closest('section')!
+    expect(mechanization).toHaveTextContent('Verified in EasyCrypt')
+    expect(mechanization).toHaveTextContent('Computer-Aided Security Proofs for the Working Cryptographer')
+    expect(within(mechanization).getByRole('link', { name: /Open paper/ })).toHaveAttribute('href', expect.stringMatching(/^https:\/\//))
+    expect(within(mechanization).getByRole('link', { name: /View formal proof/ })).toHaveAttribute('target', '_blank')
 
     await user.click(details().getByRole('button', { name: 'Universal one-way hash functions' }))
     expect(details().getByRole('heading', { level: 3, name: 'Universal one-way hash functions' })).toHaveFocus()
@@ -106,6 +113,7 @@ describe('Atlas details', () => {
     await selectConcept(user, 'Pseudorandom permutations')
     await user.click(details().getByRole('button', { name: /Pseudorandom functions/ }))
     expect(details().getByRole('heading', { name: 'Premise' })).toBeInTheDocument()
+    expect(details().queryByRole('heading', { name: 'Machine-checked proof' })).not.toBeInTheDocument()
 
     await user.click(details().getByRole('button', { name: 'Clear selection' }))
     expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
@@ -203,10 +211,11 @@ describe('Atlas display settings', () => {
     expect(countsFor({ randomOracle: false })).not.toBe(countsFor({}))
   })
 
-  it('shows the random oracle model in the legend', () => {
+  it('shows the random oracle model and machine-checked proofs in the legend', () => {
     renderAtlas()
     const legend = screen.getByRole('group', { name: 'Graph legend' })
     expect(within(legend).getByText('ROM')).toBeInTheDocument()
+    expect(within(legend).getByText('Machine-checked proof').querySelector('.seal')).not.toBeNull()
   })
 
   it('does not report an empty graph while the layout is computed', async () => {

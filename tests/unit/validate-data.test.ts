@@ -76,6 +76,14 @@ describe('validate-data', () => {
     expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts and 1 implications.\n' })
   })
 
+  it('accepts a machine-checked result', async () => {
+    const mechanization = { tool: 'EasyCrypt', paper: implication().paper, artifact: 'https://example.org/proof', scope: 'x' }
+    await write('implications/owf-to-prg.json', implication({ mechanization }))
+    expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts and 1 implications.\n' })
+  })
+
+  const mechanization = (extra: object = {}) => ({ tool: 'EasyCrypt', paper: implication().paper, ...extra })
+
   it.each([
     ['an ID that differs from the filename', 'concepts/owf.json', concept('one-way'), '/id — must match the filename'],
     ['malformed JSON', 'concepts/owf.json', '{ "id": "owf", ', 'data/concepts/owf.json'],
@@ -92,6 +100,18 @@ describe('validate-data', () => {
     ['a paper URL with credentials', 'implications/owf-to-prg.json',
       implication({ paper: { ...implication().paper, url: 'https://user:secret@example.org/paper.pdf' } }),
       '/paper/url — must be a valid HTTPS URL without credentials'],
+    ['an unknown proof tool', 'implications/owf-to-prg.json', implication({ mechanization: mechanization({ tool: 'Agda' }) }),
+      '/mechanization/tool — must be equal to one of the allowed values'],
+    ['a mechanization without a paper', 'implications/owf-to-prg.json', implication({ mechanization: { tool: 'Coq' } }),
+      '/mechanization/paper — must have required property'],
+    ['an unknown mechanization property', 'implications/owf-to-prg.json',
+      implication({ mechanization: mechanization({ notes: 'x' }) }), '/mechanization/notes — must NOT have additional properties'],
+    ['an HTTP mechanization paper URL', 'implications/owf-to-prg.json',
+      implication({ mechanization: mechanization({ paper: { ...implication().paper, url: 'http://example.org/proof.pdf' } }) }),
+      '/mechanization/paper/url'],
+    ['an artifact URL with credentials', 'implications/owf-to-prg.json',
+      implication({ mechanization: mechanization({ artifact: 'https://user:secret@example.org/proof' }) }),
+      '/mechanization/artifact — must be a valid HTTPS URL without credentials'],
   ])('rejects %s', async (_, file, record, message) => {
     await write(file, record)
     const { code, output } = await validate(data)

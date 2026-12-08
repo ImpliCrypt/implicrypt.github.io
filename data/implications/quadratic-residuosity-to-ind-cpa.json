@@ -14,5 +14,18 @@
     "year": 1984,
     "url": "https://people.csail.mit.edu/silvio/Selected%20Scientific%20Papers/Encryption/Probabilistic_Encryption.pdf",
     "locator": "Section 3.1 and Theorem 5.1"
+  },
+  "mechanization": {
+    "tool": "Coq",
+    "paper": {
+      "title": "On Formal Verification of Arithmetic-Based Cryptographic Primitives",
+      "authors": [
+        "David Nowak"
+      ],
+      "year": 2008,
+      "url": "https://arxiv.org/abs/0904.1110",
+      "locator": "Section 5.2, Theorem 5.5"
+    },
+    "scope": "The formal proof covers Goldwasser–Micali encryption of a single bit. Fermat’s little theorem and the cyclicity of Z_p^* are assumed as axioms, and the running time of the reduction is not checked."
   }
 }
