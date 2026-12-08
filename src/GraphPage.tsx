@@ -129,7 +129,7 @@ function RelationList({ title, results, onOpen }: {
   )
 }
 
-export function Atlas() {
+export function GraphPage() {
   const [query, setQuery] = useState('')
   const [indexOpen, setIndexOpen] = useState(false)
   const [selection, setSelection] = useState<Selection | null>(null)
@@ -183,7 +183,7 @@ export function Atlas() {
 
   useEffect(() => {
     const previous = document.title
-    document.title = 'Atlas · CryptoAtlas'
+    document.title = 'Graph · ImpliCrypt'
     return () => { document.title = previous }
   }, [])
 
@@ -252,7 +252,7 @@ export function Atlas() {
   return (
     <div className="app">
       <InPageLink className="skip-link" target="graph-canvas">Skip to graph</InPageLink>
-      <SiteHeader current="atlas" />
+      <SiteHeader current="graph" />
 
       <main className="main" id="workspace">
         <h1 className="sr-only">Implication explorer</h1>

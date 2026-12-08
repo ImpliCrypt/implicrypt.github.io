@@ -26,7 +26,7 @@ describe('third-party licenses', () => {
       `${root}src/layout.ts`,
     ], root)
 
-    expect(report).toMatch(/^CryptoAtlas is released under the MIT License\./)
+    expect(report).toMatch(/^ImpliCrypt is released under the MIT License\./)
     expect(report).toContain('elkjs ')
     expect(report).toContain('License: EPL-2.0 OR GPL-3.0-or-later\nSource: https://github.com/kieler/elkjs\n')
     expect(report).toContain('Eclipse Public License - v 2.0')

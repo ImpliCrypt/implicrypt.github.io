@@ -1,4 +1,4 @@
-import type { AtlasEdge, AtlasNode } from '../../src/layout'
+import type { GraphEdge, GraphNode } from '../../src/layout'
 
 type Point = { x: number; y: number }
 type Segment = [Point, Point]
@@ -43,7 +43,7 @@ function properlyIntersect([p1, p2]: Segment, [q1, q2]: Segment) {
 }
 
 /** Counts pairs of edges that cross, ignoring edges that share an endpoint. */
-export function countCrossings(edges: AtlasEdge[]) {
+export function countCrossings(edges: GraphEdge[]) {
   const routes = edges.map((edge) => ({ edge, segments: segments(pathPoints(edge.data!.path)) }))
   let crossings = 0
   for (const [index, a] of routes.entries()) {
@@ -63,6 +63,6 @@ export function overlaps(
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 }
 
-export function nodeBox(node: AtlasNode) {
+export function nodeBox(node: GraphNode) {
   return { ...node.position, width: node.width!, height: node.height! }
 }

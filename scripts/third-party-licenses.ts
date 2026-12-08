@@ -69,7 +69,7 @@ export function licenseReport(sources: Iterable<string>, root: string) {
     ].join('\n'))
 
   return [
-    'CryptoAtlas is released under the MIT License. The built site bundles the third-party',
+    'ImpliCrypt is released under the MIT License. The built site bundles the third-party',
     'packages below, unmodified, under their own licenses. The source code of each package is',
     'available from the repository listed with it.',
     '',
@@ -81,7 +81,7 @@ export function licenseReport(sources: Iterable<string>, root: string) {
 export function thirdPartyLicenses(): Plugin {
   let root = process.cwd()
   return {
-    name: 'cryptoatlas:third-party-licenses',
+    name: 'implicrypt:third-party-licenses',
     apply: 'build',
     configResolved(config) {
       root = config.root

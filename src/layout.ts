@@ -17,12 +17,12 @@ const labelledLayerSeparation = 36
 const labelCharacterWidth = 7
 const labelHeight = 22
 
-export type AtlasNode = Node<
+export type GraphNode = Node<
   { concept?: Concept; resultId?: string; context?: boolean; randomOracle?: boolean; machineChecked?: boolean },
   'concept' | 'and'
 >
 
-export type AtlasEdge = Edge<
+export type GraphEdge = Edge<
   EdgeRoute & { resultId: string; part: 'premise' | 'result'; randomOracle: boolean; machineChecked: boolean },
   'implication'
 >
@@ -35,13 +35,13 @@ export const sealGap = 4
  * The label text shown on an edge. Random-oracle results keep a ROM badge even when citation labels are off.
  * Machine-checked results also carry a seal, which `ImplicationEdge` draws next to this text.
  */
-export function displayedLabel(edge: AtlasEdge, edgeLabels: boolean) {
+export function displayedLabel(edge: GraphEdge, edgeLabels: boolean) {
   const randomOracle = edge.data?.part === 'result' && edge.data.randomOracle
   return edgeLabels ? edge.label : randomOracle ? 'ROM' : undefined
 }
 
 /** Whether an edge shows the machine-checked seal: only result arrows do, so joint premises stay plain. */
-export function showsSeal(edge: AtlasEdge) {
+export function showsSeal(edge: GraphEdge) {
   return edge.data?.part === 'result' && edge.data.machineChecked
 }
 
@@ -116,7 +116,7 @@ function reciprocalRoute(source: Box, target: Box, horizontal: boolean): EdgeRou
 
 let engine: Promise<ELK> | undefined
 
-// ELK is large, so it loads in its own chunk on the first layout instead of with the atlas page.
+// ELK is large, so it loads in its own chunk on the first layout instead of with the graph page.
 function elk() {
   engine ??= import('elkjs/lib/elk.bundled.js').then(({ default: Engine }) => new Engine())
   return engine
@@ -159,7 +159,7 @@ export async function layoutGraph(view: GraphView, orientation: Orientation, edg
     ...view.concepts.filter(({ kind }) => kind === 'assumption'),
     ...view.concepts.filter(({ kind }) => kind !== 'assumption'),
   ]
-  const nodes: AtlasNode[] = ordered.map((concept) => ({
+  const nodes: GraphNode[] = ordered.map((concept) => ({
     id: concept.id,
     type: 'concept',
     position: { x: 0, y: 0 },
@@ -168,7 +168,7 @@ export async function layoutGraph(view: GraphView, orientation: Orientation, edg
     ariaLabel: `${concept.name}, ${concept.kind}${view.context.has(concept.id) ? ', additional prerequisite' : ''}`,
     data: { concept, context: view.context.has(concept.id) },
   }))
-  const edges: AtlasEdge[] = []
+  const edges: GraphEdge[] = []
 
   for (const result of view.implications) {
     const jointId = `and:${result.id}`

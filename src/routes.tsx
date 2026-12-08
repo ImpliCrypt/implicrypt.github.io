@@ -8,13 +8,13 @@ export const routes: RouteObject[] = [
     lazy: async () => ({ Component: (await import('./About')).About }),
   },
   {
-    path: '/atlas',
+    path: '/graph',
     lazy: async () => {
-      const [{ ReactFlowProvider }, { Atlas }] = await Promise.all([import('@xyflow/react'), import('./Atlas')])
+      const [{ ReactFlowProvider }, { GraphPage }] = await Promise.all([import('@xyflow/react'), import('./GraphPage')])
       return {
         Component: () => (
           <ReactFlowProvider>
-            <Atlas />
+            <GraphPage />
           </ReactFlowProvider>
         ),
       }

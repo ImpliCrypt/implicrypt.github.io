@@ -1,30 +1,30 @@
 import { expect, test } from './fixtures'
 
-test('navigates between the home page and the atlas', async ({ page }) => {
+test('navigates between the home page and the graph', async ({ page }) => {
   await page.goto('./')
-  await expect(page).toHaveTitle('CryptoAtlas')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('CryptoAtlas')
-  await expect(page.getByRole('link', { name: 'CryptoAtlas' })).toHaveAttribute('aria-current', 'page')
+  await expect(page).toHaveTitle('ImpliCrypt')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('ImpliCrypt')
+  await expect(page.getByRole('link', { name: 'ImpliCrypt' })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('link', { name: 'About', exact: true })).toHaveCount(0)
 
-  await page.getByRole('link', { name: 'Open the atlas' }).click()
-  await expect(page).toHaveURL(/#\/atlas$/)
+  await page.getByRole('link', { name: 'Open the graph' }).click()
+  await expect(page).toHaveURL(/#\/graph$/)
   await expect(page.getByRole('searchbox', { name: 'Search concepts' })).toBeVisible()
-  await expect(page).toHaveTitle('Atlas · CryptoAtlas')
-  await expect(page.getByRole('link', { name: 'CryptoAtlas' })).not.toHaveAttribute('aria-current')
+  await expect(page).toHaveTitle('Graph · ImpliCrypt')
+  await expect(page.getByRole('link', { name: 'ImpliCrypt' })).not.toHaveAttribute('aria-current')
 
-  await page.getByRole('link', { name: 'CryptoAtlas' }).click()
+  await page.getByRole('link', { name: 'ImpliCrypt' }).click()
   await expect(page).toHaveURL(/#\/$/)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('CryptoAtlas')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('ImpliCrypt')
 
   await page.goBack()
   await expect(page.getByRole('searchbox', { name: 'Search concepts' })).toBeVisible()
 })
 
-test('opens the atlas from a direct link', async ({ page }) => {
-  await page.goto('./#/atlas')
+test('opens the graph from a direct link', async ({ page }) => {
+  await page.goto('./#/graph')
   await expect(page.getByRole('searchbox', { name: 'Search concepts' })).toBeVisible()
-  await expect(page).toHaveTitle('Atlas · CryptoAtlas')
+  await expect(page).toHaveTitle('Graph · ImpliCrypt')
 })
 
 test('skips to the home content without changing the route', async ({ page }) => {
@@ -39,7 +39,7 @@ test('skips to the home content without changing the route', async ({ page }) =>
 for (const path of ['./#/about', './#/missing']) {
   test(`sends ${path.slice(4)} to the home page`, async ({ page }) => {
     await page.goto(path)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('CryptoAtlas')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('ImpliCrypt')
     await expect(page).toHaveURL(/#\/$/)
   })
 }

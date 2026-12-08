@@ -4,7 +4,7 @@ import type { LucideIcon } from 'lucide-react'
 import { useThemePreference } from './theme'
 import type { ThemePreference } from './theme'
 
-export const repositoryUrl = 'https://github.com/Herbrant/CryptoAtlas'
+export const repositoryUrl = 'https://github.com/ImpliCrypt/ImpliCrypt'
 
 const themeOptions: { value: ThemePreference; label: string; Icon: LucideIcon }[] = [
   { value: 'system', label: 'System theme', Icon: Monitor },
@@ -40,13 +40,13 @@ function LogoMark() {
   )
 }
 
-export function SiteHeader({ current }: { current: 'home' | 'atlas' }) {
+export function SiteHeader({ current }: { current: 'home' | 'graph' }) {
   return (
     <header className="site-header" data-page={current}>
       <div className="header-inner">
         <Link className="wordmark" to="/" aria-current={current === 'home' ? 'page' : undefined}>
           <LogoMark />
-          <span className="wordmark-text">CryptoAtlas</span>
+          <span className="wordmark-text">ImpliCrypt</span>
         </Link>
         <nav className="site-nav" aria-label="Site">
           <a className="header-link repo-link" href={repositoryUrl} target="_blank" rel="noreferrer">

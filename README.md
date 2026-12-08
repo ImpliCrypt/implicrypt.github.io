@@ -1,10 +1,10 @@
 <div align="center">
-  <img src="public/favicon.svg" alt="CryptoAtlas logo" width="96" height="96">
-  <h1>CryptoAtlas</h1>
+  <img src="public/favicon.svg" alt="ImpliCrypt logo" width="96" height="96">
+  <h1>ImpliCrypt</h1>
   <p><strong>An interactive map of implications between cryptographic primitives and assumptions.<br>Each implication links to the proof behind it.</strong></p>
 
   <p>
-    <a href="https://github.com/Herbrant/CryptoAtlas/actions/workflows/ci.yml"><img src="https://github.com/Herbrant/CryptoAtlas/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+    <a href="https://github.com/ImpliCrypt/ImpliCrypt/actions/workflows/ci.yml"><img src="https://github.com/ImpliCrypt/ImpliCrypt/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
     <img src="https://img.shields.io/badge/node-%E2%89%A524-5fa04e?logo=nodedotjs&logoColor=white" alt="Node.js 24 or newer">
     <img src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black" alt="React 19">
     <img src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" alt="TypeScript 5.9">
@@ -18,21 +18,21 @@
     <a href="#contributors">Contributors</a> ·
     <a href="#ai-disclaimer">AI disclaimer</a> ·
     <a href="#license">License</a> ·
-    <a href="https://github.com/Herbrant/CryptoAtlas/issues">Report an issue</a>
+    <a href="https://github.com/ImpliCrypt/ImpliCrypt/issues">Report an issue</a>
   </p>
 </div>
 
 ## Overview
 
-CryptoAtlas is a static, client-side reference for how cryptographic assumptions and primitives imply one another. The catalog contains one JSON record per concept or implication. Each implication states its conditions and cites the paper and the theorem, section or page that proves it.
+ImpliCrypt is a static, client-side reference for how cryptographic assumptions and primitives imply one another. The catalog contains one JSON record per concept or implication. Each implication states its conditions and cites the paper and the theorem, section or page that proves it.
 
 ## Getting started
 
 You need [Node.js](https://nodejs.org/) 24 or newer.
 
 ```sh
-git clone https://github.com/Herbrant/CryptoAtlas.git
-cd CryptoAtlas
+git clone https://github.com/ImpliCrypt/ImpliCrypt.git
+cd ImpliCrypt
 npm ci
 npm run dev
 ```
@@ -75,19 +75,19 @@ You can submit a result entirely through GitHub’s web editor. See [CONTRIBUTIN
 - [Davide Carnemolla](https://github.com/Herbrant)
 - [Francesco Migliaro](https://github.com/Pur2all)
 
-Contributed to CryptoAtlas? Add yourself to this list in your pull request.
+Contributed to ImpliCrypt? Add yourself to this list in your pull request.
 
 ## AI disclaimer
 
-CryptoAtlas is developed with the help of AI tools, which assist with writing the code and documentation. Every theoretical result in the catalog is verified by a human reviewer: each implication, including its premises, conditions and citation, is checked against the cited proof before it is added.
+ImpliCrypt is developed with the help of AI tools, which assist with writing the code and documentation. Every theoretical result in the catalog is verified by a human reviewer: each implication, including its premises, conditions and citation, is checked against the cited proof before it is added.
 
 ## License
 
-CryptoAtlas is released under the [MIT License](LICENSE). This covers the source code and the catalog in `data/`.
+ImpliCrypt is released under the [MIT License](LICENSE). This covers the source code and the catalog in `data/`.
 
 The built site bundles third-party packages, unmodified, under their own licenses:
 
-- [elkjs](https://github.com/kieler/elkjs), which lays out the graph, is offered under EPL-2.0 or GPL-3.0-or-later. CryptoAtlas uses it under the [Eclipse Public License 2.0](https://www.eclipse.org/legal/epl-2.0/). Its source code is available from its repository.
+- [elkjs](https://github.com/kieler/elkjs), which lays out the graph, is offered under EPL-2.0 or GPL-3.0-or-later. ImpliCrypt uses it under the [Eclipse Public License 2.0](https://www.eclipse.org/legal/epl-2.0/). Its source code is available from its repository.
 - The fonts from [Fontsource](https://fontsource.org/) (Fira Code, Fraunces, Lato and Roboto Flex) are under the [SIL Open Font License 1.1](https://openfontlicense.org/).
 - The other libraries, including React, React Flow, React Router and Lucide, are under the MIT, ISC or BSD-3-Clause licenses.
 

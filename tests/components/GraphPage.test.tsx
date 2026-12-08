@@ -3,15 +3,15 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { Atlas } from '../../src/Atlas'
+import { GraphPage } from '../../src/GraphPage'
 import { concepts, implications } from '../../src/catalog'
 import type { ConceptKind } from '../../src/catalog'
 import { visibleGraph } from '../../src/graph'
 import type { ViewSettings } from '../../src/graph'
 
-function renderAtlas() {
+function renderGraphPage() {
   const user = userEvent.setup()
-  render(<MemoryRouter><ReactFlowProvider><Atlas /></ReactFlowProvider></MemoryRouter>)
+  render(<MemoryRouter><ReactFlowProvider><GraphPage /></ReactFlowProvider></MemoryRouter>)
   return user
 }
 
@@ -34,16 +34,16 @@ async function openDisplay(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByText('Display'))
 }
 
-describe('Atlas concept index', () => {
+describe('Graph concept index', () => {
   it('lists every concept and counts the full graph', () => {
-    renderAtlas()
+    renderGraphPage()
     expect(index().getAllByRole('button')).toHaveLength(concepts.length)
     expect(counts()).toBe(`${concepts.length} concepts${implications.length} results`)
     expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
   })
 
   it('searches names and aliases with every word', async () => {
-    const user = renderAtlas()
+    const user = renderGraphPage()
     await user.type(search(), 'lwe')
     expect(index().getAllByRole('button').map((button) => button.textContent)).toEqual([
       'Decisional learning with errorsLWE',
@@ -65,7 +65,7 @@ describe('Atlas concept index', () => {
   })
 
   it('selects the first result when Enter is pressed in the search field', async () => {
-    const user = renderAtlas()
+    const user = renderGraphPage()
     await user.type(search(), 'DDH{Enter}')
 
     expect(details().getByRole('heading', { level: 3, name: 'Decisional Diffie–Hellman' })).toBeInTheDocument()
@@ -80,9 +80,9 @@ describe('Atlas concept index', () => {
   })
 })
 
-describe('Atlas details', () => {
+describe('Graph details', () => {
   it('opens a joint implication and navigates back to a premise', async () => {
-    const user = renderAtlas()
+    const user = renderGraphPage()
     await selectConcept(user, 'Decisional Diffie–Hellman')
     await user.click(details().getByRole('button', { name: /IND-CCA2 public-key encryption/ }))
 
@@ -109,7 +109,7 @@ describe('Atlas details', () => {
   })
 
   it('labels a single premise and clears the selection', async () => {
-    const user = renderAtlas()
+    const user = renderGraphPage()
     await selectConcept(user, 'Pseudorandom permutations')
     await user.click(details().getByRole('button', { name: /Pseudorandom functions/ }))
     expect(details().getByRole('heading', { name: 'Premise' })).toBeInTheDocument()
@@ -121,9 +121,9 @@ describe('Atlas details', () => {
   })
 })
 
-describe('Atlas focus', () => {
+describe('Graph focus', () => {
   it('enables focus after a concept is selected and applies direction and depth', async () => {
-    const user = renderAtlas()
+    const user = renderGraphPage()
     const focus = screen.getByRole('button', { name: 'Focus' })
     expect(focus).toBeDisabled()
 
@@ -150,7 +150,7 @@ describe('Atlas focus', () => {
   })
 
   it('clears an implication selection when the traversal changes', async () => {
-    const user = renderAtlas()
+    const user = renderGraphPage()
     await selectConcept(user, 'One-way functions')
     await user.click(screen.getByRole('button', { name: 'Focus' }))
     const outgoing = details().getByRole('heading', { name: 'Outgoing' }).closest('section')!
@@ -162,9 +162,9 @@ describe('Atlas focus', () => {
   })
 })
 
-describe('Atlas display settings', () => {
+describe('Graph display settings', () => {
   it('filters concept kinds and leaves focus on a hidden concept', async () => {
-    const user = renderAtlas()
+    const user = renderGraphPage()
     await selectConcept(user, 'Decisional Diffie–Hellman')
     await user.click(screen.getByRole('button', { name: 'Focus' }))
 
@@ -186,7 +186,7 @@ describe('Atlas display settings', () => {
   })
 
   it('closes an implication that depends on a hidden kind', async () => {
-    const user = renderAtlas()
+    const user = renderGraphPage()
     await selectConcept(user, 'Universal one-way hash functions')
     await user.click(details().getByRole('button', { name: /IND-CCA2 public-key encryption/ }))
 
@@ -196,7 +196,7 @@ describe('Atlas display settings', () => {
   })
 
   it('marks a random-oracle result and hides it with the Random oracle results setting', async () => {
-    const user = renderAtlas()
+    const user = renderGraphPage()
     await selectConcept(user, 'RSA assumption')
     const outgoing = details().getByRole('heading', { name: 'Outgoing' }).closest('section')!
     const signature = within(outgoing).getByRole('button', { name: /EUF-CMA digital signatures/ })
@@ -212,14 +212,14 @@ describe('Atlas display settings', () => {
   })
 
   it('shows the random oracle model and machine-checked proofs in the legend', () => {
-    renderAtlas()
+    renderGraphPage()
     const legend = screen.getByRole('group', { name: 'Graph legend' })
     expect(within(legend).getByText('ROM')).toBeInTheDocument()
     expect(within(legend).getByText('Machine-checked proof').querySelector('.seal')).not.toBeNull()
   })
 
   it('does not report an empty graph while the layout is computed', async () => {
-    renderAtlas()
+    renderGraphPage()
     const canvas = document.getElementById('graph-canvas')!
     expect(canvas).toHaveAttribute('data-layout-pending', 'true')
     expect(screen.queryByText('No visible concepts')).not.toBeInTheDocument()
@@ -228,7 +228,7 @@ describe('Atlas display settings', () => {
   })
 
   it('explains an empty index when every kind is hidden', async () => {
-    const user = renderAtlas()
+    const user = renderGraphPage()
     await openDisplay(user)
     await user.click(screen.getByRole('checkbox', { name: 'Assumptions' }))
     await user.click(screen.getByRole('checkbox', { name: 'Primitives' }))
@@ -239,7 +239,7 @@ describe('Atlas display settings', () => {
   })
 
   it('switches the layout orientation', async () => {
-    const user = renderAtlas()
+    const user = renderGraphPage()
     await openDisplay(user)
     const vertical = screen.getByRole('button', { name: 'Vertical' })
     expect(screen.getByRole('button', { name: 'Horizontal' })).toHaveAttribute('aria-pressed', 'true')

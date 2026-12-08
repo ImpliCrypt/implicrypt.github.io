@@ -47,7 +47,7 @@ async function write(file: string, record: unknown) {
 }
 
 beforeEach(async () => {
-  data = await mkdtemp(join(tmpdir(), 'cryptoatlas-data-'))
+  data = await mkdtemp(join(tmpdir(), 'implicrypt-data-'))
   await cp(schemas, join(data, 'schema'), { recursive: true })
   await mkdir(join(data, 'concepts'))
   await mkdir(join(data, 'implications'))

@@ -8,7 +8,7 @@ import type { EdgeProps, NodeProps } from '@xyflow/react'
 import { Maximize, Minus, Plus } from 'lucide-react'
 import { displayedLabel, sealGap, sealSize } from './layout'
 import { Seal } from './Seal'
-import type { AtlasEdge, AtlasNode } from './layout'
+import type { GraphEdge, GraphNode } from './layout'
 
 export type Selection = { type: 'concept' | 'result'; id: string }
 
@@ -16,7 +16,7 @@ const resultStroke = 'var(--result-edge)'
 const randomOracleStroke = 'var(--rom-line)'
 const selectedStroke = 'var(--accent)'
 
-function NodeHandles({ sourcePosition, targetPosition }: NodeProps<AtlasNode>) {
+function NodeHandles({ sourcePosition, targetPosition }: NodeProps<GraphNode>) {
   return (
     <>
       {targetPosition && <Handle type="target" position={targetPosition} isConnectable={false} />}
@@ -28,7 +28,7 @@ function NodeHandles({ sourcePosition, targetPosition }: NodeProps<AtlasNode>) {
 // Names longer than this wrap to a third line at the default size, so they get a smaller font.
 const longName = 32
 
-function ConceptNode(props: NodeProps<AtlasNode>) {
+function ConceptNode(props: NodeProps<GraphNode>) {
   const { data, selected } = props
   const concept = data.concept!
   const acronym = concept.aliases?.find((alias) => /^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(alias))
@@ -47,7 +47,7 @@ function ConceptNode(props: NodeProps<AtlasNode>) {
   )
 }
 
-function AndNode(props: NodeProps<AtlasNode>) {
+function AndNode(props: NodeProps<GraphNode>) {
   return (
     <div className={`and-node${props.selected ? ' is-selected' : ''}${props.data.randomOracle ? ' is-random-oracle' : ''}`}>
       <NodeHandles {...props} />
@@ -92,7 +92,7 @@ function SealedLabel({ x, y, text, textStyle, backgroundStyle }: {
   )
 }
 
-function ImplicationEdge({ id, data, selected, markerEnd, label }: EdgeProps<AtlasEdge>) {
+function ImplicationEdge({ id, data, selected, markerEnd, label }: EdgeProps<GraphEdge>) {
   if (!data?.path) return null
 
   const premise = data.part === 'premise'
@@ -142,7 +142,7 @@ const flowAria = {
 const minZoom = 0.01
 const maxZoom = 2.2
 
-function nodeColor(node: AtlasNode) {
+function nodeColor(node: GraphNode) {
   if (node.type === 'and') return node.data.randomOracle ? 'var(--rom-line)' : 'var(--joint)'
   return node.data.concept?.kind === 'assumption' ? 'var(--assumption)' : 'var(--primitive)'
 }
@@ -168,7 +168,7 @@ function ZoomControls({ onFit, empty }: { onFit: () => void; empty: boolean }) {
   )
 }
 
-type Layout = { nodes: AtlasNode[]; edges: AtlasEdge[] }
+type Layout = { nodes: GraphNode[]; edges: GraphEdge[] }
 
 interface Props {
   layout: Layout
@@ -181,7 +181,7 @@ interface Props {
 }
 
 export function GraphCanvas({ layout, pending, selection, edgeLabels, onSelect, children }: Props) {
-  const flow = useReactFlow<AtlasNode, AtlasEdge>()
+  const flow = useReactFlow<GraphNode, GraphEdge>()
   const viewportReady = useStore((state) => state.panZoom !== null && state.width > 0 && state.height > 0)
   const width = useStore((state) => state.width)
   const height = useStore((state) => state.height)
@@ -244,13 +244,13 @@ export function GraphCanvas({ layout, pending, selection, edgeLabels, onSelect, 
     }
   }, [flow, layout, selection, viewportReady, width, height])
 
-  function selectNode(node: AtlasNode, moveFocusToDetails = false) {
+  function selectNode(node: GraphNode, moveFocusToDetails = false) {
     onSelect(node.data.resultId
       ? { type: 'result', id: node.data.resultId }
       : { type: 'concept', id: node.id }, moveFocusToDetails)
   }
 
-  function selectEdge(edge: AtlasEdge, moveFocusToDetails = false) {
+  function selectEdge(edge: GraphEdge, moveFocusToDetails = false) {
     if (edge.data) onSelect({ type: 'result', id: edge.data.resultId }, moveFocusToDetails)
   }
 
@@ -300,7 +300,7 @@ export function GraphCanvas({ layout, pending, selection, edgeLabels, onSelect, 
         tabIndex={0}
         onKeyDownCapture={handleKeys}
       >
-        <ReactFlow<AtlasNode, AtlasEdge>
+        <ReactFlow<GraphNode, GraphEdge>
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
@@ -319,7 +319,7 @@ export function GraphCanvas({ layout, pending, selection, edgeLabels, onSelect, 
         >
           <Background variant={BackgroundVariant.Lines} gap={56} color="var(--canvas-grid)" lineWidth={0.7} />
           {layout.nodes.length > 1 && width >= 480 && (
-            <MiniMap<AtlasNode> position="bottom-right" nodeColor={nodeColor} nodeBorderRadius={4} pannable zoomable
+            <MiniMap<GraphNode> position="bottom-right" nodeColor={nodeColor} nodeBorderRadius={4} pannable zoomable
               style={{ width: 128, height: 78 }} maskColor="var(--minimap-mask)" ariaLabel="Graph minimap" />
           )}
         </ReactFlow>

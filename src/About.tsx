@@ -25,7 +25,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
   )
 }
 
-/* Static replicas of the graph elements. They reuse the graph classes so the legend matches the atlas. */
+/* Static replicas of the graph elements. They reuse the graph classes so the legend matches the graph. */
 function SampleNode({ kind, acronym, name, context }: {
   kind: 'primitive' | 'assumption'
   acronym?: string
@@ -128,14 +128,14 @@ export function About() {
       <main className="about" id="about-content" tabIndex={-1}>
         <section className="about-hero" aria-labelledby="about-title">
           <div className="about-hero-text">
-            <h1 id="about-title"><span className="expressive-italic">CryptoAtlas</span></h1>
+            <h1 id="about-title"><span className="expressive-italic">ImpliCrypt</span></h1>
             <p className="lead">
-              CryptoAtlas is an interactive reference for proven implications between cryptographic
+              ImpliCrypt is an interactive reference for proven implications between cryptographic
               primitives and hardness assumptions. Each implication links to the paper that proves it
               and points to the theorem, section or page where the proof appears.
             </p>
             <div className="hero-actions">
-              <Link className="about-cta" to="/atlas">Open the atlas <ArrowRight size={16} aria-hidden="true" /></Link>
+              <Link className="about-cta" to="/graph">Open the graph <ArrowRight size={16} aria-hidden="true" /></Link>
               <ExternalAnchor href={repositoryUrl} className="about-cta secondary">View on GitHub</ExternalAnchor>
             </div>
           </div>
@@ -173,7 +173,7 @@ export function About() {
 
         <Section id="contribute-title" title="Contribute">
           <p>
-            CryptoAtlas is open source under the{' '}
+            ImpliCrypt is open source under the{' '}
             <ExternalAnchor href={`${repositoryUrl}/blob/main/LICENSE`}>MIT License</ExternalAnchor> and grows through
             contributions on GitHub. The site includes software from other projects under{' '}
             <a href="third-party-licenses.txt">their own licenses</a>. There are two ways to help, depending on your

@@ -8,13 +8,13 @@
     <link rel="icon" href="./favicon.svg" />
     <script>
       try {
-        const stored = localStorage.getItem('cryptoatlas-theme')
+        const stored = localStorage.getItem('implicrypt-theme')
         const dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
         document.documentElement.dataset.theme = dark ? 'dark' : 'light'
         document.querySelector('meta[name="theme-color"]').content = dark ? '#111210' : '#f9f9f0'
       } catch {}
     </script>
-    <title>CryptoAtlas</title>
+    <title>ImpliCrypt</title>
   </head>
   <body>
     <div id="root"></div>

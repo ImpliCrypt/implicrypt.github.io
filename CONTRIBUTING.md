@@ -1,4 +1,4 @@
-# Contributing to CryptoAtlas
+# Contributing to ImpliCrypt
 
 ## Submit a result through GitHub
 
@@ -32,7 +32,7 @@ This record already exists. Copy its structure and use a new ID when adding a re
 
 ## Results in an idealized model
 
-If the proof models a hash function as a random oracle, add `"model": "random-oracle"` after `statement` and say so in the statement too. The atlas marks these results with a **ROM** badge, and readers can hide them in **Display**. Leave the field out for standard-model proofs.
+If the proof models a hash function as a random oracle, add `"model": "random-oracle"` after `statement` and say so in the statement too. The graph marks these results with a **ROM** badge, and readers can hide them in **Display**. Leave the field out for standard-model proofs.
 
 ```json
 {
@@ -47,7 +47,7 @@ If the proof models a hash function as a random oracle, add `"model": "random-or
 
 ## Machine-checked proofs
 
-If a peer-reviewed paper verifies the same claim in a proof assistant, add a `mechanization` object after `paper`. The atlas marks these results with a check seal on the result arrow and lists the formal proof in the details.
+If a peer-reviewed paper verifies the same claim in a proof assistant, add a `mechanization` object after `paper`. The graph marks these results with a check seal on the result arrow and lists the formal proof in the details.
 
 ```json
 "mechanization": {
