@@ -16,6 +16,7 @@
     <a href="#getting-started">Getting started</a> ·
     <a href="#contributing">Contributing</a> ·
     <a href="#contributors">Contributors</a> ·
+    <a href="#ai-disclaimer">AI disclaimer</a> ·
     <a href="#license">License</a> ·
     <a href="https://github.com/Herbrant/CryptoAtlas/issues">Report an issue</a>
   </p>
@@ -75,6 +76,10 @@ You can submit a result entirely through GitHub’s web editor. See [CONTRIBUTIN
 - [Francesco Migliaro](https://github.com/Pur2all)
 
 Contributed to CryptoAtlas? Add yourself to this list in your pull request.
+
+## AI disclaimer
+
+CryptoAtlas is developed with the help of AI tools, which assist with writing the code and documentation. Every theoretical result in the catalog is verified by a human reviewer: each implication, including its premises, conditions and citation, is checked against the cited proof before it is added.
 
 ## License
 
