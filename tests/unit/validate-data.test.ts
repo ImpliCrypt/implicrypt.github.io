@@ -8,7 +8,7 @@ import { promisify } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 const run = promisify(execFile)
-const script = fileURLToPath(new URL('../../scripts/validate-data.mjs', import.meta.url))
+const script = fileURLToPath(new URL('../../scripts/validate-data.ts', import.meta.url))
 const schemas = fileURLToPath(new URL('../../data/schema/', import.meta.url))
 
 async function validate(directory?: string) {

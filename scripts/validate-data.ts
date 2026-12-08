@@ -2,17 +2,21 @@ import { readdir, readFile } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
+import type { Concept, Implication } from '../src/catalog'
 
 // An optional directory argument lets the tests validate fixture catalogs.
 const data = process.argv[2] ? resolve(process.argv[2]) : fileURLToPath(new URL('../data/', import.meta.url))
 const ajv = new Ajv2020({ allErrors: true })
-const errors = []
+const errors: string[] = []
 
-async function readRecords(directory, schemaName) {
+async function readRecords<T extends Concept | Implication>(
+  directory: string,
+  schemaName: string,
+): Promise<Map<string, T>> {
   const schema = JSON.parse(await readFile(join(data, 'schema', `${schemaName}.schema.json`), 'utf8'))
-  const validate = ajv.compile(schema)
-  const records = new Map()
-  const seenIds = new Set()
+  const validate = ajv.compile<T>(schema)
+  const records = new Map<string, T>()
+  const seenIds = new Set<string>()
 
   const entries = await readdir(join(data, directory), { withFileTypes: true })
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
@@ -23,16 +27,16 @@ async function readRecords(directory, schemaName) {
       continue
     }
 
-    let record
+    let record: unknown
     try {
       record = JSON.parse(await readFile(join(data, file), 'utf8'))
     } catch (error) {
-      errors.push(`data/${file} — ${error.message}`)
+      errors.push(`data/${file} — ${(error as Error).message}`)
       continue
     }
 
     if (!validate(record)) {
-      for (const error of validate.errors) {
+      for (const error of validate.errors ?? []) {
         const field = error.params.missingProperty ?? error.params.additionalProperty
         const path = field ? `${error.instancePath}/${field}` : error.instancePath || '/'
         errors.push(`data/${file} ${path} — ${error.message}`)
@@ -53,18 +57,18 @@ async function readRecords(directory, schemaName) {
   return records
 }
 
-function isPaperUrl(value) {
+function isPaperUrl(value: string): boolean {
   try {
     const url = new URL(value)
-    return url.protocol === 'https:' && url.hostname && !url.username && !url.password
+    return url.protocol === 'https:' && url.hostname !== '' && !url.username && !url.password
   } catch {
     return false
   }
 }
 
 const [concepts, implications] = await Promise.all([
-  readRecords('concepts', 'concept'),
-  readRecords('implications', 'implication'),
+  readRecords<Concept>('concepts', 'concept'),
+  readRecords<Implication>('implications', 'implication'),
 ])
 const conceptIds = new Set([...concepts.values()].map(({ id }) => id))
 

@@ -15,7 +15,7 @@ CryptoAtlas is a static, client-side reference for implications between cryptogr
 ## Where to make changes
 
 - `data/concepts/` and `data/implications/` contain one JSON record per file. `src/catalog.ts` imports these files with Vite glob imports, so new records are picked up automatically.
-- `data/schema/` defines the record shapes. `scripts/validate-data.mjs` checks those shapes, IDs, concept references, and proof URL format. Keep the schemas, the validator, and the types in `src/catalog.ts` aligned when changing the data model.
+- `data/schema/` defines the record shapes. `scripts/validate-data.ts` checks those shapes, IDs, concept references, and proof URL format. Keep the schemas, the validator, and the types in `src/catalog.ts` aligned when changing the data model.
 - `index.html` is the only HTML entry. `src/main.tsx` mounts a React Router hash router, and `src/routes.tsx` defines the lazily loaded pages (`#/` for the home page in `src/About.tsx`, `#/atlas` for the atlas). The router owns the URL hash, so use `src/InPageLink.tsx` for links to in-page anchors instead of `href="#id"`. `src/Atlas.tsx` owns search, selection, view settings, and the details panel. `src/styles.css` contains the shared and responsive styles.
 - `scripts/third-party-licenses.ts` is a Vite build plugin that writes the license of every bundled npm package to `dist/third-party-licenses.txt`. Check the license of any new runtime dependency against the project's MIT License, and list notable ones in the License section of `README.md`.
 - `src/graph.ts` computes the visible subgraph. `src/layout.ts` converts it to React Flow nodes and edges using ELK Layered, which runs asynchronously. `src/GraphCanvas.tsx` renders those elements and handles canvas interaction.

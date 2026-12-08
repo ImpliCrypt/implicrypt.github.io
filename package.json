@@ -7,8 +7,8 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "validate:data": "node scripts/validate-data.mjs",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
+    "validate:data": "node scripts/validate-data.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests && tsc --noEmit -p scripts",
     "build": "npm run validate:data && npm run typecheck && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
