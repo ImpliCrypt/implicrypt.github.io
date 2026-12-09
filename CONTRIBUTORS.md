@@ -1,5 +1,3 @@
-# Contributors
-
 The following people have contributed code, results or ideas to ImpliCrypt:
 
 - [Davide Carnemolla](https://github.com/Herbrant)
