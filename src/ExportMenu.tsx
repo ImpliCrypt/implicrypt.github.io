@@ -60,18 +60,18 @@ export function CopyButton({ text, children, copiedLabel = 'Copied', className, 
 interface Props {
   menuRef: Ref<HTMLDetailsElement>
   layout: Layout
-  /** Whether the layout still shows the previous view. */
-  pending: boolean
+  layoutReady: boolean
   implications: Implication[]
   edgeLabels: boolean
   focusId?: string
   shareUrl: string
 }
 
-export function ExportMenu({ menuRef, layout, pending, implications, edgeLabels, focusId, shareUrl }: Props) {
+export function ExportMenu({ menuRef, layout, layoutReady, implications, edgeLabels, focusId, shareUrl }: Props) {
   const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState('')
   const name = exportName(focusId)
-  const figureReady = layout.nodes.length > 0 && !pending && !exporting
+  const figureReady = layout.nodes.length > 0 && layoutReady
   const references = referenceCount(implications)
 
   /** Closes the menu once a file is saved: the action is done. */
@@ -82,8 +82,10 @@ export function ExportMenu({ menuRef, layout, pending, implications, edgeLabels,
 
   // The exporters load on first use, so they do not add to the graph page.
   async function exportFigure(event: MouseEvent<HTMLButtonElement>, format: 'svg' | 'tikz') {
-    close(event)
+    if (exporting) return
+    const menu = event.currentTarget.closest('details')
     setExporting(true)
+    setExportError('')
     try {
       const options = { edgeLabels, shareUrl }
       if (format === 'svg') {
@@ -93,13 +95,17 @@ export function ExportMenu({ menuRef, layout, pending, implications, edgeLabels,
         const { layoutToTikz } = await import('./exportTikz')
         downloadText(`${name}.tex`, 'application/x-tex', layoutToTikz(layout, options))
       }
+      if (menu?.open) closeMenu(menu)
+    } catch {
+      setExportError(`Could not download the ${format === 'svg' ? 'SVG' : 'TikZ'} figure. Reload the page and try again.`)
     } finally {
       setExporting(false)
     }
   }
 
   return (
-    <details className="view-menu export-menu" ref={menuRef} onKeyDown={closeMenuOnEscape}>
+    <details className="view-menu export-menu" ref={menuRef} onKeyDown={closeMenuOnEscape}
+      onToggle={(event) => { if (!event.currentTarget.open) setExportError('') }}>
       <summary className="view-toggle">
         <Share2 size={16} aria-hidden="true" /> <span className="menu-label">Export</span> <ChevronDown size={16} aria-hidden="true" />
       </summary>
@@ -127,12 +133,15 @@ export function ExportMenu({ menuRef, layout, pending, implications, edgeLabels,
         </div>
         <div role="group" aria-labelledby="export-figure">
           <p className="menu-heading" id="export-figure">Figure</p>
-          <button type="button" className="menu-item" disabled={!figureReady} onClick={(event) => void exportFigure(event, 'svg')}>
+          <button type="button" className="menu-item" disabled={!figureReady} aria-disabled={exporting || undefined}
+            onClick={(event) => void exportFigure(event, 'svg')}>
             <FileImage size={16} aria-hidden="true" /> Download SVG
           </button>
-          <button type="button" className="menu-item" disabled={!figureReady} onClick={(event) => void exportFigure(event, 'tikz')}>
+          <button type="button" className="menu-item" disabled={!figureReady} aria-disabled={exporting || undefined}
+            onClick={(event) => void exportFigure(event, 'tikz')}>
             <FileCode size={16} aria-hidden="true" /> Download TikZ
           </button>
+          {exportError && <p role="alert">{exportError}</p>}
         </div>
       </div>
     </details>

@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { GraphPage } from '../../src/GraphPage'
 import { concepts, implications } from '../../src/catalog'
 import type { ViewSettings } from '../../src/graph'
+import * as layout from '../../src/layout'
 import { countsText } from '../views'
 
 let currentLocation: Location | undefined
@@ -326,6 +327,36 @@ describe('Graph display settings', () => {
     expect(screen.queryByText('No visible concepts')).not.toBeInTheDocument()
     await waitFor(() => expect(canvas).toHaveAttribute('data-layout-pending', 'false'))
     expect(screen.queryByText('No visible concepts')).not.toBeInTheDocument()
+  })
+
+  it('discards the previous figure if the next layout fails', async () => {
+    const user = renderGraphPage('/graph?focus=owf')
+    await user.click(screen.getByText('Export'))
+    const svg = () => screen.getByRole('button', { name: 'Download SVG' })
+    await waitFor(() => expect(svg()).toBeEnabled())
+
+    const failure = new Error('layout failed')
+    const compute = vi.spyOn(layout, 'layoutGraph').mockRejectedValueOnce(failure)
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      await openDisplay(user)
+      await user.click(screen.getByRole('button', { name: 'Vertical' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the graph layout.')
+      expect(log).toHaveBeenCalledWith('Graph layout failed', failure)
+      expect(screen.queryByText('No visible concepts')).not.toBeInTheDocument()
+      expect(document.querySelector('.react-flow__node')).toBeNull()
+      await user.click(screen.getByText('Export'))
+      expect(svg()).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Download TikZ' })).toBeDisabled()
+      await openDisplay(user)
+      await user.click(screen.getByRole('button', { name: 'Horizontal' }))
+      await user.click(screen.getByText('Export'))
+      await waitFor(() => expect(svg()).toBeEnabled())
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    } finally {
+      compute.mockRestore()
+      log.mockRestore()
+    }
   })
 
   it('explains an empty index when every kind is hidden', async () => {

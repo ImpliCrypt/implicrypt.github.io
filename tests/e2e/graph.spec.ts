@@ -210,6 +210,29 @@ test('keeps the reader zoom when the canvas is resized', async ({ page }) => {
   await expect(zoom).toHaveText(zoomed!)
 })
 
+test('follows viewport width until the reader chooses an orientation', async ({ page }) => {
+  const display = await openDisplay(page)
+  const horizontal = display.getByRole('button', { name: 'Horizontal' })
+  const vertical = display.getByRole('button', { name: 'Vertical' })
+  await page.setViewportSize({ width: 900, height: 800 })
+  await expect(horizontal).toHaveAttribute('aria-pressed', 'true')
+  await page.setViewportSize({ width: 390, height: 800 })
+  await expect(vertical).toHaveAttribute('aria-pressed', 'true')
+  await page.setViewportSize({ width: 900, height: 800 })
+  await expect(horizontal).toHaveAttribute('aria-pressed', 'true')
+  await expect(page).toHaveURL(/#\/graph$/)
+
+  await vertical.click()
+  await expect(page).toHaveURL(/layout=tb$/)
+  await page.setViewportSize({ width: 390, height: 800 })
+  await expect(vertical).toHaveAttribute('aria-pressed', 'true')
+  await page.setViewportSize({ width: 900, height: 800 })
+  await expect(vertical).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await openDisplay(page)
+  await expect(vertical).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('remembers the color theme across reloads', async ({ page }) => {
   await page.getByRole('button', { name: 'Dark theme' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')

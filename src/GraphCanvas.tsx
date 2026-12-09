@@ -172,15 +172,14 @@ function ZoomControls({ onFit, onZoom, empty }: { onFit: () => void; onZoom: () 
 
 interface Props {
   layout: Layout
-  /** Whether a new layout is being computed. The canvas keeps showing the previous one meanwhile. */
-  pending: boolean
+  layoutStatus: 'pending' | 'ready' | 'error'
   selection: Selection | null
   edgeLabels: boolean
   onSelect: (selection: Selection, moveFocusToDetails?: boolean) => void
   children: ReactNode
 }
 
-export function GraphCanvas({ layout, pending, selection, edgeLabels, onSelect, children }: Props) {
+export function GraphCanvas({ layout, layoutStatus, selection, edgeLabels, onSelect, children }: Props) {
   const flow = useReactFlow<GraphNode, GraphEdge>()
   const viewportReady = useStore((state) => state.panZoom !== null && state.width > 0 && state.height > 0)
   const width = useStore((state) => state.width)
@@ -302,7 +301,7 @@ export function GraphCanvas({ layout, pending, selection, edgeLabels, onSelect, 
         className="graph-canvas"
         id="graph-canvas"
         data-overview={overview}
-        data-layout-pending={pending}
+        data-layout-pending={layoutStatus === 'pending'}
         role="region"
         aria-label="Implication graph. Use arrow keys to pan and plus or minus to zoom."
         tabIndex={0}
@@ -334,7 +333,13 @@ export function GraphCanvas({ layout, pending, selection, edgeLabels, onSelect, 
               style={{ width: 128, height: 78 }} maskColor="var(--minimap-mask)" ariaLabel="Graph minimap" />
           )}
         </ReactFlow>
-        {!pending && nodes.length === 0 && (
+        {layoutStatus === 'error' && (
+          <div className="graph-empty">
+            <p role="alert">Could not load the graph layout.</p>
+            <button type="button" className="focus-button" onClick={() => window.location.reload()}>Reload view</button>
+          </div>
+        )}
+        {layoutStatus === 'ready' && nodes.length === 0 && (
           <div className="graph-empty">
             <strong>No visible concepts</strong>
             <p>Enable Primitives or Assumptions in Display.</p>

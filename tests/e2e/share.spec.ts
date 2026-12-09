@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
-import { countsFor, detailTitle, expect, graphCounts, node, test } from './fixtures'
+import { countsFor, detailTitle, expect, graphCounts, node, search, test } from './fixtures'
 
 const focusedView = './#/graph?focus=owf&dir=outgoing&depth=2'
 
@@ -42,6 +42,39 @@ test('opens a pasted link on the graph page', async ({ page }) => {
   await page.evaluate(() => { window.location.hash = '#/graph?result=ddh-and-uowhf-to-ind-cca2' })
   await expect(detailTitle(page)).toHaveText('IND-CCA2 public-key encryption')
 })
+
+test('restores graph details when going back and forward between shared views', async ({ page }) => {
+  await page.goto('./#/graph')
+  await search(page, 'PRG')
+  await expect(page).toHaveURL(/concept=prg$/)
+  await expect(detailTitle(page)).toHaveText('Pseudorandom generators')
+  await page.evaluate(() => { window.location.hash = '#/graph?concept=owf' })
+  await expect(detailTitle(page)).toHaveText('One-way functions')
+  await page.goBack()
+  await expect(detailTitle(page)).toHaveText('Pseudorandom generators')
+  await expect(page).toHaveURL(/concept=prg$/)
+  await page.goForward()
+  await expect(detailTitle(page)).toHaveText('One-way functions')
+  await expect(page).toHaveURL(/concept=owf$/)
+})
+
+for (const [focus, filter, counts] of [
+  ['ddh', 'quantum=0', countsFor({ quantumBroken: false })],
+  ['owf', 'show=assumption', countsFor({ kinds: new Set(['assumption']) })],
+]) {
+  test(`drops a focus hidden by ${filter} from a shared view`, async ({ page }) => {
+    await page.goto(`./#/graph?focus=${focus}&${filter}`)
+    const checkView = async () => {
+      await expect(page).toHaveURL((url) => url.hash === `#/graph?${filter}`)
+      await expect(page.getByRole('button', { name: 'Full graph' })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByRole('button', { name: 'Focus', exact: true })).toBeDisabled()
+      await expect(graphCounts(page)).toHaveText(counts)
+    }
+    await checkView()
+    await page.reload()
+    await checkView()
+  })
+}
 
 test('downloads the view as SVG, TikZ and BibTeX', async ({ page }) => {
   await page.goto(focusedView)

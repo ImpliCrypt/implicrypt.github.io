@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate, useNavigationType } from 'react-router'
 import { allKinds, conceptById, implicationById } from './catalog'
 import type { ConceptKind } from './catalog'
+import { conceptVisible } from './graph'
 import type { Depth, Direction, Orientation } from './graph'
 import type { Selection } from './GraphCanvas'
 
@@ -37,12 +38,6 @@ export const defaultViewState: ViewState = {
 
 /** Reads a view from URL parameters. Unknown IDs and invalid values fall back to the defaults. */
 export function parseViewState(params: URLSearchParams): ViewState {
-  const conceptId = (name: string) => {
-    const id = params.get(name)
-    return id !== null && conceptById.has(id) ? id : undefined
-  }
-  const focus = conceptId('focus')
-  const concept = conceptId('concept')
   const resultParam = params.get('result')
   const result = resultParam !== null && implicationById.has(resultParam) ? resultParam : undefined
 
@@ -50,6 +45,13 @@ export function parseViewState(params: URLSearchParams): ViewState {
   const kinds: ReadonlySet<ConceptKind> = show === 'none'
     ? new Set()
     : show === 'primitive' || show === 'assumption' ? new Set([show]) : allKinds
+  const quantumBroken = params.get('quantum') !== '0'
+  function visibleConceptId(name: string) {
+    const concept = conceptById.get(params.get(name) ?? '')
+    return concept && conceptVisible(concept, { kinds, quantumBroken }) ? concept.id : undefined
+  }
+  const focus = visibleConceptId('focus')
+  const concept = visibleConceptId('concept')
   const dir = params.get('dir')
   const depth = Number(params.get('depth'))
   const layout = params.get('layout')
@@ -61,7 +63,7 @@ export function parseViewState(params: URLSearchParams): ViewState {
     direction: dir === 'outgoing' || dir === 'incoming' ? dir : 'both',
     depth: depth === 1 || depth === 2 || depth === 3 ? depth : Infinity,
     randomOracle: params.get('rom') !== '0',
-    quantumBroken: params.get('quantum') !== '0',
+    quantumBroken,
     edgeLabels: params.get('labels') === '1',
     orientation: layout === 'lr' ? 'LR' : layout === 'tb' ? 'TB' : undefined,
     selection: concept ? { type: 'concept', id: concept } : result ? { type: 'result', id: result } : null,
@@ -97,19 +99,18 @@ function isSync(state: unknown) {
  */
 export function useViewState() {
   const location = useLocation()
+  const navigationType = useNavigationType()
   const navigate = useNavigate()
   const [store, setStore] = useState(() => ({
     view: parseViewState(new URLSearchParams(location.search)),
     location,
   }))
 
-  // Every navigation brings a new location. Ours keep the view, which may already be newer than the URL.
-  // Keys cannot tell them apart: entries without history state, such as an edited hash, share the key "default".
+  // Only a replace from our effect acknowledges a local edit. Back/Forward can revisit the same
+  // marked history entry later, when the URL must restore the view.
   if (store.location !== location) {
-    const opened = !isSync(location.state) && location.search !== store.location.search
-    setStore(opened
-      ? { view: parseViewState(new URLSearchParams(location.search)), location }
-      : { ...store, location })
+    const synced = navigationType === 'REPLACE' && isSync(location.state)
+    setStore({ view: synced ? store.view : parseViewState(new URLSearchParams(location.search)), location })
   }
 
   const search = serializeViewState(store.view).toString()

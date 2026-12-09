@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import {
   ArrowDown, ArrowRight, Atom, ChevronDown, ChevronRight, Copy, Crosshair, GitFork, Search, SlidersHorizontal, X,
@@ -29,24 +29,41 @@ const emptyLayout: Layout = { nodes: [], edges: [] }
 
 /** Lays out the graph asynchronously and keeps the previous layout on screen until the next one is ready. */
 function useGraphLayout(graph: GraphView, orientation: Orientation, edgeLabels: boolean) {
-  const [state, setState] = useState({ layout: emptyLayout, pending: true })
+  const [completed, setCompleted] = useState<{
+    graph: GraphView; orientation: Orientation; edgeLabels: boolean; layout: Layout | null
+  }>()
   useEffect(() => {
     let current = true
-    setState((previous) => previous.pending ? previous : { ...previous, pending: true })
     layoutGraph(graph, orientation, edgeLabels).then(
       (layout) => {
-        if (current) setState({ layout, pending: false })
+        if (current) setCompleted({ graph, orientation, edgeLabels, layout })
       },
       (error: unknown) => {
         console.error('Graph layout failed', error)
-        if (current) setState((previous) => ({ ...previous, pending: false }))
+        if (current) setCompleted({ graph, orientation, edgeLabels, layout: null })
       },
     )
     return () => {
       current = false
     }
   }, [graph, orientation, edgeLabels])
-  return state
+  const layout = completed?.layout ?? emptyLayout
+  if (completed?.graph !== graph || completed.orientation !== orientation || completed.edgeLabels !== edgeLabels) {
+    return { layout, status: 'pending' } as const
+  }
+  return { layout, status: completed.layout ? 'ready' : 'error' } as const
+}
+
+const narrowViewport = '(max-width: 700px)'
+
+function subscribeToViewport(update: () => void) {
+  const media = window.matchMedia(narrowViewport)
+  media.addEventListener('change', update)
+  return () => media.removeEventListener('change', update)
+}
+
+function viewportOrientation(): Orientation {
+  return window.matchMedia(narrowViewport).matches ? 'TB' : 'LR'
 }
 
 const depthOptions = [1, 2, 3, Infinity] as const
@@ -158,9 +175,7 @@ export function GraphPage() {
   const [indexOpen, setIndexOpen] = useState(false)
   const [view, updateView] = useViewState()
   const { selection, focusId, mode, kinds, direction, depth, randomOracle, quantumBroken, edgeLabels } = view
-  const [automaticOrientation] = useState<Orientation>(
-    () => window.matchMedia('(max-width: 700px)').matches ? 'TB' : 'LR',
-  )
+  const automaticOrientation = useSyncExternalStore(subscribeToViewport, viewportOrientation)
   const orientation = view.orientation ?? automaticOrientation
   const viewMenu = useRef<HTMLDetailsElement>(null)
   const exportMenu = useRef<HTMLDetailsElement>(null)
@@ -178,7 +193,7 @@ export function GraphPage() {
     }),
     [kinds, activeFocus, direction, depth, randomOracle, quantumBroken],
   )
-  const { layout, pending: layoutPending } = useGraphLayout(graph, orientation, edgeLabels)
+  const { layout, status: layoutStatus } = useGraphLayout(graph, orientation, edgeLabels)
   const searchResults = useMemo(
     () => concepts.filter((concept) => conceptVisible(concept, { kinds, quantumBroken }) && matches(concept, query)),
     [kinds, quantumBroken, query],
@@ -372,7 +387,7 @@ export function GraphPage() {
               </div>
 
               <div className="bar-menus">
-                <ExportMenu menuRef={exportMenu} layout={layout} pending={layoutPending}
+                <ExportMenu menuRef={exportMenu} layout={layout} layoutReady={layoutStatus === 'ready'}
                   implications={graph.implications} edgeLabels={edgeLabels} focusId={activeFocus} shareUrl={shareUrl(view)} />
                 <details className="view-menu" ref={viewMenu} onKeyDown={closeMenuOnEscape}>
                   <summary className="view-toggle">
@@ -437,7 +452,7 @@ export function GraphPage() {
                 </div>
               </div>
             )}
-            <GraphCanvas layout={layout} pending={layoutPending} selection={selection} edgeLabels={edgeLabels}
+            <GraphCanvas layout={layout} layoutStatus={layoutStatus} selection={selection} edgeLabels={edgeLabels}
               onSelect={select}>
               <div className="graph-counts" role="status">
                 <Count count={graph.concepts.length} noun="concept" />
