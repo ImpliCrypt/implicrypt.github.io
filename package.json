@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "validate:data": "node scripts/validate-data.ts",
+    "check:links": "node scripts/check-links.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tests && tsc --noEmit -p scripts",
     "build": "npm run validate:data && npm run typecheck && vite build",
     "preview": "vite preview --host 127.0.0.1",

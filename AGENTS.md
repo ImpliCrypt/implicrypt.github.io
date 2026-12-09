@@ -9,7 +9,8 @@ ImpliCrypt is a static, client-side reference for implications between cryptogra
 - For catalog changes, run `npm run validate:data`. For TypeScript changes, `npm run typecheck` provides a quick check.
 - Run `npm run build` to validate the catalog, check TypeScript (sources and tests), and write the static build to `dist/`. Run `npm run preview` after building to serve that output locally.
 - Run `npm test` for the Vitest unit and component tests in `tests/unit/` and `tests/components/`. Run `npm run test:e2e` for the Playwright tests in `tests/e2e/`; it builds the site first and needs `npx playwright install chromium` once.
-- CI (`.github/workflows/ci.yml`) runs the build, `npm test`, and `npm run test:e2e` on every push and pull request. Add or update tests when changing traversal, layout, the validator, or UI interactions.
+- CI (`.github/workflows/ci.yml`) runs the build, `npm test`, and `npm run test:e2e` on every push and pull request. Add or update tests when changing traversal, layout, the validator, the link checker, or UI interactions.
+- `.github/workflows/links.yml` runs `scripts/check-links.ts` weekly and on demand, not on push, so third-party outages never block a change. It fails and opens or updates a `broken-links` issue when a paper or proof link returns 404 or 410, its host is gone, or its DOI or handle does not resolve, and closes the issue once every link works again. Run `npm run check:links` to check the links locally.
 - For UI or graph changes, exercise the affected interactions in the browser. Check keyboard navigation and a narrow viewport when changing controls or layout.
 
 ## Where to make changes

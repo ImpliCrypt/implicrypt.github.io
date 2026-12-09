@@ -1,0 +1,57 @@
+name: Paper links
+
+# Runs on a schedule rather than on every push, so an outage on a third-party site never blocks a change.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  links:
+    name: Check paper links
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # The checker uses only Node.js built-ins, so it does not need npm ci.
+      - id: check
+        run: node scripts/check-links.ts --report links-report.md
+        continue-on-error: true
+
+      - name: Open or update the broken links issue
+        if: ${{ steps.check.outputs.broken > 0 }}
+        run: |
+          printf '\n[Workflow run](%s)\n' "$RUN_URL" >> links-report.md
+          gh label create broken-links --color d73a4a --description 'Paper or proof links that stopped working' --force
+          number=$(gh issue list --label broken-links --state open --limit 1 --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file links-report.md
+          else
+            gh issue create --title 'Broken paper links' --label broken-links --body-file links-report.md
+          fi
+
+      - name: Close the broken links issue
+        if: ${{ steps.check.outcome == 'success' }}
+        run: |
+          number=$(gh issue list --label broken-links --state open --limit 1 --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue close "$number" --comment "All paper links respond again. Checked in $RUN_URL."
+          fi
+
+      - name: Fail when links are broken
+        if: ${{ steps.check.outcome == 'failure' }}
+        run: exit 1

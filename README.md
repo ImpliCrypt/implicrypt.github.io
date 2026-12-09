@@ -55,13 +55,14 @@ Open the URL that Vite prints in the terminal.
 | --- | --- |
 | `npm run dev` | Start the Vite development server on loopback. |
 | `npm run validate:data` | Check catalog records against the JSON Schemas, IDs, concept references and proof URLs. |
+| `npm run check:links` | Check that the paper and proof links in the catalog still respond. Needs network access. |
 | `npm run typecheck` | Type-check the TypeScript sources and tests. |
 | `npm run build` | Validate the catalog, type-check, and write the static site to `dist/`. |
 | `npm run preview` | Serve the contents of `dist/` locally. |
 | `npm test` | Run the unit and component tests with Vitest. Use `npm run test:watch` while editing. |
 | `npm run test:e2e` | Build the site and run the Playwright end-to-end tests in Chromium at desktop and mobile sizes. Run `npx playwright install chromium` once first. |
 
-CI runs the build, the unit and component tests, and the end-to-end tests on every push and pull request.
+CI runs the build, the unit and component tests, and the end-to-end tests on every push and pull request. A separate weekly workflow checks the paper links and opens an issue labeled `broken-links` when one stops working.
 
 ## Contributing
 
