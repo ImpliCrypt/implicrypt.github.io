@@ -1139,7 +1139,7 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 .contributors-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
-  align-items: center;
+  align-items: start;
   gap: 32px 48px;
 }
 .contributors-text { display: flex; flex-direction: column; font-size: .9375rem; }

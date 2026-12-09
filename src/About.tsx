@@ -139,9 +139,7 @@ export function About() {
             <p>
               ImpliCrypt rests on two assumptions: the people who add, check and build its results, and the
               papers that prove them. It is open source under the{' '}
-              <ExternalAnchor href={`${repositoryUrl}/blob/main/LICENSE`}>MIT License</ExternalAnchor>, and the
-              site includes software from other projects under <a href="third-party-licenses.txt">their own
-              licenses</a>.
+              <ExternalAnchor href={`${repositoryUrl}/blob/main/LICENSE`}>MIT License</ExternalAnchor>.
             </p>
           </Contributors>
           <p className="contribute-lead">Join them in one of two ways, depending on your background.</p>

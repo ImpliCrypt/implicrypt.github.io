@@ -47,9 +47,6 @@ for (const path of ['./#/about', './#/missing']) {
 
 test('publishes the third-party licenses with the site', async ({ page, request }) => {
   await page.goto('./')
-  const link = page.getByRole('link', { name: 'their own licenses' })
-  await expect(link).toHaveAttribute('href', 'third-party-licenses.txt')
-
   const response = await request.get(new URL('third-party-licenses.txt', page.url()).href)
   expect(response.ok()).toBe(true)
   const text = await response.text()

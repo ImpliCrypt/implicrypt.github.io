@@ -96,4 +96,4 @@ The built site bundles third-party packages, unmodified, under their own license
 - The fonts from [Fontsource](https://fontsource.org/) (Fira Code, Fraunces, Lato and Roboto Flex) are under the [SIL Open Font License 1.1](https://openfontlicense.org/).
 - The other libraries, including React, React Flow, React Router and Lucide, are under the MIT, ISC or BSD-3-Clause licenses.
 
-`npm run build` writes the name, version, license, source repository and license text of every bundled package to `dist/third-party-licenses.txt`. Publish that file with the site. The home page links to it.
+`npm run build` writes the name, version, license, source repository and license text of every bundled package to `dist/third-party-licenses.txt`. The file is published with the site.
