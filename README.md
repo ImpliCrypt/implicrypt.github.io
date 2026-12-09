@@ -11,7 +11,9 @@
     <img src="https://img.shields.io/badge/Vite-7-646cff?logo=vite&logoColor=white" alt="Vite 7">
   </p>
 
-  <p><a href="https://implicrypt.github.io/"><strong>Open ImpliCrypt</strong></a></p>
+  <p>
+    <a href="https://implicrypt.github.io/"><img src="https://img.shields.io/badge/%E2%96%B6%EF%B8%8F%20Try%20ImpliCrypt%20online-implicrypt.github.io-8aa66b?style=for-the-badge" alt="Try ImpliCrypt online"></a>
+  </p>
 
   <p>
     <a href="#overview">Overview</a> ·
