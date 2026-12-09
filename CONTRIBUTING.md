@@ -25,10 +25,16 @@ This record already exists. Copy its structure and use a new ID when adding a re
     "authors": ["Ronald Cramer", "Victor Shoup"],
     "year": 1998,
     "url": "https://people.csail.mit.edu/alinush/6.857-spring-2015/papers/cramer-shoup.pdf",
-    "locator": "Theorem 1 (the basic construction)"
+    "locator": "Theorem 1 (the basic construction)",
+    "type": "inproceedings",
+    "venue": "Advances in Cryptology — CRYPTO ’98",
+    "doi": "10.1007/BFb0055717",
+    "pages": "13–25"
   }
 }
 ```
+
+The last four `paper` fields are optional and feed the BibTeX export. `type` is `article`, `inproceedings`, `book`, `techreport` or `misc`. `venue` is the journal, the proceedings, the publisher or the institution, matching the type. Give `doi` without the `https://doi.org/` prefix, and leave it out when `url` is already a DOI link. Without a `type`, the export writes a `@misc` entry.
 
 ## Results in an idealized model
 
@@ -86,6 +92,7 @@ When a concept is missing, add a file under `data/concepts/` in the same pull re
 
 - The premises suffice jointly for the conclusion in the cited proof. State any restrictions on the parameters, security notion or adversary model.
 - The HTTPS link leads to the paper or its publisher’s record. Give the theorem, section or page where the proof appears.
+- The bibliographic fields, when present, match the publisher’s record of the cited version.
 - Results that rely on a random oracle set `"model": "random-oracle"`.
 - A `mechanization` cites a peer-reviewed paper whose formal theorem matches the record, and its `scope` states any restrictions.
 - The change uses existing concept IDs where the definitions agree. Create a separate concept for a materially different security notion.

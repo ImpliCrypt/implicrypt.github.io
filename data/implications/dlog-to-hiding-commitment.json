@@ -12,7 +12,11 @@
     ],
     "year": 1991,
     "url": "https://link.springer.com/content/pdf/10.1007/3-540-46766-1_9.pdf#page=3",
-    "locator": "Section 3, Theorem 3.1, p. 131"
+    "locator": "Section 3, Theorem 3.1, p. 131",
+    "type": "inproceedings",
+    "venue": "Advances in Cryptology — CRYPTO ’91",
+    "doi": "10.1007/3-540-46766-1_9",
+    "pages": "129–140"
   },
   "mechanization": {
     "tool": "EasyCrypt",
@@ -24,7 +28,11 @@
       ],
       "year": 2017,
       "url": "https://arxiv.org/abs/1705.05897",
-      "locator": "Section 4.3, lemmas perfect_hiding and computational_binding"
+      "locator": "Section 4.3, lemmas perfect_hiding and computational_binding",
+      "type": "inproceedings",
+      "venue": "Computer Network Security (MMM-ACNS 2017)",
+      "doi": "10.1007/978-3-319-65127-9_22",
+      "pages": "275–287"
     },
     "scope": "Binding is reduced to computing discrete logarithms in a group of order q, where Z_q is treated as a field."
   }

@@ -14,6 +14,10 @@
     ],
     "year": 1991,
     "url": "https://link.springer.com/content/pdf/10.1007/3-540-46766-1_38.pdf#page=8",
-    "locator": "Section 3.5, Lemma 2, p. 477; Section 6 for arbitrary-length hashing"
+    "locator": "Section 3.5, Lemma 2, p. 477; Section 6 for arbitrary-length hashing",
+    "type": "inproceedings",
+    "venue": "Advances in Cryptology — CRYPTO ’91",
+    "doi": "10.1007/3-540-46766-1_38",
+    "pages": "470–484"
   }
 }

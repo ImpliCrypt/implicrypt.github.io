@@ -13,6 +13,8 @@
     ],
     "year": 2005,
     "url": "https://www.cs.umd.edu/~jkatz/papers/rompel.pdf",
-    "locator": "Section 3, including the final uniform construction"
+    "locator": "Section 3, including the final uniform construction",
+    "type": "misc",
+    "venue": "Cryptology ePrint Archive, Paper 2005/328"
   }
 }

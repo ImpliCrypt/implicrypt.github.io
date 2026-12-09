@@ -14,6 +14,10 @@
     ],
     "year": 2000,
     "url": "https://www.di.ens.fr/david.pointcheval/Documents/Papers/2000_joc.pdf",
-    "locator": "Section 3.2.2, Theorem 4 (with the forking lemma, Theorem 3)"
+    "locator": "Section 3.2.2, Theorem 4 (with the forking lemma, Theorem 3)",
+    "type": "article",
+    "venue": "Journal of Cryptology",
+    "doi": "10.1007/s001450010003",
+    "pages": "361–396"
   }
 }

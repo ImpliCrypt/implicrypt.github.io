@@ -15,6 +15,10 @@
     ],
     "year": 1997,
     "url": "https://cseweb.ucsd.edu/~mihir/papers/sym-enc.pdf",
-    "locator": "Full version, Section 5, Theorems 11 and 13; Theorem 3 relates left-or-right and find-then-guess security"
+    "locator": "Full version, Section 5, Theorems 11 and 13; Theorem 3 relates left-or-right and find-then-guess security",
+    "type": "inproceedings",
+    "venue": "Proceedings of the 38th Annual Symposium on Foundations of Computer Science (FOCS ’97)",
+    "doi": "10.1109/SFCS.1997.646128",
+    "pages": "394–403"
   }
 }

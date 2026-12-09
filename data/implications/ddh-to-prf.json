@@ -13,6 +13,9 @@
     ],
     "year": 2004,
     "url": "https://doi.org/10.1145/972639.972643",
-    "locator": "Section 4.1, Construction 4.1 and Theorem 4.1"
+    "locator": "Section 4.1, Construction 4.1 and Theorem 4.1",
+    "type": "article",
+    "venue": "Journal of the ACM",
+    "pages": "231–262"
   }
 }

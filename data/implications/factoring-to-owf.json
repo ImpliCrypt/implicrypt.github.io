@@ -12,6 +12,8 @@
     ],
     "year": 1979,
     "url": "https://hdl.handle.net/1721.1/149499",
-    "locator": "Section 4, Theorems 1 and 2"
+    "locator": "Section 4, Theorems 1 and 2",
+    "type": "techreport",
+    "venue": "MIT Laboratory for Computer Science, Technical Report MIT/LCS/TR-212"
   }
 }

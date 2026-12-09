@@ -2,7 +2,8 @@ import { readdir, readFile } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
-import type { Concept, Implication } from '../src/catalog'
+import type { Concept, Implication, Paper } from '../src/catalog'
+import { doiFromUrl } from '../src/doi.ts'
 
 // An optional directory argument lets the tests validate fixture catalogs.
 const data = process.argv[2] ? resolve(process.argv[2]) : fileURLToPath(new URL('../data/', import.meta.url))
@@ -100,6 +101,16 @@ for (const [file, implication] of implications) {
   for (const [path, url] of urls) {
     if (url !== undefined && !isPaperUrl(url)) {
       errors.push(`data/${file} ${path} — must be a valid HTTPS URL without credentials`)
+    }
+  }
+  const papers: [string, Paper | undefined][] = [
+    ['/paper', implication.paper],
+    ['/mechanization/paper', implication.mechanization?.paper],
+  ]
+  for (const [path, paper] of papers) {
+    const linked = paper && doiFromUrl(paper.url)
+    if (paper?.doi && linked && linked.toLowerCase() !== paper.doi.toLowerCase()) {
+      errors.push(`data/${file} ${path}/doi — differs from the DOI in the URL "${linked}"`)
     }
   }
 }

@@ -14,6 +14,8 @@
     ],
     "year": 2000,
     "url": "https://eprint.iacr.org/2000/025",
-    "locator": "Full version, Section 4.3, Theorems 4.3 and 4.4, with Theorem 3.2 for IND-CCA"
+    "locator": "Full version, Section 4.3, Theorems 4.3 and 4.4, with Theorem 3.2 for IND-CCA",
+    "type": "misc",
+    "venue": "Cryptology ePrint Archive, Paper 2000/025"
   }
 }

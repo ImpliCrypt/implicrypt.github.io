@@ -82,6 +82,15 @@ describe('validate-data', () => {
     expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts and 1 implications.\n' })
   })
 
+  it('accepts bibliographic metadata', async () => {
+    const paper = {
+      ...implication().paper, url: 'https://doi.org/10.1137/S0097539793244708',
+      type: 'article', venue: 'SIAM Journal on Computing', doi: '10.1137/s0097539793244708', pages: '1364–1396',
+    }
+    await write('implications/owf-to-prg.json', implication({ paper }))
+    expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts and 1 implications.\n' })
+  })
+
   const mechanization = (extra: object = {}) => ({ tool: 'EasyCrypt', paper: implication().paper, ...extra })
 
   it.each([
@@ -112,6 +121,15 @@ describe('validate-data', () => {
     ['an artifact URL with credentials', 'implications/owf-to-prg.json',
       implication({ mechanization: mechanization({ artifact: 'https://user:secret@example.org/proof' }) }),
       '/mechanization/artifact — must be a valid HTTPS URL without credentials'],
+    ['an unknown entry type', 'implications/owf-to-prg.json',
+      implication({ paper: { ...implication().paper, type: 'thesis' } }), '/paper/type — must be equal to one of the allowed values'],
+    ['a DOI with its resolver prefix', 'implications/owf-to-prg.json',
+      implication({ paper: { ...implication().paper, doi: 'https://doi.org/10.1145/6490.6503' } }), '/paper/doi — must match pattern'],
+    ['a page range that is not numeric', 'implications/owf-to-prg.json',
+      implication({ paper: { ...implication().paper, pages: 'pp. 1–10' } }), '/paper/pages — must match pattern'],
+    ['a DOI that differs from the DOI link', 'implications/owf-to-prg.json',
+      implication({ mechanization: mechanization({ paper: { ...implication().paper, url: 'https://doi.org/10.1145/6490.6503', doi: '10.1145/1' } }) }),
+      '/mechanization/paper/doi — differs from the DOI in the URL "10.1145/6490.6503"'],
     ['a premise equal to the conclusion', 'implications/owf-to-prg.json', implication({ premises: ['owf', 'prg'] }),
       '/premises/1 — must differ from the conclusion'],
     ['a concept name used by another concept', 'concepts/prg.json', concept('prg', { name: 'owf' }),

@@ -14,6 +14,10 @@
     ],
     "year": 2003,
     "url": "https://crypto.stanford.edu/~dabo/papers/bfibe.pdf",
-    "locator": "Section 4.2, Theorem 4.4"
+    "locator": "Section 4.2, Theorem 4.4",
+    "type": "article",
+    "venue": "SIAM Journal on Computing",
+    "doi": "10.1137/S0097539701398521",
+    "pages": "586–615"
   }
 }

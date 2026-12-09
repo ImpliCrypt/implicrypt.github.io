@@ -3,7 +3,8 @@
   "compilerOptions": {
     "types": ["vite/client", "node"],
     "erasableSyntaxOnly": true,
-    "verbatimModuleSyntax": true
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true
   },
   "include": ["."]
 }

@@ -15,6 +15,9 @@
     ],
     "year": 1999,
     "url": "https://doi.org/10.1007/3-540-48405-1_34",
-    "locator": "Section 5.1, Theorem 12; γ-uniformity in Section 7 (proofs in the 2013 Journal of Cryptology version)"
+    "locator": "Section 5.1, Theorem 12; γ-uniformity in Section 7 (proofs in the 2013 Journal of Cryptology version)",
+    "type": "inproceedings",
+    "venue": "Advances in Cryptology — CRYPTO ’99",
+    "pages": "537–554"
   }
 }

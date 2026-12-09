@@ -12,6 +12,9 @@
     ],
     "year": 1990,
     "url": "https://doi.org/10.1145/100216.100269",
-    "locator": "Section 3.6, Theorem 2 (nonuniform) and Theorem 3 (uniform)"
+    "locator": "Section 3.6, Theorem 2 (nonuniform) and Theorem 3 (uniform)",
+    "type": "inproceedings",
+    "venue": "Proceedings of the 22nd Annual ACM Symposium on Theory of Computing (STOC ’90)",
+    "pages": "387–394"
   }
 }

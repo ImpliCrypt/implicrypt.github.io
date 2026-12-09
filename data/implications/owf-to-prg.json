@@ -15,6 +15,10 @@
     ],
     "year": 1999,
     "url": "https://johanhastad.se/prgfromowf.pdf",
-    "locator": "Sections 4.9 and 6"
+    "locator": "Sections 4.9 and 6",
+    "type": "article",
+    "venue": "SIAM Journal on Computing",
+    "doi": "10.1137/S0097539793244708",
+    "pages": "1364–1396"
   }
 }

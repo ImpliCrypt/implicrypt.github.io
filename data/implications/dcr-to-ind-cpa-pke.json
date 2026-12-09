@@ -12,6 +12,10 @@
     ],
     "year": 1999,
     "url": "https://link.springer.com/content/pdf/10.1007/3-540-48910-X_16.pdf#page=7",
-    "locator": "Section 4, Scheme 1 and Theorem 15, p. 229"
+    "locator": "Section 4, Scheme 1 and Theorem 15, p. 229",
+    "type": "inproceedings",
+    "venue": "Advances in Cryptology — EUROCRYPT ’99",
+    "doi": "10.1007/3-540-48910-X_16",
+    "pages": "223–238"
   }
 }

@@ -14,6 +14,14 @@ export interface Paper {
   year: number
   url: string
   locator: string
+  /** Bibliographic entry type for BibTeX export. Defaults to `misc`. */
+  type?: 'article' | 'inproceedings' | 'book' | 'techreport' | 'misc'
+  /** Journal, proceedings or publisher, depending on the type. */
+  venue?: string
+  /** DOI without the resolver prefix, such as `10.1007/3-540-48910-X_16`. */
+  doi?: string
+  /** Page range, such as `13–25`. */
+  pages?: string
 }
 
 export type ProofTool = 'CertiCrypt' | 'EasyCrypt' | 'CryptHOL' | 'SSProve' | 'FCF' | 'Coq' | 'Isabelle/HOL' | 'Lean'
@@ -56,6 +64,11 @@ export const implicationById = new Map(implications.map((implication) => [implic
 export function citationLabel({ paper }: { paper: Paper }) {
   const surname = paper.authors[0].trim().split(/\s+/).at(-1)
   return `${surname}${paper.authors.length > 1 ? ' et al.' : ''} ${paper.year}`
+}
+
+/** The acronym a concept goes by, such as `OWF`, if one of its aliases is one. */
+export function conceptAcronym(concept: Concept) {
+  return concept.aliases?.find((alias) => /^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(alias))
 }
 
 export function isRandomOracle({ model }: Implication) {

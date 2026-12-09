@@ -13,6 +13,8 @@
     ],
     "year": 2011,
     "url": "https://eccc.weizmann.ac.il/report/2011/109/",
-    "locator": "Section 4.5, Corollary 4.7, with parameters from Theorem 4.2"
+    "locator": "Section 4.5, Corollary 4.7, with parameters from Theorem 4.2",
+    "type": "techreport",
+    "venue": "Electronic Colloquium on Computational Complexity, Report TR11-109"
   }
 }

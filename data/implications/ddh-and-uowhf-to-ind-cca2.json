@@ -14,7 +14,11 @@
     ],
     "year": 1998,
     "url": "https://people.csail.mit.edu/alinush/6.857-spring-2015/papers/cramer-shoup.pdf",
-    "locator": "Theorem 1"
+    "locator": "Theorem 1",
+    "type": "inproceedings",
+    "venue": "Advances in Cryptology — CRYPTO ’98",
+    "doi": "10.1007/BFb0055717",
+    "pages": "13–25"
   },
   "mechanization": {
     "tool": "EasyCrypt",
@@ -28,7 +32,10 @@
       ],
       "year": 2011,
       "url": "https://doi.org/10.1007/978-3-642-22792-9_5",
-      "locator": "Section 4, Theorem 1"
+      "locator": "Section 4, Theorem 1",
+      "type": "inproceedings",
+      "venue": "Advances in Cryptology — CRYPTO 2011",
+      "pages": "71–90"
     },
     "artifact": "https://github.com/EasyCrypt/easycrypt/tree/main/examples/cramer-shoup",
     "scope": "The hash function is assumed target-collision-resistant, which is universal one-way hashing. The bound covers adversaries limited to q_D decryption queries."

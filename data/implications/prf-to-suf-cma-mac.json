@@ -14,6 +14,10 @@
     ],
     "year": 2000,
     "url": "https://cseweb.ucsd.edu/~mihir/papers/cbc.pdf",
-    "locator": "Section 2.4, Proposition 2.7 (Definition 2.6 for MAC security)"
+    "locator": "Section 2.4, Proposition 2.7 (Definition 2.6 for MAC security)",
+    "type": "article",
+    "venue": "Journal of Computer and System Sciences",
+    "doi": "10.1006/jcss.1999.1694",
+    "pages": "362–399"
   }
 }

@@ -13,6 +13,10 @@
     ],
     "year": 2000,
     "url": "https://link.springer.com/content/pdf/10.1007/s001459910008.pdf",
-    "locator": "Section 5, Theorem 5, p. 236, and Corollary 6"
+    "locator": "Section 5, Theorem 5, p. 236, and Corollary 6",
+    "type": "article",
+    "venue": "Journal of Cryptology",
+    "doi": "10.1007/s001459910008",
+    "pages": "221–244"
   }
 }

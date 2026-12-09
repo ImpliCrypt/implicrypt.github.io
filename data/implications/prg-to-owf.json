@@ -8,6 +8,10 @@
     "authors": ["Oded Goldreich"],
     "year": 2005,
     "url": "https://www.wisdom.weizmann.ac.il/~oded/PSX/foc-sur04c.pdf#page=16",
-    "locator": "Section 3.2, proof of the converse of Theorem 3.4"
+    "locator": "Section 3.2, proof of the converse of Theorem 3.4",
+    "type": "article",
+    "venue": "Foundations and Trends in Theoretical Computer Science",
+    "doi": "10.1561/0400000001",
+    "pages": "1–116"
   }
 }

@@ -14,6 +14,10 @@
     ],
     "year": 1991,
     "url": "https://people.csail.mit.edu/silvio/Selected%20Scientific%20Papers/Zero%20Knowledge/Proofs_That_Yield_Nothing_But_Their_Validity_or_All_Languages_in_NP_Have_Zero-Knowledge_Proof_Systems.pdf",
-    "locator": "Section 3.2, Theorems 5 and 6, pp. 722–723, with Proposition 4 for 3-colorability"
+    "locator": "Section 3.2, Theorems 5 and 6, pp. 722–723, with Proposition 4 for 3-colorability",
+    "type": "article",
+    "venue": "Journal of the ACM",
+    "doi": "10.1145/116825.116852",
+    "pages": "690–728"
   }
 }

@@ -16,6 +16,10 @@
     ],
     "year": 2004,
     "url": "https://www.di.ens.fr/david.pointcheval/Documents/Papers/2004_joc.pdf",
-    "locator": "Section 5, Theorem 2"
+    "locator": "Section 5, Theorem 2",
+    "type": "article",
+    "venue": "Journal of Cryptology",
+    "doi": "10.1007/s00145-002-0204-y",
+    "pages": "81–104"
   }
 }

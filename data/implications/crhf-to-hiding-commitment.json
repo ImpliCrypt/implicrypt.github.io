@@ -13,6 +13,10 @@
     ],
     "year": 1996,
     "url": "https://people.csail.mit.edu/shaih/pubs/hm96.pdf#page=12",
-    "locator": "Sections 3 and 3.1, Theorem 1"
+    "locator": "Sections 3 and 3.1, Theorem 1",
+    "type": "inproceedings",
+    "venue": "Advances in Cryptology — CRYPTO ’96",
+    "doi": "10.1007/3-540-68697-5_16",
+    "pages": "201–215"
   }
 }
