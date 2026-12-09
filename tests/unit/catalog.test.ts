@@ -54,6 +54,13 @@ describe('bundled catalog', () => {
     }
   })
 
+  it('gives every assumption, and no primitive, a quantum status', () => {
+    for (const { id, kind, quantum } of concepts) {
+      if (kind === 'assumption') expect(quantum, id).toMatch(/^(broken-by-shor|believed-secure)$/)
+      else expect(quantum, id).toBeUndefined()
+    }
+  })
+
   it('produces a citation label for every implication', () => {
     for (const result of implications) expect(citationLabel(result)).toMatch(/^\S+( et al\.)? \d+$/)
   })

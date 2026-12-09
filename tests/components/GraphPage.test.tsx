@@ -280,6 +280,44 @@ describe('Graph display settings', () => {
     expect(countsFor({ randomOracle: false })).not.toBe(countsFor({}))
   })
 
+  it('hides Shor-vulnerable assumptions and leaves focus on one of them', async () => {
+    const user = renderGraphPage()
+    await selectConcept(user, 'Decisional Diffie–Hellman')
+    expect(details().getByText('Broken by quantum computers.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Focus' }))
+
+    await openDisplay(user)
+    await user.click(screen.getByRole('checkbox', { name: 'Shor-vulnerable assumptions' }))
+
+    const broken = concepts.filter(({ quantum }) => quantum === 'broken-by-shor')
+    expect(index().getAllByRole('button')).toHaveLength(concepts.length - broken.length)
+    expect(index().queryByRole('button', { name: /Decisional Diffie–Hellman/ })).not.toBeInTheDocument()
+    expect(index().getByRole('button', { name: /Decisional learning with errors/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Full graph' })).toHaveAttribute('aria-pressed', 'true')
+    expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
+    expect(counts()).toBe(countsFor({ quantumBroken: false }))
+    expect(countsFor({ quantumBroken: false })).not.toBe(countsFor({}))
+    expect(currentSearch()).toBe('?quantum=0')
+  })
+
+  it('marks a post-quantum assumption in its details', async () => {
+    const user = renderGraphPage()
+    await selectConcept(user, 'Decisional learning with errors')
+    expect(details().getByText('Believed post-quantum.')).toBeInTheDocument()
+    expect(details().queryByText('Broken by quantum computers.')).not.toBeInTheDocument()
+  })
+
+  it('shows Shor-vulnerable assumptions again for an implication opened from the details', async () => {
+    const user = renderGraphPage('/graph?quantum=0')
+    await selectConcept(user, 'Universal one-way hash functions')
+    await user.click(details().getByRole('button', { name: /IND-CCA2 public-key encryption/ }))
+
+    expect(details().getByRole('heading', { name: 'Required together' })).toBeInTheDocument()
+    await openDisplay(user)
+    expect(screen.getByRole('checkbox', { name: 'Shor-vulnerable assumptions' })).toBeChecked()
+    expect(counts()).toBe(countsFor({}))
+  })
+
   it('shows the random oracle model and machine-checked proofs in the legend', () => {
     renderGraphPage()
     const legend = screen.getByRole('group', { name: 'Graph legend' })

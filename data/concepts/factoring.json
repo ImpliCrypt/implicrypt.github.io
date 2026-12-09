@@ -2,6 +2,7 @@
   "id": "factoring",
   "name": "Integer factorization",
   "kind": "assumption",
+  "quantum": "broken-by-shor",
   "description": "For appropriately sampled composite moduli, such as products of two random primes of equal length, no efficient algorithm finds the prime factors except with negligible probability.",
   "aliases": [
     "Factoring"

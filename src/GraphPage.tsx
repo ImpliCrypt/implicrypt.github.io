@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import {
-  ArrowDown, ArrowRight, ChevronDown, ChevronRight, Copy, Crosshair, ExternalLink,
+  ArrowDown, ArrowRight, Atom, ChevronDown, ChevronRight, Copy, Crosshair, ExternalLink,
   GitFork, Search, SlidersHorizontal, X,
 } from 'lucide-react'
 import {
-  citationLabel, conceptById, concepts, implicationById, implications, isMachineChecked, isRandomOracle,
+  citationLabel, conceptById, concepts, implicationById, implications, isMachineChecked, isQuantumBroken,
+  isRandomOracle,
 } from './catalog'
 import type { Concept, ConceptKind, Implication, Mechanization } from './catalog'
 import { visibleGraph } from './graph'
@@ -71,6 +72,23 @@ function KindMark({ kind }: { kind: ConceptKind }) {
 
 function RomMark() {
   return <span className="rom-mark">ROM</span>
+}
+
+/** States whether a quantum computer breaks an assumption. Primitives carry no status and show nothing. */
+function QuantumNote({ concept }: { concept: Concept }) {
+  if (!concept.quantum) return null
+  const broken = isQuantumBroken(concept)
+  return (
+    <div className={`model-note quantum-note${broken ? '' : ' is-neutral'}`}>
+      <Atom size={16} aria-hidden="true" />
+      {broken ? (
+        <p><strong>Broken by quantum computers.</strong> Shor's algorithm solves this problem in polynomial time,
+          so results that rely on it are not post-quantum.</p>
+      ) : (
+        <p><strong>Believed post-quantum.</strong> No efficient quantum attack is known.</p>
+      )}
+    </div>
+  )
 }
 
 function MechanizationReference({ mechanization }: { mechanization: Mechanization }) {
@@ -141,7 +159,7 @@ export function GraphPage() {
   const [query, setQuery] = useState('')
   const [indexOpen, setIndexOpen] = useState(false)
   const [view, updateView] = useViewState()
-  const { selection, focusId, mode, kinds, direction, depth, randomOracle, edgeLabels } = view
+  const { selection, focusId, mode, kinds, direction, depth, randomOracle, quantumBroken, edgeLabels } = view
   const [automaticOrientation] = useState<Orientation>(
     () => window.matchMedia('(max-width: 700px)').matches ? 'TB' : 'LR',
   )
@@ -157,13 +175,16 @@ export function GraphPage() {
   const activeFocus = mode === 'focus' ? focusId : undefined
 
   const graph = useMemo(
-    () => visibleGraph(concepts, implications, { kinds, focusId: activeFocus, direction, depth, randomOracle }),
-    [kinds, activeFocus, direction, depth, randomOracle],
+    () => visibleGraph(concepts, implications, {
+      kinds, focusId: activeFocus, direction, depth, randomOracle, quantumBroken,
+    }),
+    [kinds, activeFocus, direction, depth, randomOracle, quantumBroken],
   )
   const { layout, pending: layoutPending } = useGraphLayout(graph, orientation, edgeLabels)
   const searchResults = useMemo(
-    () => concepts.filter((concept) => kinds.has(concept.kind) && matches(concept, query)),
-    [kinds, query],
+    () => concepts.filter((concept) => kinds.has(concept.kind)
+      && (quantumBroken || !isQuantumBroken(concept)) && matches(concept, query)),
+    [kinds, quantumBroken, query],
   )
   const selectedConcept = selection?.type === 'concept' ? conceptById.get(selection.id) : undefined
   const selectedResult = selection?.type === 'result' ? implicationById.get(selection.id) : undefined
@@ -205,8 +226,13 @@ export function GraphPage() {
   function select(next: Selection, moveFocusToDetails = false) {
     focusDetails.current = moveFocusToDetails
     if (next.type === 'concept') {
-      const { kind } = conceptById.get(next.id)!
-      updateView({ selection: next, focusId: next.id, kinds: kinds.has(kind) ? kinds : new Set([...kinds, kind]) })
+      const concept = conceptById.get(next.id)!
+      updateView({
+        selection: next,
+        focusId: next.id,
+        kinds: kinds.has(concept.kind) ? kinds : new Set([...kinds, concept.kind]),
+        quantumBroken: quantumBroken || isQuantumBroken(concept),
+      })
       return
     }
 
@@ -217,11 +243,14 @@ export function GraphPage() {
       selection: next,
       kinds: nextKinds.size === kinds.size ? kinds : nextKinds,
       randomOracle: randomOracle || isRandomOracle(result),
+      quantumBroken: quantumBroken
+        || [...result.premises, result.conclusion].some((id) => isQuantumBroken(conceptById.get(id)!)),
     }
 
     if (activeFocus) {
       const shows = (nextDirection: Direction) => visibleGraph(concepts, implications, {
-        kinds: nextKinds, focusId: activeFocus, direction: nextDirection, depth, randomOracle: changes.randomOracle,
+        kinds: nextKinds, focusId: activeFocus, direction: nextDirection, depth,
+        randomOracle: changes.randomOracle, quantumBroken: changes.quantumBroken,
       }).implications.some(({ id }) => id === result.id)
       if (!shows(direction)) {
         if (shows('both')) changes.direction = 'both'
@@ -246,6 +275,12 @@ export function GraphPage() {
     updateView(focusedConcept && !next.has(focusedConcept.kind)
       ? { kinds: next, focusId: undefined, mode: 'all' }
       : { kinds: next })
+  }
+
+  function toggleQuantumBroken(show: boolean) {
+    updateView(!show && focusedConcept && isQuantumBroken(focusedConcept)
+      ? { quantumBroken: show, focusId: undefined, mode: 'all' }
+      : { quantumBroken: show })
   }
 
   function closeMenu(event: KeyboardEvent<HTMLDetailsElement>) {
@@ -369,6 +404,11 @@ export function GraphPage() {
                         Random oracle results
                       </label>
                       <label className="check-field">
+                        <input type="checkbox" checked={quantumBroken}
+                          onChange={(event) => toggleQuantumBroken(event.target.checked)} />
+                        Shor-vulnerable assumptions
+                      </label>
+                      <label className="check-field">
                         <input type="checkbox" checked={edgeLabels} onChange={(event) => updateView({ edgeLabels: event.target.checked })} />
                         Citation labels
                       </label>
@@ -444,6 +484,7 @@ export function GraphPage() {
                 <article>
                   <div className="detail-kind"><KindMark kind={selectedConcept.kind} /> {selectedConcept.kind === 'primitive' ? 'Primitive' : 'Assumption'}</div>
                   <h3 className="detail-title" ref={detailTitle} tabIndex={-1}>{selectedConcept.name}</h3>
+                  <QuantumNote concept={selectedConcept} />
                   <p>{selectedConcept.description}</p>
                   <button className="focus-button" type="button" aria-pressed={mode === 'focus'}
                     onClick={() => updateView({ mode: mode === 'focus' ? 'all' : 'focus' })}>

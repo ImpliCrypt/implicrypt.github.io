@@ -2,6 +2,7 @@
   "id": "dlog",
   "name": "Discrete logarithm",
   "kind": "assumption",
+  "quantum": "broken-by-shor",
   "description": "In an efficiently sampled cyclic group with generator g, recovering x from g^x for a uniformly random exponent x is computationally hard.",
   "aliases": [
     "DL",

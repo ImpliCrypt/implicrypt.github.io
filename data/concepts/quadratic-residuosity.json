@@ -2,6 +2,7 @@
   "id": "quadratic-residuosity",
   "name": "Quadratic residuosity",
   "kind": "assumption",
+  "quantum": "broken-by-shor",
   "description": "For appropriately sampled composite moduli of unknown factorization, deciding whether a random unit of Jacobi symbol +1 is a square is computationally hard.",
   "aliases": [
     "QRA",

@@ -91,6 +91,11 @@ describe('validate-data', () => {
     expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts and 1 implications.\n' })
   })
 
+  it('accepts an assumption with a quantum status', async () => {
+    await write('concepts/owf.json', concept('owf', { kind: 'assumption', quantum: 'broken-by-shor' }))
+    expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts and 1 implications.\n' })
+  })
+
   const mechanization = (extra: object = {}) => ({ tool: 'EasyCrypt', paper: implication().paper, ...extra })
 
   it.each([
@@ -99,6 +104,12 @@ describe('validate-data', () => {
     ['an unknown property', 'concepts/owf.json', concept('owf', { notes: 'x' }), '/notes — must NOT have additional properties'],
     ['a missing property', 'concepts/owf.json', { id: 'owf', name: 'OWF', kind: 'primitive' }, '/description — must have required property'],
     ['an unknown kind', 'concepts/owf.json', concept('owf', { kind: 'protocol' }), '/kind — must be equal to one of the allowed values'],
+    ['an assumption without a quantum status', 'concepts/owf.json', concept('owf', { kind: 'assumption' }),
+      "/quantum — must have required property 'quantum'"],
+    ['a primitive with a quantum status', 'concepts/owf.json', concept('owf', { quantum: 'believed-secure' }),
+      '/quantum — must NOT be present'],
+    ['an unknown quantum status', 'concepts/owf.json', concept('owf', { kind: 'assumption', quantum: 'unknown' }),
+      '/quantum — must be equal to one of the allowed values'],
     ['an unknown premise', 'implications/owf-to-prg.json', implication({ premises: ['crhf'] }), '/premises/0 — unknown concept "crhf"'],
     ['an unknown conclusion', 'implications/owf-to-prg.json', implication({ conclusion: 'prf' }), '/conclusion — unknown concept "prf"'],
     ['an unknown proof model', 'implications/owf-to-prg.json', implication({ model: 'generic-group' }),

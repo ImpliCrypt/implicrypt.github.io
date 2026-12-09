@@ -38,9 +38,12 @@ async function readRecords<T extends Concept | Implication>(
 
     if (!validate(record)) {
       for (const error of validate.errors ?? []) {
+        // A failed if/then/else also reports the branch it failed. The branch's own error explains it.
+        if (error.keyword === 'if') continue
         const field = error.params.missingProperty ?? error.params.additionalProperty
         const path = field ? `${error.instancePath}/${field}` : error.instancePath || '/'
-        errors.push(`data/${file} ${path} — ${error.message}`)
+        const message = error.keyword === 'false schema' ? 'must NOT be present' : error.message
+        errors.push(`data/${file} ${path} — ${message}`)
       }
       continue
     }

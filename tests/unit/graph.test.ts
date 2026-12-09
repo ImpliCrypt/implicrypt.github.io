@@ -83,6 +83,25 @@ describe('visibleGraph without focus', () => {
       .toEqual({ concepts: ['e'], implications: [], context: [] })
   })
 
+  it('hides Shor-vulnerable assumptions and the results that use them only when they are excluded', () => {
+    const quantum = concepts.map((entry) => (entry.id === 'a'
+      ? { ...entry, quantum: 'broken-by-shor' as const }
+      : entry.id === 'f' ? { ...entry, quantum: 'believed-secure' as const } : entry))
+    const settings = { kinds: allKinds, direction: 'both', depth: Infinity } as const
+    expect(ids(visibleGraph(quantum, implications, settings))).toEqual(ids(view()))
+    expect(ids(visibleGraph(quantum, implications, { ...settings, quantumBroken: true }))).toEqual(ids(view()))
+
+    // Only the broken assumption and its result go: the primitive it implies stays.
+    expect(ids(visibleGraph(quantum, implications, { ...settings, quantumBroken: false }))).toEqual({
+      concepts: ['b', 'c', 'd', 'e', 'f'],
+      implications: ['b-and-d-to-e', 'b-to-c', 'c-to-b', 'e-to-f'],
+      context: [],
+    })
+    // A hidden focus falls back to the full view.
+    expect(ids(visibleGraph(quantum, implications, { ...settings, quantumBroken: false, focusId: 'a' })))
+      .toEqual(ids(visibleGraph(quantum, implications, { ...settings, quantumBroken: false })))
+  })
+
   it('returns an empty view when no kind is enabled', () => {
     expect(ids(view({ kinds: new Set() }))).toEqual({ concepts: [], implications: [], context: [] })
   })
@@ -164,6 +183,24 @@ describe('visibleGraph on the bundled catalog', () => {
     expect(graph.context).toEqual(new Set(['ddh']))
     expect(graph.implications.map(({ id }) => id)).toContain('ddh-and-uowhf-to-ind-cca2')
     expect(graph.concepts.map(({ id }) => id)).toEqual(expect.arrayContaining(['ddh', 'uowhf', 'ind-cca2-pke']))
+  })
+
+  it('keeps only post-quantum assumptions and their results when Shor-vulnerable ones are hidden', () => {
+    const graph = visibleGraph(catalogConcepts, catalogImplications, { ...settings, direction: 'both', quantumBroken: false })
+    const conceptIds = graph.concepts.map(({ id }) => id)
+    const resultIds = graph.implications.map(({ id }) => id)
+    expect(graph.concepts.filter(({ kind }) => kind === 'assumption').map(({ id }) => id)).toEqual(['decisional-lwe'])
+    expect(conceptIds).toEqual(expect.arrayContaining(['owf', 'uowhf', 'ind-cca2-pke']))
+    expect(resultIds).toEqual(expect.arrayContaining(['decisional-lwe-to-leveled-fhe', 'owf-to-prg']))
+    expect(resultIds).not.toContain('ddh-to-prf')
+    expect(resultIds).not.toContain('ddh-and-uowhf-to-ind-cca2')
+
+    // UOWHF no longer leads to IND-CCA2 through DDH, so DDH is not shown as context.
+    const focused = visibleGraph(catalogConcepts, catalogImplications, {
+      ...settings, focusId: 'uowhf', direction: 'outgoing', quantumBroken: false,
+    })
+    expect(focused.context).toEqual(new Set())
+    expect(focused.implications.map(({ id }) => id)).not.toContain('ddh-and-uowhf-to-ind-cca2')
   })
 
   it('includes both directions of the OWF ⇄ PRG equivalence', () => {

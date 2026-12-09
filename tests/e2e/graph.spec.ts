@@ -96,6 +96,22 @@ test('marks random-oracle results and hides them in Display', async ({ page }) =
   await expect(details(page).getByRole('heading', { name: 'Reading the graph' })).toBeVisible()
 })
 
+test('hides Shor-vulnerable assumptions and the results that use them in Display', async ({ page }) => {
+  const display = await openDisplay(page)
+  const checkbox = display.getByRole('checkbox', { name: 'Shor-vulnerable assumptions' })
+  await checkbox.focus()
+  await page.keyboard.press('Space')
+  await expect(checkbox).not.toBeChecked()
+
+  await expect(graphCounts(page)).toHaveText(countsFor({ quantumBroken: false }))
+  await expect(page).toHaveURL(/#\/graph\?quantum=0$/)
+  await expect(node(page, 'ddh')).toHaveCount(0)
+  await expect(node(page, `and:${joint}`)).toHaveCount(0)
+  await expect(node(page, 'decisional-lwe')).toBeVisible()
+  await expect(node(page, 'uowhf')).toBeVisible()
+  await expect(edge(page, 'owf-to-prg')).toHaveCount(1)
+})
+
 test('seals machine-checked results on the result arrow only', async ({ page }) => {
   await expect(edge(page, joint).locator('.edge-seal.is-standalone')).toBeVisible()
   await expect(edge(page, joint).locator('.react-flow__edge-text')).toHaveCount(0)
@@ -116,7 +132,7 @@ test('seals machine-checked results on the result arrow only', async ({ page }) 
 
 test('hides concepts and joint implications filtered out in Display', async ({ page }) => {
   const display = await openDisplay(page)
-  await display.getByRole('checkbox', { name: 'Assumptions' }).uncheck()
+  await display.getByRole('checkbox', { name: 'Assumptions', exact: true }).uncheck()
   await expect(graphCounts(page)).toHaveText(countsFor({ kinds: new Set(['primitive']) }))
   await expect(node(page, 'ddh')).toHaveCount(0)
   await expect(node(page, `and:${joint}`)).toHaveCount(0)

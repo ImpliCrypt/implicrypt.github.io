@@ -16,6 +16,8 @@ export interface ViewState {
   direction: Direction
   depth: Depth
   randomOracle: boolean
+  /** Whether assumptions broken by Shor's algorithm, and the results that use them, are shown. */
+  quantumBroken: boolean
   edgeLabels: boolean
   /** The layout chosen by the reader. Undefined until they choose, so the viewport decides. */
   orientation?: Orientation
@@ -30,6 +32,7 @@ export const defaultViewState: ViewState = {
   direction: 'both',
   depth: Infinity,
   randomOracle: true,
+  quantumBroken: true,
   edgeLabels: false,
   selection: null,
 }
@@ -60,6 +63,7 @@ export function parseViewState(params: URLSearchParams): ViewState {
     direction: dir === 'outgoing' || dir === 'incoming' ? dir : 'both',
     depth: depth === 1 || depth === 2 || depth === 3 ? depth : Infinity,
     randomOracle: params.get('rom') !== '0',
+    quantumBroken: params.get('quantum') !== '0',
     edgeLabels: params.get('labels') === '1',
     orientation: layout === 'lr' ? 'LR' : layout === 'tb' ? 'TB' : undefined,
     selection: concept ? { type: 'concept', id: concept } : result ? { type: 'result', id: result } : null,
@@ -76,6 +80,7 @@ export function serializeViewState(view: ViewState): URLSearchParams {
   if (view.kinds.size === 0) params.set('show', 'none')
   else if (view.kinds.size === 1) params.set('show', [...view.kinds][0])
   if (!view.randomOracle) params.set('rom', '0')
+  if (!view.quantumBroken) params.set('quantum', '0')
   if (view.edgeLabels) params.set('labels', '1')
   if (view.orientation) params.set('layout', view.orientation.toLowerCase())
   return params

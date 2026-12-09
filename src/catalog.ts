@@ -4,9 +4,16 @@ export interface Concept {
   id: string
   name: string
   kind: ConceptKind
+  /**
+   * Security against quantum adversaries. Required for assumptions and absent for primitives:
+   * `broken-by-shor` when Shor's algorithm solves the problem in polynomial time.
+   */
+  quantum?: QuantumStatus
   description: string
   aliases?: string[]
 }
+
+export type QuantumStatus = 'broken-by-shor' | 'believed-secure'
 
 export interface Paper {
   title: string
@@ -73,6 +80,11 @@ export function conceptAcronym(concept: Concept) {
 
 export function isRandomOracle({ model }: Implication) {
   return model === 'random-oracle'
+}
+
+/** Whether a quantum computer running Shor's algorithm breaks the assumption. */
+export function isQuantumBroken({ quantum }: Concept) {
+  return quantum === 'broken-by-shor'
 }
 
 export function isMachineChecked({ mechanization }: Implication) {

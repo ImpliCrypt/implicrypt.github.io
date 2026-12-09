@@ -2,6 +2,7 @@
   "id": "ddh",
   "name": "Decisional Diffie–Hellman",
   "kind": "assumption",
+  "quantum": "broken-by-shor",
   "description": "In an efficiently sampled group of the appropriate order, a Diffie–Hellman tuple is computationally indistinguishable from one with an independent random last element.",
   "aliases": [
     "DDH"

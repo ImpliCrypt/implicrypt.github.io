@@ -28,6 +28,14 @@ test('restores a shared view after a reload', async ({ page }) => {
   await expect(graphCounts(page)).toHaveText(countsFor({ focusId: 'prg', direction: 'outgoing', depth: 2 }))
 })
 
+test('restores hidden Shor-vulnerable assumptions after a reload', async ({ page }) => {
+  await page.goto('./#/graph?quantum=0')
+  await expect(graphCounts(page)).toHaveText(countsFor({ quantumBroken: false }))
+  await page.reload()
+  await expect(graphCounts(page)).toHaveText(countsFor({ quantumBroken: false }))
+  await expect(node(page, 'ddh')).toHaveCount(0)
+})
+
 test('opens a pasted link on the graph page', async ({ page }) => {
   await page.goto('./#/graph')
   await expect(node(page, 'owf')).toBeAttached()

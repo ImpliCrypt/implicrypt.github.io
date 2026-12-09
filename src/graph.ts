@@ -17,14 +17,19 @@ export interface ViewSettings {
   depth: Depth
   /** Whether to include results proved in the random oracle model. Defaults to true. */
   randomOracle?: boolean
+  /** Whether to include assumptions broken by Shor's algorithm and the results that use them. Defaults to true. */
+  quantumBroken?: boolean
 }
 
 export function visibleGraph(
   concepts: Concept[],
   implications: Implication[],
-  { kinds, focusId, direction, depth, randomOracle = true }: ViewSettings,
+  { kinds, focusId, direction, depth, randomOracle = true, quantumBroken = true }: ViewSettings,
 ): GraphView {
-  const eligible = concepts.filter(({ kind }) => kinds.has(kind))
+  // Checked inline rather than with isQuantumBroken, so this module does not load the bundled catalog.
+  const eligible = concepts.filter(
+    ({ kind, quantum }) => kinds.has(kind) && (quantumBroken || quantum !== 'broken-by-shor'),
+  )
   const eligibleIds = new Set(eligible.map(({ id }) => id))
   const results = implications.filter(
     (result) => (randomOracle || result.model !== 'random-oracle')

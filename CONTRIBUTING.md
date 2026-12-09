@@ -88,12 +88,26 @@ When a concept is missing, add a file under `data/concepts/` in the same pull re
 }
 ```
 
+An assumption also states its security against quantum adversaries in `quantum`. Use `"broken-by-shor"` when Shor's algorithm solves the problem in polynomial time, as for factoring and discrete logarithms, and `"believed-secure"` when no efficient quantum attack is known, as for LWE. Readers can hide the Shor-vulnerable assumptions, and every result that uses them, in **Display**. Primitives leave the field out.
+
+```json
+{
+  "id": "ddh",
+  "name": "Decisional Diffie–Hellman",
+  "kind": "assumption",
+  "quantum": "broken-by-shor",
+  "description": "In an efficiently sampled group of the appropriate order, a Diffie–Hellman tuple is computationally indistinguishable from one with an independent random last element.",
+  "aliases": ["DDH"]
+}
+```
+
 ## What reviewers check
 
 - The premises suffice jointly for the conclusion in the cited proof. State any restrictions on the parameters, security notion or adversary model.
 - The HTTPS link leads to the paper or its publisher’s record. Give the theorem, section or page where the proof appears.
 - The bibliographic fields, when present, match the publisher’s record of the cited version.
 - Results that rely on a random oracle set `"model": "random-oracle"`.
+- Every assumption sets `quantum`, and `"broken-by-shor"` matches a known polynomial-time quantum attack.
 - A `mechanization` cites a peer-reviewed paper whose formal theorem matches the record, and its `scope` states any restrictions.
 - The change uses existing concept IDs where the definitions agree. Create a separate concept for a materially different security notion.
 - Submit each direction of an equivalence as its own result, with a proof reference for that direction.

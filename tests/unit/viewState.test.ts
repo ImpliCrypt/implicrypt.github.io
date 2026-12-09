@@ -25,12 +25,13 @@ describe('view state in the URL', () => {
       direction: 'incoming',
       depth: 3,
       randomOracle: false,
+      quantumBroken: false,
       edgeLabels: true,
       orientation: 'TB',
       selection: { type: 'result', id: 'ddh-and-uowhf-to-ind-cca2' },
     }
     const search = serializeViewState(view).toString()
-    expect(search).toBe('focus=owf&result=ddh-and-uowhf-to-ind-cca2&dir=incoming&depth=3&show=primitive&rom=0&labels=1&layout=tb')
+    expect(search).toBe('focus=owf&result=ddh-and-uowhf-to-ind-cca2&dir=incoming&depth=3&show=primitive&rom=0&quantum=0&labels=1&layout=tb')
     expect(parse(search)).toEqual(view)
   })
 
@@ -46,7 +47,7 @@ describe('view state in the URL', () => {
   })
 
   it('ignores unknown IDs and invalid values', () => {
-    expect(parse('focus=nope&concept=missing&result=unknown&dir=sideways&depth=7&show=all&rom=yes&labels=on&layout=xy'))
+    expect(parse('focus=nope&concept=missing&result=unknown&dir=sideways&depth=7&show=all&rom=yes&quantum=no&labels=on&layout=xy'))
       .toEqual(defaultViewState)
   })
 })

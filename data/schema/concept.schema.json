@@ -7,6 +7,7 @@
     "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
     "name": { "$ref": "#/$defs/text" },
     "kind": { "enum": ["primitive", "assumption"] },
+    "quantum": { "enum": ["broken-by-shor", "believed-secure"] },
     "description": { "$ref": "#/$defs/text" },
     "aliases": {
       "type": "array",
@@ -14,5 +15,12 @@
       "items": { "$ref": "#/$defs/text" }
     }
   },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "const": "assumption" } }, "required": ["kind"] },
+      "then": { "required": ["quantum"] },
+      "else": { "properties": { "quantum": false } }
+    }
+  ],
   "$defs": { "text": { "type": "string", "pattern": "\\S" } }
 }

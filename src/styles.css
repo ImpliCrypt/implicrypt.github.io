@@ -60,6 +60,11 @@
   --rom: oklch(0.5 0.15 var(--hue-rom));
   --rom-line: oklch(0.58 0.16 var(--hue-rom));
   --rom-soft: oklch(0.955 0.03 var(--hue-rom));
+  /* Shor-vulnerable assumptions use a violet of their own, so they do not read as random-oracle results. */
+  --hue-quantum: 295;
+  --quantum: oklch(0.48 0.15 var(--hue-quantum));
+  --quantum-line: oklch(0.6 0.14 var(--hue-quantum));
+  --quantum-soft: oklch(0.955 0.03 var(--hue-quantum));
   /* The machine-checked seal uses the matcha accent, so it stays within the two-hue palette. */
   --verified: var(--accent);
   --verified-ink: var(--accent-ink);
@@ -122,6 +127,9 @@
   --rom: oklch(0.82 0.11 var(--hue-rom));
   --rom-line: oklch(0.7 0.13 var(--hue-rom));
   --rom-soft: oklch(0.28 0.05 var(--hue-rom));
+  --quantum: oklch(0.82 0.1 var(--hue-quantum));
+  --quantum-line: oklch(0.68 0.12 var(--hue-quantum));
+  --quantum-soft: oklch(0.28 0.05 var(--hue-quantum));
 
   --shadow-xs: none;
   --shadow-md: 0 6px 18px -6px oklch(0 0 0 / .55);
@@ -785,6 +793,10 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 .model-note .rom-mark { flex: none; margin-top: 1px; background: var(--surface); }
 .model-note p { color: var(--ink); font-family: var(--font-sans); font-size: .8125rem; line-height: 1.5; }
 .model-note strong { font-weight: 600; }
+.quantum-note { border-color: var(--quantum-line); background: var(--quantum-soft); }
+.quantum-note svg { flex: none; margin-top: 2px; color: var(--quantum); }
+.quantum-note.is-neutral { border-color: var(--line); background: var(--rail); }
+.quantum-note.is-neutral svg { color: var(--text-muted); }
 .detail-title {
   margin-bottom: 8px;
   font-size: 1.5rem;
