@@ -173,6 +173,27 @@ test('zooms with the graph controls', async ({ page }) => {
   await expect(zoom).toHaveText(fitted!)
 })
 
+test('keeps the reader zoom when the canvas is resized', async ({ page }) => {
+  // Phones resize the canvas as the browser toolbar shows and hides during scrolling.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const zoom = page.locator('.zoom-level')
+  const fit = page.getByRole('button', { name: 'Fit graph' })
+  await fit.click()
+  const fitted = await zoom.textContent()
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  await expect(zoom).not.toHaveText(fitted!)
+  const zoomed = await zoom.textContent()
+
+  const canvas = page.locator('#graph-canvas')
+  const height = await canvas.evaluate((element) => element.clientHeight)
+  const viewport = page.viewportSize()!
+  await page.setViewportSize({ width: viewport.width, height: viewport.height - 140 })
+  await expect.poll(() => canvas.evaluate((element) => element.clientHeight)).not.toBe(height)
+  // Give a refit, which runs without animation here, time to happen before checking that it did not.
+  await page.waitForTimeout(300)
+  await expect(zoom).toHaveText(zoomed!)
+})
+
 test('remembers the color theme across reloads', async ({ page }) => {
   await page.getByRole('button', { name: 'Dark theme' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')

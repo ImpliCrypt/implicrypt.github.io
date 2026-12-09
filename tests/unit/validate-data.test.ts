@@ -112,6 +112,10 @@ describe('validate-data', () => {
     ['an artifact URL with credentials', 'implications/owf-to-prg.json',
       implication({ mechanization: mechanization({ artifact: 'https://user:secret@example.org/proof' }) }),
       '/mechanization/artifact — must be a valid HTTPS URL without credentials'],
+    ['a premise equal to the conclusion', 'implications/owf-to-prg.json', implication({ premises: ['owf', 'prg'] }),
+      '/premises/1 — must differ from the conclusion'],
+    ['a concept name used by another concept', 'concepts/prg.json', concept('prg', { name: 'owf' }),
+      '/name — duplicate name "owf", also used by data/concepts/owf.json'],
   ])('rejects %s', async (_, file, record, message) => {
     await write(file, record)
     const { code, output } = await validate(data)

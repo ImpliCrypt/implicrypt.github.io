@@ -52,9 +52,14 @@ const directionOptions: { value: Direction; label: string }[] = [
   { value: 'incoming', label: 'Incoming' },
 ]
 
+/** Folds case, diacritics and dash variants, so `diffie-hellman` finds "Diffie–Hellman". */
+function normalize(text: string) {
+  return text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[\u2010-\u2015\u2212]/g, '-')
+}
+
 function matches(concept: Concept, search: string) {
-  const searchable = [concept.name, ...(concept.aliases ?? [])].join(' ').toLowerCase()
-  return search.toLowerCase().trim().split(/\s+/).every((word) => searchable.includes(word))
+  const searchable = normalize([concept.name, ...(concept.aliases ?? [])].join(' '))
+  return normalize(search).trim().split(/\s+/).every((word) => searchable.includes(word))
 }
 
 function KindMark({ kind }: { kind: ConceptKind }) {
@@ -187,6 +192,16 @@ export function GraphPage() {
     return () => { document.title = previous }
   }, [])
 
+  // A selection that leaves the visible graph closes, so the details always describe something on the canvas.
+  useEffect(() => {
+    if (!selection) return
+    const visible = selection.type === 'result'
+      ? graph.implications.some(({ id }) => id === selection.id)
+      : graph.concepts.some(({ id }) => id === selection.id)
+    if (!visible) setSelection(null)
+  }, [graph, selection])
+
+  /** Selects a concept or result and adjusts the display settings so the graph shows it. */
   function select(next: Selection, moveFocusToDetails = false) {
     focusDetails.current = moveFocusToDetails
     setSelection(next)
@@ -194,8 +209,24 @@ export function GraphPage() {
       setFocusId(next.id)
       const { kind } = conceptById.get(next.id)!
       if (!kinds.has(kind)) setKinds(new Set([...kinds, kind]))
-    } else if (!randomOracle && isRandomOracle(implicationById.get(next.id)!)) {
-      setRandomOracle(true)
+      return
+    }
+
+    const result = implicationById.get(next.id)!
+    const nextKinds = new Set(kinds)
+    for (const id of [...result.premises, result.conclusion]) nextKinds.add(conceptById.get(id)!.kind)
+    if (nextKinds.size !== kinds.size) setKinds(nextKinds)
+    const nextRandomOracle = randomOracle || isRandomOracle(result)
+    if (nextRandomOracle !== randomOracle) setRandomOracle(nextRandomOracle)
+
+    if (activeFocus) {
+      const shows = (nextDirection: Direction) => visibleGraph(concepts, implications, {
+        kinds: nextKinds, focusId: activeFocus, direction: nextDirection, depth, randomOracle: nextRandomOracle,
+      }).implications.some(({ id }) => id === result.id)
+      if (!shows(direction)) {
+        if (shows('both')) setDirection('both')
+        else setMode('all')
+      }
     }
   }
 
@@ -217,28 +248,6 @@ export function GraphPage() {
       setFocusId(undefined)
       setMode('all')
     }
-    if (selectedConcept && !next.has(selectedConcept.kind)) setSelection(null)
-    if (
-      selectedResult &&
-      [...selectedResult.premises, selectedResult.conclusion].some(
-        (id) => !next.has(conceptById.get(id)!.kind),
-      )
-    ) setSelection(null)
-  }
-
-  function toggleRandomOracle(next: boolean) {
-    setRandomOracle(next)
-    if (!next && selectedResult && isRandomOracle(selectedResult)) setSelection(null)
-  }
-
-  function changeDirection(next: Direction) {
-    setDirection(next)
-    if (selection?.type === 'result') setSelection(null)
-  }
-
-  function changeDepth(next: Depth) {
-    setDepth(next)
-    if (selection?.type === 'result') setSelection(null)
   }
 
   function closeMenu(event: KeyboardEvent<HTMLDetailsElement>) {
@@ -352,7 +361,7 @@ export function GraphPage() {
                     ))}
                     <label className="check-field">
                       <input type="checkbox" checked={randomOracle}
-                        onChange={(event) => toggleRandomOracle(event.target.checked)} />
+                        onChange={(event) => setRandomOracle(event.target.checked)} />
                       Random oracle results
                     </label>
                     <label className="check-field">
@@ -377,13 +386,13 @@ export function GraphPage() {
                 <div className="path-controls">
                   <label>
                     <span className="sr-only">Direction</span>
-                    <select value={direction} onChange={(event) => changeDirection(event.target.value as Direction)}>
+                    <select value={direction} onChange={(event) => setDirection(event.target.value as Direction)}>
                       {directionOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
                     </select>
                   </label>
                   <label>
                     <span className="sr-only">Depth</span>
-                    <select value={depth} onChange={(event) => changeDepth(Number(event.target.value))}>
+                    <select value={depth} onChange={(event) => setDepth(Number(event.target.value) as Depth)}>
                       {depthOptions.map((option) => (
                         <option key={option} value={option}>
                           {option === Infinity ? 'All steps' : `${option} ${option === 1 ? 'step' : 'steps'}`}

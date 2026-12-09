@@ -281,6 +281,8 @@ export async function layoutGraph(view: GraphView, orientation: Orientation, edg
     const { sections = [], labels = [] } = routes.get(edge.id) ?? {}
     const points = sections.flatMap(({ startPoint, bendPoints = [], endPoint }, index) =>
       [...(index === 0 ? [startPoint] : []), ...bendPoints, endPoint])
+    // An edge without a route stays undrawn instead of failing the whole layout.
+    if (points.length < 2) continue
     Object.assign(edge.data!, roundedRoute(points))
     const [label] = labels
     if (label?.x !== undefined && label.y !== undefined) {

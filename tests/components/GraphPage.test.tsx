@@ -54,6 +54,13 @@ describe('Graph concept index', () => {
     expect(index().getAllByRole('button')).toHaveLength(1)
     expect(index().getByRole('button')).toHaveTextContent('Pseudorandom generators')
 
+    await user.clear(search())
+    await user.type(search(), 'diffie-hellman')
+    expect(index().getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Bilinear Diffie–HellmanBDH',
+      'Decisional Diffie–HellmanDDH',
+    ])
+
     await user.type(search(), 'xyz')
     expect(index().queryAllByRole('button')).toHaveLength(0)
     expect(index().getByRole('status')).toHaveTextContent('No matching concepts')
@@ -149,7 +156,7 @@ describe('Graph focus', () => {
     expect(counts()).toBe(`${concepts.length} concepts${implications.length} results`)
   })
 
-  it('clears an implication selection when the traversal changes', async () => {
+  it('keeps an implication selected while the traversal still shows it', async () => {
     const user = renderGraphPage()
     await selectConcept(user, 'One-way functions')
     await user.click(screen.getByRole('button', { name: 'Focus' }))
@@ -157,7 +164,42 @@ describe('Graph focus', () => {
     await user.click(within(outgoing).getByRole('button', { name: /Pseudorandom generators/ }))
     expect(details().getByText('Implication')).toBeInTheDocument()
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Depth' }), '2')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Depth' }), '1')
+    expect(details().getByText('Implication')).toBeInTheDocument()
+
+    // At one step, incoming focus on OWF shows only results that conclude OWF.
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Direction' }), 'incoming')
+    expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
+  })
+
+  it('widens the direction to show an implication opened from the details', async () => {
+    const user = renderGraphPage()
+    await selectConcept(user, 'One-way functions')
+    await user.click(screen.getByRole('button', { name: 'Focus' }))
+    const direction = screen.getByRole('combobox', { name: 'Direction' })
+    await user.selectOptions(direction, 'outgoing')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Depth' }), '1')
+
+    const incoming = details().getByRole('heading', { name: 'Incoming' }).closest('section')!
+    await user.click(within(incoming).getByRole('button', { name: /Pseudorandom generators/ }))
+    expect(details().getByRole('heading', { level: 3, name: 'One-way functions' })).toBeInTheDocument()
+    expect(direction).toHaveValue('both')
+    expect(counts()).toBe(countsFor({ focusId: 'owf', depth: 1 }))
+  })
+
+  it('closes an implication when entering a focus that does not contain it', async () => {
+    const user = renderGraphPage()
+    await selectConcept(user, 'One-way functions')
+    await user.click(screen.getByRole('button', { name: 'Focus' }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Direction' }), 'incoming')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Depth' }), '1')
+    await user.click(screen.getByRole('button', { name: 'Full graph' }))
+
+    const outgoing = details().getByRole('heading', { name: 'Outgoing' }).closest('section')!
+    await user.click(within(outgoing).getByRole('button', { name: /Pseudorandom generators/ }))
+    expect(details().getByText('Implication')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Focus' }))
     expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
   })
 })
@@ -183,6 +225,18 @@ describe('Graph display settings', () => {
     expect(counts()).toBe(
       `${concepts.length - assumptions.length} concepts${implications.length - hiddenResults.length} results`,
     )
+  })
+
+  it('shows the hidden kinds that an implication opened from the details needs', async () => {
+    const user = renderGraphPage()
+    await openDisplay(user)
+    await user.click(screen.getByRole('checkbox', { name: 'Assumptions' }))
+    await selectConcept(user, 'Universal one-way hash functions')
+    await user.click(details().getByRole('button', { name: /IND-CCA2 public-key encryption/ }))
+
+    expect(details().getByRole('heading', { name: 'Required together' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Assumptions' })).toBeChecked()
+    expect(counts()).toBe(countsFor({}))
   })
 
   it('closes an implication that depends on a hidden kind', async () => {

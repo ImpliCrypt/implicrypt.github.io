@@ -71,6 +71,15 @@ const [concepts, implications] = await Promise.all([
   readRecords<Implication>('implications', 'implication'),
 ])
 const conceptIds = new Set([...concepts.values()].map(({ id }) => id))
+const conceptNames = new Map<string, string>()
+
+// Concepts with the same name would be indistinguishable in the index and on the graph.
+for (const [file, concept] of concepts) {
+  const name = concept.name.trim().toLowerCase()
+  const other = conceptNames.get(name)
+  if (other) errors.push(`data/${file} /name — duplicate name "${concept.name}", also used by ${other}`)
+  else conceptNames.set(name, `data/${file}`)
+}
 
 for (const [file, implication] of implications) {
   if (conceptIds.has(implication.id)) {
@@ -81,6 +90,7 @@ for (const [file, implication] of implications) {
   }
   implication.premises.forEach((id, index) => {
     if (!conceptIds.has(id)) errors.push(`data/${file} /premises/${index} — unknown concept "${id}"`)
+    if (id === implication.conclusion) errors.push(`data/${file} /premises/${index} — must differ from the conclusion`)
   })
   const urls: [string, string | undefined][] = [
     ['/paper/url', implication.paper.url],

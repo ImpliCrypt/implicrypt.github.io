@@ -151,17 +151,23 @@ function animationDuration() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180
 }
 
-function ZoomControls({ onFit, empty }: { onFit: () => void; empty: boolean }) {
+function ZoomControls({ onFit, onZoom, empty }: { onFit: () => void; onZoom: () => void; empty: boolean }) {
   const { zoomIn, zoomOut } = useReactFlow()
   const percent = useStore((state) => Math.round(state.transform[2] * 100))
 
   return (
     <div className="zoom-controls" role="group" aria-label="Graph controls">
       <button type="button" aria-label="Zoom out" title="Zoom out" disabled={empty}
-        onClick={() => void zoomOut({ duration: animationDuration() })}><Minus size={16} aria-hidden="true" /></button>
+        onClick={() => {
+          onZoom()
+          void zoomOut({ duration: animationDuration() })
+        }}><Minus size={16} aria-hidden="true" /></button>
       <span className="zoom-level">{empty ? '—' : `${percent}%`}</span>
       <button type="button" aria-label="Zoom in" title="Zoom in" disabled={empty}
-        onClick={() => void zoomIn({ duration: animationDuration() })}><Plus size={16} aria-hidden="true" /></button>
+        onClick={() => {
+          onZoom()
+          void zoomIn({ duration: animationDuration() })
+        }}><Plus size={16} aria-hidden="true" /></button>
       <button type="button" className="fit-button" aria-label="Fit graph" title="Fit graph" disabled={empty}
         onClick={onFit}><Maximize size={16} aria-hidden="true" /></button>
     </div>
@@ -187,6 +193,9 @@ export function GraphCanvas({ layout, pending, selection, edgeLabels, onSelect, 
   const height = useStore((state) => state.height)
   const overview = useStore((state) => state.transform[2] < 0.56)
   const lastView = useRef<{ layout: Layout; width: number; height: number; selection: Selection | null } | null>(null)
+  // Whether the reader has panned or zoomed since the last automatic fit. A resize then keeps their view, which
+  // matters on phones, where the canvas height follows the browser toolbar as the page scrolls.
+  const userMoved = useRef(false)
   const nodes = useMemo(() => layout.nodes.map((node) => ({
     ...node,
     selected: selection?.type === 'concept'
@@ -213,6 +222,7 @@ export function GraphCanvas({ layout, pending, selection, edgeLabels, onSelect, 
 
   function fitGraph() {
     if (layout.nodes.length) {
+      userMoved.current = false
       void flow.fitBounds(getNodesBounds(layout.nodes), { padding: 0.1, duration: animationDuration() })
     }
   }
@@ -222,19 +232,24 @@ export function GraphCanvas({ layout, pending, selection, edgeLabels, onSelect, 
 
     const previous = lastView.current
     lastView.current = { layout, width, height, selection }
-    if (previous?.layout !== layout || previous.width !== width || previous.height !== height) {
+    const resized = previous !== null && (previous.width !== width || previous.height !== height)
+    if (previous?.layout !== layout || (resized && !userMoved.current)) {
+      userMoved.current = false
       if (layout.nodes.length) {
         const bounds = getNodesBounds(layout.nodes)
         const readingZoom = Math.min(0.52, height / (bounds.height * 1.08))
         if (!previous && width < 480 && bounds.width * readingZoom > width) {
+          // Keep this readable view when the toolbar resizes the canvas; a full fit would be too small to read.
+          userMoved.current = true
           void flow.setCenter(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { zoom: readingZoom })
         } else {
           void flow.fitBounds(bounds, { padding: 0.1, duration: previous ? animationDuration() : 0 })
         }
       }
-    } else if (selection?.type === 'concept' && selection !== previous.selection) {
+    } else if (selection?.type === 'concept' && selection !== previous?.selection) {
       const node = layout.nodes.find(({ id }) => id === selection.id)
       if (node) {
+        userMoved.current = true
         void flow.setCenter(
           node.position.x + (node.width ?? 0) / 2,
           node.position.y + (node.height ?? 0) / 2,
@@ -279,10 +294,12 @@ export function GraphCanvas({ layout, pending, selection, edgeLabels, onSelect, 
     const shift = shifts[event.key]
     if (shift) {
       event.preventDefault()
+      userMoved.current = true
       const { x, y, zoom } = flow.getViewport()
       void flow.setViewport({ x: x + shift[0], y: y + shift[1], zoom })
     } else if (event.key === '+' || event.key === '=' || event.key === '-') {
       event.preventDefault()
+      userMoved.current = true
       if (event.key === '-') void flow.zoomOut()
       else void flow.zoomIn()
     }
@@ -307,6 +324,9 @@ export function GraphCanvas({ layout, pending, selection, edgeLabels, onSelect, 
           edgeTypes={edgeTypes}
           onNodeClick={(_, node) => selectNode(node)}
           onEdgeClick={(_, edge) => selectEdge(edge)}
+          onMoveStart={(event) => {
+            if (event) userMoved.current = true
+          }}
           ariaLabelConfig={flowAria}
           nodesDraggable={false}
           nodesConnectable={false}
@@ -331,7 +351,7 @@ export function GraphCanvas({ layout, pending, selection, edgeLabels, onSelect, 
         )}
       </div>
       <div className="graph-status">
-        <ZoomControls onFit={fitGraph} empty={!nodes.length} />
+        <ZoomControls onFit={fitGraph} onZoom={() => { userMoved.current = true }} empty={!nodes.length} />
         {children}
       </div>
     </>
