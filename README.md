@@ -4,12 +4,14 @@
   <p><strong>An interactive map of implications between cryptographic primitives and assumptions.<br>Each implication links to the proof behind it.</strong></p>
 
   <p>
-    <a href="https://github.com/ImpliCrypt/ImpliCrypt/actions/workflows/ci.yml"><img src="https://github.com/ImpliCrypt/ImpliCrypt/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+    <a href="https://github.com/ImpliCrypt/implicrypt.github.io/actions/workflows/ci.yml"><img src="https://github.com/ImpliCrypt/implicrypt.github.io/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
     <img src="https://img.shields.io/badge/node-%E2%89%A524-5fa04e?logo=nodedotjs&logoColor=white" alt="Node.js 24 or newer">
     <img src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black" alt="React 19">
     <img src="https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white" alt="TypeScript 5.9">
     <img src="https://img.shields.io/badge/Vite-7-646cff?logo=vite&logoColor=white" alt="Vite 7">
   </p>
+
+  <p><a href="https://implicrypt.github.io/"><strong>Open ImpliCrypt</strong></a></p>
 
   <p>
     <a href="#overview">Overview</a> ·
@@ -18,7 +20,7 @@
     <a href="#contributors">Contributors</a> ·
     <a href="#ai-disclaimer">AI disclaimer</a> ·
     <a href="#license">License</a> ·
-    <a href="https://github.com/ImpliCrypt/ImpliCrypt/issues">Report an issue</a>
+    <a href="https://github.com/ImpliCrypt/implicrypt.github.io/issues">Report an issue</a>
   </p>
 </div>
 
@@ -43,8 +45,8 @@ Exports draw the graph as it is laid out on the canvas, with the light theme col
 You need [Node.js](https://nodejs.org/) 24 or newer.
 
 ```sh
-git clone https://github.com/ImpliCrypt/ImpliCrypt.git
-cd ImpliCrypt
+git clone https://github.com/ImpliCrypt/implicrypt.github.io.git
+cd implicrypt.github.io
 npm ci
 npm run dev
 ```
@@ -62,7 +64,7 @@ Open the URL that Vite prints in the terminal.
 | `npm test` | Run the unit and component tests with Vitest. Use `npm run test:watch` while editing. |
 | `npm run test:e2e` | Build the site and run the Playwright end-to-end tests in Chromium at desktop and mobile sizes. Run `npx playwright install chromium` once first. |
 
-CI runs the build, the unit and component tests, and the end-to-end tests on every push and pull request. A separate weekly workflow checks the paper links and opens an issue labeled `broken-links` when one stops working.
+CI runs the build, the unit and component tests, and the end-to-end tests on every push and pull request. A separate weekly workflow checks the paper links and opens an issue labeled `broken-links` when one stops working. Every push to `main` builds the site, runs the unit and component tests and publishes `dist/` to GitHub Pages at <https://implicrypt.github.io/>.
 
 ## Contributing
 

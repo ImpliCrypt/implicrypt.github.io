@@ -25,7 +25,7 @@ export interface CheckOptions {
   timeout?: number
 }
 
-const USER_AGENT = 'ImpliCrypt link checker (+https://github.com/ImpliCrypt/ImpliCrypt)'
+const USER_AGENT = 'ImpliCrypt link checker (+https://github.com/ImpliCrypt/implicrypt.github.io)'
 
 /** Maps each link in the catalog, without its fragment, to the record fields that use it. */
 export async function collectLinks(data: string): Promise<Map<string, string[]>> {
