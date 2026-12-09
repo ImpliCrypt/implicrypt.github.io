@@ -17,10 +17,9 @@
 
   <p>
     <a href="#overview">Overview</a> ·
+    <a href="#ai-disclaimer">AI disclaimer</a> ·
     <a href="#getting-started">Getting started</a> ·
     <a href="#contributing">Contributing</a> ·
-    <a href="#contributors">Contributors</a> ·
-    <a href="#ai-disclaimer">AI disclaimer</a> ·
     <a href="#license">License</a> ·
     <a href="https://github.com/ImpliCrypt/implicrypt.github.io/issues">Report an issue</a>
   </p>
@@ -29,6 +28,10 @@
 ## Overview
 
 ImpliCrypt is a static, client-side reference for how cryptographic assumptions and primitives imply one another, and for the separations that show where no construction of a given kind can lead. The catalog contains one JSON record per concept, implication or separation. Each result states its conditions and cites the paper and the theorem, section or page that proves it.
+
+## AI disclaimer
+
+ImpliCrypt is developed with the help of AI tools, which assist with writing the code and documentation. Every theoretical result in the catalog is verified by a human reviewer: each implication, including its premises, conditions and citation, is checked against the cited proof before it is added.
 
 ## Getting started
 
@@ -76,23 +79,15 @@ Reviewers check that:
 
 The [Suggest a result](https://implicrypt.github.io/#/suggest) form writes the record for you and opens it on GitHub, and **Suggest a correction** in the graph details does the same for an existing result. You can also submit a result entirely through GitHub’s web editor. See [CONTRIBUTING.md](CONTRIBUTING.md) for the step-by-step guide, JSON examples and full review criteria. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
 
-## Contributors
-
-- [Davide Carnemolla](https://github.com/Herbrant)
-- [Francesco Migliaro](https://github.com/Pur2all)
-
-Contributed to ImpliCrypt? Add yourself to this list in your pull request.
-
-## AI disclaimer
-
-ImpliCrypt is developed with the help of AI tools, which assist with writing the code and documentation. Every theoretical result in the catalog is verified by a human reviewer: each implication, including its premises, conditions and citation, is checked against the cited proof before it is added.
+[CONTRIBUTORS.md](CONTRIBUTORS.md) lists everyone who has contributed to ImpliCrypt. Add yourself to it in your pull request.
 
 ## License
 
 ImpliCrypt is released under the [MIT License](LICENSE).
 
-The built site bundles third-party packages, under their own licenses:
+The built site bundles these third-party packages under their own licenses:
 
-- [elkjs](https://github.com/kieler/elkjs), which lays out the graph, is offered under EPL-2.0 or GPL-3.0-or-later. ImpliCrypt uses it under the [Eclipse Public License 2.0](https://www.eclipse.org/legal/epl-2.0/). Its source code is available from its repository.
-- The fonts from [Fontsource](https://fontsource.org/) (Fira Code, Fraunces, Lato and Roboto Flex) are under the [SIL Open Font License 1.1](https://openfontlicense.org/).
-- The other libraries, including React, React Flow, React Router and Lucide, are under the MIT, ISC or BSD-3-Clause licenses.
+- **[elkjs](https://github.com/kieler/elkjs)**: [EPL-2.0](https://www.eclipse.org/legal/epl-2.0/).
+- **[Fontsource](https://fontsource.org/)**: [OFL-1.1](https://openfontlicense.org/).
+- **[React](https://react.dev/), [React Flow](https://reactflow.dev/), [React Router](https://reactrouter.com/)**: MIT.
+- **[Lucide](https://lucide.dev/)**: ISC.
