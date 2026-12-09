@@ -410,6 +410,15 @@ describe('Shareable views', () => {
     expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
   })
 
+  it('links a result to the correction form and the empty details to the suggestion form', async () => {
+    const user = renderGraphPage('/graph?result=ddh-and-uowhf-to-ind-cca2')
+    expect(details().getByRole('link', { name: 'Suggest a correction' }))
+      .toHaveAttribute('href', '/suggest?edit=ddh-and-uowhf-to-ind-cca2')
+
+    await user.click(details().getByRole('button', { name: 'Clear selection' }))
+    expect(details().getByRole('link', { name: 'Suggest one' })).toHaveAttribute('href', '/suggest')
+  })
+
   it('copies the BibTeX of a result and of the view', async () => {
     const user = renderGraphPage('/graph?result=ddh-and-uowhf-to-ind-cca2')
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()

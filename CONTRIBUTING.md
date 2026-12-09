@@ -1,5 +1,13 @@
 # Contributing to ImpliCrypt
 
+## Suggest a result with the form
+
+The [Suggest a result](https://implicrypt.github.io/#/suggest) form is the quickest way to propose a result. Choose the premises and the conclusion from the catalog, then enter the statement and the proof reference. The form checks every field against the rules below and shows the JSON record as you type. **Open on GitHub** opens the new file in `data/implications/` with its name and contents filled in. Commit it to a new branch and open a pull request.
+
+To correct a result, select its arrow in the graph and choose **Suggest a correction**. The form loads the record. When you submit, it copies the corrected JSON and links to the file in GitHub’s editor, where you replace the contents.
+
+The form offers only concepts that are already in the catalog. To add a concept, or to write the record yourself, follow the steps below.
+
 ## Submit a result through GitHub
 
 1. Open `data/concepts/` and find the IDs of the premises and conclusion. The ID is the filename without `.json`.

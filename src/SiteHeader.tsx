@@ -41,7 +41,7 @@ function LogoMark() {
   )
 }
 
-export function SiteHeader({ current }: { current: 'home' | 'graph' }) {
+export function SiteHeader({ current }: { current: 'home' | 'graph' | 'suggest' }) {
   return (
     <header className="site-header" data-page={current}>
       <div className="header-inner">

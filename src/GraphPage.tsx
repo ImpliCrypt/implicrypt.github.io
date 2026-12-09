@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import {
-  ArrowDown, ArrowRight, Atom, ChevronDown, ChevronRight, Copy, Crosshair, GitFork, Search, SlidersHorizontal, X,
+  ArrowDown, ArrowRight, Atom, ChevronDown, ChevronRight, Copy, Crosshair, FilePlus2, GitFork, PencilLine, Search,
+  SlidersHorizontal, X,
 } from 'lucide-react'
+import { Link } from 'react-router'
 import {
   citationLabel, conceptById, conceptKinds, conceptName, concepts, implicationById, implications, isMachineChecked,
   isQuantumBroken, isRandomOracle, kindLabel,
@@ -539,6 +541,11 @@ export function GraphPage() {
                       )}
                     </PaperReference>
                   )}
+                  <p className="detail-suggest">
+                    <Link to={{ pathname: '/suggest', search: `?edit=${encodeURIComponent(selectedResult.id)}` }}>
+                      <PencilLine size={16} aria-hidden="true" /> Suggest a correction
+                    </Link>
+                  </p>
                 </article>
               )}
 
@@ -548,6 +555,7 @@ export function GraphPage() {
                   <ul>
                     <li><span className="reading-mark"><KindMark kind="primitive" /></span><span><strong>Select a concept</strong> to see what it implies and what implies it.</span></li>
                     <li><ArrowRight size={16} aria-hidden="true" /><span><strong>Select an arrow</strong> to read the result and find its proof.</span></li>
+                    <li><FilePlus2 size={16} aria-hidden="true" /><span><strong>Missing a result?</strong> <Link to="/suggest">Suggest one</Link> with the paper that proves it.</span></li>
                   </ul>
                 </div>
               )}

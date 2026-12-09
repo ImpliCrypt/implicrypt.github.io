@@ -1,0 +1,91 @@
+import { repositoryUrl } from '../../src/repository'
+import type { Page } from '@playwright/test'
+import { detailTitle, details, expect, test } from './fixtures'
+
+async function fillNewResult(page: Page) {
+  await page.getByLabel('Premise', { exact: true }).selectOption('owf')
+  await page.getByLabel('Conclusion').selectOption('crhf')
+  await page.getByLabel('Statement').fill('One-way functions imply collision-resistant hashing.')
+  const paper = page.getByRole('region', { name: 'Proof reference' })
+  await paper.getByLabel('Title').fill('Collision-Free Hashing from One-Way Functions')
+  await paper.getByLabel('Authors').fill('Ada Lovelace\nAlan Turing')
+  await paper.getByLabel('Year').fill('1999')
+  await paper.getByLabel('Link').fill('https://example.org/paper.pdf')
+  await paper.getByLabel('Proof location').fill('Theorem 1')
+}
+
+test('opens the form from the Contribute section', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('region', { name: 'Contribute' }).getByRole('link', { name: 'Suggest a result' }).click()
+  await expect(page).toHaveURL(/#\/suggest$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Suggest a result')
+  await expect(page).toHaveTitle('Suggest a result · ImpliCrypt')
+})
+
+test('opens GitHub with the new record filled in', async ({ page, context }) => {
+  // Answer for GitHub, so the test never leaves the machine.
+  await context.route('https://github.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<title>GitHub</title>' }))
+  await page.goto('./#/suggest')
+  await fillNewResult(page)
+  await expect(page.getByLabel('Record ID')).toHaveValue('owf-to-crhf')
+
+  const opened = context.waitForEvent('page')
+  await page.getByRole('button', { name: /^Open on GitHub/ }).click()
+  const github = await opened
+  await github.waitForLoadState()
+  const url = new URL(github.url())
+  expect(`${url.origin}${url.pathname}`).toBe(`${repositoryUrl}/new/main/data/implications`)
+  expect(url.searchParams.get('filename')).toBe('owf-to-crhf.json')
+  expect(JSON.parse(url.searchParams.get('value')!)).toMatchObject({
+    id: 'owf-to-crhf',
+    premises: ['owf'],
+    conclusion: 'crhf',
+    paper: { authors: ['Ada Lovelace', 'Alan Turing'], year: 1999 },
+  })
+  await expect(page.getByRole('status').filter({ hasText: 'GitHub opened' })).toBeVisible()
+})
+
+test('suggests a correction to a joint result from the graph', async ({ page }) => {
+  await page.goto('./#/graph?result=ddh-and-uowhf-to-ind-cca2')
+  const title = await detailTitle(page).textContent()
+  await details(page).getByRole('link', { name: 'Suggest a correction' }).click()
+
+  await expect(page).toHaveURL(/#\/suggest\?edit=ddh-and-uowhf-to-ind-cca2$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Suggest a correction')
+  await expect(page.getByLabel('Premise 1', { exact: true })).toHaveValue('ddh')
+  await expect(page.getByLabel('Premise 2', { exact: true })).toHaveValue('uowhf')
+  await expect(page.getByLabel('Conclusion')).toHaveValue('ind-cca2-pke')
+  await expect(page.getByLabel('Record ID')).toHaveValue('ddh-and-uowhf-to-ind-cca2')
+  await expect(page.getByLabel('Record ID')).not.toBeEditable()
+  await expect(page.getByRole('region', { name: /^Machine-checked proof/ }).getByLabel('Proof assistant', { exact: true })).toHaveValue('EasyCrypt')
+
+  await page.goBack()
+  await expect(detailTitle(page)).toHaveText(title!)
+})
+
+test('works from the keyboard', async ({ page }) => {
+  await page.goto('./#/suggest')
+  await page.getByRole('button', { name: 'Add another premise' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Premise 2', { exact: true })).toBeFocused()
+
+  await page.getByRole('button', { name: /^Open on GitHub/ }).focus()
+  await page.keyboard.press('Enter')
+  const summary = page.locator('.error-summary')
+  await expect(summary).toBeFocused()
+  await expect(summary.getByRole('heading')).toHaveText(/^Fix these \d+ fields before submitting$/)
+
+  await page.keyboard.press('Tab')
+  await expect(summary.getByRole('link', { name: 'Choose a concept for premise 1.' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Premise 1', { exact: true })).toBeFocused()
+  await expect(page).toHaveURL(/#\/suggest$/)
+})
+
+test('fits a narrow viewport without horizontal scrolling', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Narrow viewport behavior')
+  await page.goto('./#/suggest?edit=rsa-to-euf-cma-signature')
+  await expect(page.getByLabel('Record ID')).toHaveValue('rsa-to-euf-cma-signature')
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+})

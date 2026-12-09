@@ -151,11 +151,12 @@ export function About() {
               <h3>Add or correct results</h3>
               <p>
                 Know a result that is missing, a statement that needs a condition, or a citation that points to
-                the wrong place? Propose it with a reference to the paper that proves it.
+                the wrong place? Propose it with a reference to the paper that proves it. A short form writes the
+                record and opens it on GitHub.
               </p>
               <div className="contribute-links">
+                <Link to="/suggest">Suggest a result <ArrowRight size={16} aria-hidden="true" /></Link>
                 <ExternalAnchor href={`${repositoryUrl}/blob/main/CONTRIBUTING.md`}>Contribution guide</ExternalAnchor>
-                <ExternalAnchor href={`${repositoryUrl}/new/main/data/implications`}>Add a result on GitHub</ExternalAnchor>
               </div>
             </article>
             <article className="contribute-card">

@@ -73,7 +73,7 @@ Reviewers check that:
 - the paper is linked over HTTPS and `paper.locator` gives the theorem, section or page;
 - existing concept IDs are reused where the definitions agree.
 
-You can submit a result entirely through GitHub’s web editor. See [CONTRIBUTING.md](CONTRIBUTING.md) for the step-by-step guide, JSON examples and full review criteria. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
+The [Suggest a result](https://implicrypt.github.io/#/suggest) form writes the record for you and opens it on GitHub, and **Suggest a correction** in the graph details does the same for an existing result. You can also submit a result entirely through GitHub’s web editor. See [CONTRIBUTING.md](CONTRIBUTING.md) for the step-by-step guide, JSON examples and full review criteria. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
 
 ## Contributors
 

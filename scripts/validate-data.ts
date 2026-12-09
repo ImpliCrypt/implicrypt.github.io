@@ -3,6 +3,7 @@ import { basename, join } from 'node:path'
 import Ajv2020 from 'ajv/dist/2020.js'
 import type { Concept, Implication, Paper } from '../src/catalog'
 import { doiFromUrl } from '../src/doi.ts'
+import { isPaperUrl } from '../src/recordRules.ts'
 import { dataDirectory, linkFields } from './catalog-files.ts'
 
 const data = dataDirectory(process.argv[2])
@@ -58,15 +59,6 @@ async function readRecords<T extends Concept | Implication>(
   }
 
   return records
-}
-
-function isPaperUrl(value: string): boolean {
-  try {
-    const url = new URL(value)
-    return url.protocol === 'https:' && url.hostname !== '' && !url.username && !url.password
-  } catch {
-    return false
-  }
 }
 
 const [concepts, implications] = await Promise.all([
