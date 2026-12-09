@@ -406,7 +406,7 @@ export function GraphPage() {
                       <label className="check-field">
                         <input type="checkbox" checked={quantumBroken}
                           onChange={(event) => toggleQuantumBroken(event.target.checked)} />
-                        Shor-vulnerable assumptions
+                        Quantum-vulnerable assumptions
                       </label>
                       <label className="check-field">
                         <input type="checkbox" checked={edgeLabels} onChange={(event) => updateView({ edgeLabels: event.target.checked })} />

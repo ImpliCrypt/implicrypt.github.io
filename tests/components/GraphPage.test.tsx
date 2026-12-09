@@ -280,14 +280,14 @@ describe('Graph display settings', () => {
     expect(countsFor({ randomOracle: false })).not.toBe(countsFor({}))
   })
 
-  it('hides Shor-vulnerable assumptions and leaves focus on one of them', async () => {
+  it('hides quantum-vulnerable assumptions and leaves focus on one of them', async () => {
     const user = renderGraphPage()
     await selectConcept(user, 'Decisional Diffie–Hellman')
     expect(details().getByText('Broken by quantum computers.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Focus' }))
 
     await openDisplay(user)
-    await user.click(screen.getByRole('checkbox', { name: 'Shor-vulnerable assumptions' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Quantum-vulnerable assumptions' }))
 
     const broken = concepts.filter(({ quantum }) => quantum === 'broken-by-shor')
     expect(index().getAllByRole('button')).toHaveLength(concepts.length - broken.length)
@@ -307,14 +307,14 @@ describe('Graph display settings', () => {
     expect(details().queryByText('Broken by quantum computers.')).not.toBeInTheDocument()
   })
 
-  it('shows Shor-vulnerable assumptions again for an implication opened from the details', async () => {
+  it('shows quantum-vulnerable assumptions again for an implication opened from the details', async () => {
     const user = renderGraphPage('/graph?quantum=0')
     await selectConcept(user, 'Universal one-way hash functions')
     await user.click(details().getByRole('button', { name: /IND-CCA2 public-key encryption/ }))
 
     expect(details().getByRole('heading', { name: 'Required together' })).toBeInTheDocument()
     await openDisplay(user)
-    expect(screen.getByRole('checkbox', { name: 'Shor-vulnerable assumptions' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Quantum-vulnerable assumptions' })).toBeChecked()
     expect(counts()).toBe(countsFor({}))
   })
 

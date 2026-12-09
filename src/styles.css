@@ -60,7 +60,7 @@
   --rom: oklch(0.5 0.15 var(--hue-rom));
   --rom-line: oklch(0.58 0.16 var(--hue-rom));
   --rom-soft: oklch(0.955 0.03 var(--hue-rom));
-  /* Shor-vulnerable assumptions use a violet of their own, so they do not read as random-oracle results. */
+  /* Quantum-vulnerable assumptions use a violet of their own, so they do not read as random-oracle results. */
   --hue-quantum: 295;
   --quantum: oklch(0.48 0.15 var(--hue-quantum));
   --quantum-line: oklch(0.6 0.14 var(--hue-quantum));

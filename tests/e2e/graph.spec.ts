@@ -96,9 +96,9 @@ test('marks random-oracle results and hides them in Display', async ({ page }) =
   await expect(details(page).getByRole('heading', { name: 'Reading the graph' })).toBeVisible()
 })
 
-test('hides Shor-vulnerable assumptions and the results that use them in Display', async ({ page }) => {
+test('hides quantum-vulnerable assumptions and the results that use them in Display', async ({ page }) => {
   const display = await openDisplay(page)
-  const checkbox = display.getByRole('checkbox', { name: 'Shor-vulnerable assumptions' })
+  const checkbox = display.getByRole('checkbox', { name: 'Quantum-vulnerable assumptions' })
   await checkbox.focus()
   await page.keyboard.press('Space')
   await expect(checkbox).not.toBeChecked()

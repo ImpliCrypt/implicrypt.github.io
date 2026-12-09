@@ -88,7 +88,7 @@ When a concept is missing, add a file under `data/concepts/` in the same pull re
 }
 ```
 
-An assumption also states its security against quantum adversaries in `quantum`. Use `"broken-by-shor"` when Shor's algorithm solves the problem in polynomial time, as for factoring and discrete logarithms, and `"believed-secure"` when no efficient quantum attack is known, as for LWE. Readers can hide the Shor-vulnerable assumptions, and every result that uses them, in **Display**. Primitives leave the field out.
+An assumption also states its security against quantum adversaries in `quantum`. Use `"broken-by-shor"` when Shor's algorithm solves the problem in polynomial time, as for factoring and discrete logarithms, and `"believed-secure"` when no efficient quantum attack is known, as for LWE. Readers can hide the quantum-vulnerable assumptions, and every result that uses them, in **Display**. Primitives leave the field out.
 
 ```json
 {

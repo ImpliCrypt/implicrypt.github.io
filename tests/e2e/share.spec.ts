@@ -28,7 +28,7 @@ test('restores a shared view after a reload', async ({ page }) => {
   await expect(graphCounts(page)).toHaveText(countsFor({ focusId: 'prg', direction: 'outgoing', depth: 2 }))
 })
 
-test('restores hidden Shor-vulnerable assumptions after a reload', async ({ page }) => {
+test('restores hidden quantum-vulnerable assumptions after a reload', async ({ page }) => {
   await page.goto('./#/graph?quantum=0')
   await expect(graphCounts(page)).toHaveText(countsFor({ quantumBroken: false }))
   await page.reload()

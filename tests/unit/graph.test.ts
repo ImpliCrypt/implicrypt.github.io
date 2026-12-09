@@ -83,7 +83,7 @@ describe('visibleGraph without focus', () => {
       .toEqual({ concepts: ['e'], implications: [], context: [] })
   })
 
-  it('hides Shor-vulnerable assumptions and the results that use them only when they are excluded', () => {
+  it('hides quantum-vulnerable assumptions and the results that use them only when they are excluded', () => {
     const quantum = concepts.map((entry) => (entry.id === 'a'
       ? { ...entry, quantum: 'broken-by-shor' as const }
       : entry.id === 'f' ? { ...entry, quantum: 'believed-secure' as const } : entry))
@@ -185,7 +185,7 @@ describe('visibleGraph on the bundled catalog', () => {
     expect(graph.concepts.map(({ id }) => id)).toEqual(expect.arrayContaining(['ddh', 'uowhf', 'ind-cca2-pke']))
   })
 
-  it('keeps only post-quantum assumptions and their results when Shor-vulnerable ones are hidden', () => {
+  it('keeps only post-quantum assumptions and their results when quantum-vulnerable ones are hidden', () => {
     const graph = visibleGraph(catalogConcepts, catalogImplications, { ...settings, direction: 'both', quantumBroken: false })
     const conceptIds = graph.concepts.map(({ id }) => id)
     const resultIds = graph.implications.map(({ id }) => id)
