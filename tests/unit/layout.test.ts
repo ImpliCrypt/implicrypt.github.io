@@ -1,20 +1,13 @@
 import { Position } from '@xyflow/react'
 import { describe, expect, it } from 'vitest'
 import { citationLabel, concepts, implicationById, implications } from '../../src/catalog'
-import type { ConceptKind } from '../../src/catalog'
 import { visibleGraph } from '../../src/graph'
-import type { GraphView } from '../../src/graph'
 import { displayedLabel, layoutGraph, showsSeal } from '../../src/layout'
+import { allSettings } from '../views'
 import { countCrossings, nodeBox, overlaps, pathPoints } from './geometry'
+import { viewOf } from './views'
 
-const allKinds: ReadonlySet<ConceptKind> = new Set(['primitive', 'assumption'])
-const fullView = visibleGraph(concepts, implications, { kinds: allKinds, direction: 'both', depth: Infinity })
-
-function viewOf(...resultIds: string[]): GraphView {
-  const results = resultIds.map((id) => implicationById.get(id)!)
-  const used = new Set(results.flatMap(({ premises, conclusion }) => [...premises, conclusion]))
-  return { concepts: concepts.filter(({ id }) => used.has(id)), implications: results, context: new Set() }
-}
+const fullView = visibleGraph(concepts, implications, allSettings)
 
 describe('layoutGraph', () => {
   it('draws a single-premise implication as one edge without an AND node', async () => {
@@ -109,9 +102,7 @@ describe('layoutGraph', () => {
   })
 
   it('marks context concepts as additional prerequisites', async () => {
-    const view = visibleGraph(concepts, implications, {
-      kinds: allKinds, focusId: 'uowhf', direction: 'outgoing', depth: Infinity,
-    })
+    const view = visibleGraph(concepts, implications, { ...allSettings, focusId: 'uowhf', direction: 'outgoing' })
     const { nodes } = await layoutGraph(view, 'LR')
     const ddh = nodes.find(({ id }) => id === 'ddh')!
     expect(ddh.data.context).toBe(true)

@@ -1,19 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { KeyboardEvent } from 'react'
+import type { ReactNode } from 'react'
 import {
-  ArrowDown, ArrowRight, Atom, ChevronDown, ChevronRight, Copy, Crosshair, ExternalLink,
-  GitFork, Search, SlidersHorizontal, X,
+  ArrowDown, ArrowRight, Atom, ChevronDown, ChevronRight, Copy, Crosshair, GitFork, Search, SlidersHorizontal, X,
 } from 'lucide-react'
 import {
-  citationLabel, conceptById, concepts, implicationById, implications, isMachineChecked, isQuantumBroken,
-  isRandomOracle,
+  citationLabel, conceptById, conceptKinds, conceptName, concepts, implicationById, implications, isMachineChecked,
+  isQuantumBroken, isRandomOracle, kindLabel,
 } from './catalog'
-import type { Concept, ConceptKind, Implication, Mechanization } from './catalog'
-import { visibleGraph } from './graph'
+import type { Concept, ConceptKind, Implication, Paper } from './catalog'
+import { KindMark } from './ConceptCard'
+import { ExternalAnchor } from './ExternalAnchor'
+import { conceptVisible, visibleGraph } from './graph'
 import type { Depth, Direction, GraphView, Orientation } from './graph'
 import { layoutGraph } from './layout'
+import type { Layout } from './layout'
 import { GraphCanvas } from './GraphCanvas'
 import { InPageLink } from './InPageLink'
+import { closeMenuOnEscape } from './menu'
 import { SealIcon } from './Seal'
 import { SiteHeader } from './SiteHeader'
 import type { Selection } from './GraphCanvas'
@@ -22,9 +25,7 @@ import { resultBibtex } from './bibtex'
 import { CopyButton, ExportMenu } from './ExportMenu'
 import type { ViewState } from './viewState'
 
-type GraphLayout = Awaited<ReturnType<typeof layoutGraph>>
-
-const emptyLayout: GraphLayout = { nodes: [], edges: [] }
+const emptyLayout: Layout = { nodes: [], edges: [] }
 
 /** Lays out the graph asynchronously and keeps the previous layout on screen until the next one is ready. */
 function useGraphLayout(graph: GraphView, orientation: Orientation, edgeLabels: boolean) {
@@ -48,7 +49,6 @@ function useGraphLayout(graph: GraphView, orientation: Orientation, edgeLabels: 
   return state
 }
 
-const kindOptions = ['primitive', 'assumption'] as const
 const depthOptions = [1, 2, 3, Infinity] as const
 const directionOptions: { value: Direction; label: string }[] = [
   { value: 'both', label: 'Incoming and outgoing' },
@@ -64,10 +64,6 @@ function normalize(text: string) {
 function matches(concept: Concept, search: string) {
   const searchable = normalize([concept.name, ...(concept.aliases ?? [])].join(' '))
   return normalize(search).trim().split(/\s+/).every((word) => searchable.includes(word))
-}
-
-function KindMark({ kind }: { kind: ConceptKind }) {
-  return <span aria-hidden="true" className={`kind-mark ${kind}`} />
 }
 
 function RomMark() {
@@ -91,25 +87,29 @@ function QuantumNote({ concept }: { concept: Concept }) {
   )
 }
 
-function MechanizationReference({ mechanization }: { mechanization: Mechanization }) {
-  const { tool, paper, artifact, scope } = mechanization
+/** A cited paper with the place of the proof in it, a link to it and any further actions. */
+function PaperReference({ heading, intro, paper, note, className, children }: {
+  heading: ReactNode
+  /** A line above the title. */
+  intro?: ReactNode
+  paper: Paper
+  /** A line below the locator. */
+  note?: ReactNode
+  className?: string
+  /** Further links or buttons next to Open paper. */
+  children?: ReactNode
+}) {
   return (
-    <section className="citation mechanization">
-      <h4><SealIcon /> Machine-checked proof</h4>
-      <p className="paper-tool">Verified in {tool}</p>
+    <section className={`citation${className ? ` ${className}` : ''}`}>
+      <h4>{heading}</h4>
+      {intro && <p className="paper-tool">{intro}</p>}
       <p className="paper-title">{paper.title}</p>
       <p>{paper.authors.join(', ')} · {paper.year}</p>
       <p className="paper-locator">{paper.locator}</p>
-      {scope && <p className="paper-scope">{scope}</p>}
+      {note && <p className="paper-scope">{note}</p>}
       <div className="citation-links">
-        <a href={paper.url} target="_blank" rel="noopener noreferrer">
-          Open paper <ExternalLink size={16} aria-hidden="true" />
-        </a>
-        {artifact && (
-          <a href={artifact} target="_blank" rel="noopener noreferrer">
-            View formal proof <ExternalLink size={16} aria-hidden="true" />
-          </a>
-        )}
+        <ExternalAnchor href={paper.url} iconSize={16}>Open paper</ExternalAnchor>
+        {children}
       </div>
     </section>
   )
@@ -135,9 +135,7 @@ function RelationList({ title, results, onOpen }: {
             <button type="button" className="relation" onClick={() => onOpen(result.id)}>
               <span>
                 <span className="relation-name">
-                  {title === 'Incoming'
-                    ? result.premises.map((id) => conceptById.get(id)?.name).join(' + ')
-                    : conceptById.get(result.conclusion)?.name}
+                  {title === 'Incoming' ? result.premises.map(conceptName).join(' + ') : conceptName(result.conclusion)}
                 </span>
                 <small>
                   {citationLabel(result)}
@@ -182,12 +180,12 @@ export function GraphPage() {
   )
   const { layout, pending: layoutPending } = useGraphLayout(graph, orientation, edgeLabels)
   const searchResults = useMemo(
-    () => concepts.filter((concept) => kinds.has(concept.kind)
-      && (quantumBroken || !isQuantumBroken(concept)) && matches(concept, query)),
+    () => concepts.filter((concept) => conceptVisible(concept, { kinds, quantumBroken }) && matches(concept, query)),
     [kinds, quantumBroken, query],
   )
   const selectedConcept = selection?.type === 'concept' ? conceptById.get(selection.id) : undefined
   const selectedResult = selection?.type === 'result' ? implicationById.get(selection.id) : undefined
+  const mechanization = selectedResult?.mechanization
   const focusedConcept = focusId ? conceptById.get(focusId) : undefined
   useEffect(() => {
     if (detailsContent.current) detailsContent.current.scrollTop = 0
@@ -283,15 +281,6 @@ export function GraphPage() {
       : { quantumBroken: show })
   }
 
-  function closeMenu(event: KeyboardEvent<HTMLDetailsElement>) {
-    const menu = event.currentTarget
-    if (event.key === 'Escape' && menu.open) {
-      event.stopPropagation()
-      menu.open = false
-      menu.querySelector('summary')?.focus()
-    }
-  }
-
   return (
     <div className="app">
       <InPageLink className="skip-link" target="graph-canvas">Skip to graph</InPageLink>
@@ -383,19 +372,19 @@ export function GraphPage() {
               </div>
 
               <div className="bar-menus">
-                <ExportMenu menuRef={exportMenu} onKeyDown={closeMenu} layout={layout} pending={layoutPending}
+                <ExportMenu menuRef={exportMenu} layout={layout} pending={layoutPending}
                   implications={graph.implications} edgeLabels={edgeLabels} focusId={activeFocus} shareUrl={shareUrl(view)} />
-                <details className="view-menu" ref={viewMenu} onKeyDown={closeMenu}>
+                <details className="view-menu" ref={viewMenu} onKeyDown={closeMenuOnEscape}>
                   <summary className="view-toggle">
                     <SlidersHorizontal size={16} aria-hidden="true" /> <span className="menu-label">Display</span> <ChevronDown size={16} aria-hidden="true" />
                   </summary>
                   <div className="view-popover display-popover">
                     <fieldset>
                       <legend>Show</legend>
-                      {kindOptions.map((kind) => (
+                      {conceptKinds.map((kind) => (
                         <label className="check-field" key={kind}>
                           <input type="checkbox" checked={kinds.has(kind)} onChange={() => toggleKind(kind)} />
-                          {kind === 'primitive' ? 'Primitives' : 'Assumptions'}
+                          {kindLabel(kind, true)}
                         </label>
                       ))}
                       <label className="check-field">
@@ -459,8 +448,7 @@ export function GraphPage() {
               )}
             </GraphCanvas>
             <div className="graph-legend" role="group" aria-label="Graph legend">
-              <span><KindMark kind="primitive" /> Primitive</span>
-              <span><KindMark kind="assumption" /> Assumption</span>
+              {conceptKinds.map((kind) => <span key={kind}><KindMark kind={kind} /> {kindLabel(kind)}</span>)}
               <span><span className="and-mark">AND</span> All premises required</span>
               <span><RomMark /> Random oracle model</span>
               <span><SealIcon /> Machine-checked proof</span>
@@ -482,7 +470,7 @@ export function GraphPage() {
             <div className="details-content" ref={detailsContent}>
               {selectedConcept && (
                 <article>
-                  <div className="detail-kind"><KindMark kind={selectedConcept.kind} /> {selectedConcept.kind === 'primitive' ? 'Primitive' : 'Assumption'}</div>
+                  <div className="detail-kind"><KindMark kind={selectedConcept.kind} /> {kindLabel(selectedConcept.kind)}</div>
                   <h3 className="detail-title" ref={detailTitle} tabIndex={-1}>{selectedConcept.name}</h3>
                   <QuantumNote concept={selectedConcept} />
                   <p>{selectedConcept.description}</p>
@@ -502,7 +490,7 @@ export function GraphPage() {
               {selectedResult && (
                 <article>
                   <div className="detail-kind"><GitFork size={16} aria-hidden="true" /> Implication</div>
-                  <h3 className="detail-title" ref={detailTitle} tabIndex={-1}>{conceptById.get(selectedResult.conclusion)?.name}</h3>
+                  <h3 className="detail-title" ref={detailTitle} tabIndex={-1}>{conceptName(selectedResult.conclusion)}</h3>
                   {isRandomOracle(selectedResult) && (
                     <div className="model-note">
                       <RomMark />
@@ -517,28 +505,24 @@ export function GraphPage() {
                       {selectedResult.premises.map((id) => (
                         <li key={id}>
                           <button type="button" onClick={() => select({ type: 'concept', id }, true)}>
-                            {conceptById.get(id)?.name}<ChevronRight size={16} aria-hidden="true" />
+                            {conceptName(id)}<ChevronRight size={16} aria-hidden="true" />
                           </button>
                         </li>
                       ))}
                     </ul>
                   </section>
-                  <section className="citation">
-                    <h4>Proof reference</h4>
-                    <p className="paper-title">{selectedResult.paper.title}</p>
-                    <p>{selectedResult.paper.authors.join(', ')} · {selectedResult.paper.year}</p>
-                    <p className="paper-locator">{selectedResult.paper.locator}</p>
-                    <div className="citation-links">
-                      <a href={selectedResult.paper.url} target="_blank" rel="noopener noreferrer">
-                        Open paper <ExternalLink size={16} aria-hidden="true" />
-                      </a>
-                      <CopyButton className="citation-copy" text={() => resultBibtex(selectedResult)} copiedLabel="BibTeX copied">
-                        <Copy size={16} aria-hidden="true" /> Copy BibTeX
-                      </CopyButton>
-                    </div>
-                  </section>
-                  {selectedResult.mechanization && (
-                    <MechanizationReference mechanization={selectedResult.mechanization} />
+                  <PaperReference heading="Proof reference" paper={selectedResult.paper}>
+                    <CopyButton className="citation-copy" text={() => resultBibtex(selectedResult)} copiedLabel="BibTeX copied">
+                      <Copy size={16} aria-hidden="true" /> Copy BibTeX
+                    </CopyButton>
+                  </PaperReference>
+                  {mechanization && (
+                    <PaperReference className="mechanization" heading={<><SealIcon /> Machine-checked proof</>}
+                      intro={`Verified in ${mechanization.tool}`} paper={mechanization.paper} note={mechanization.scope}>
+                      {mechanization.artifact && (
+                        <ExternalAnchor href={mechanization.artifact} iconSize={16}>View formal proof</ExternalAnchor>
+                      )}
+                    </PaperReference>
                   )}
                 </article>
               )}

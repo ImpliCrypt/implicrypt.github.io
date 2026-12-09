@@ -1,20 +1,12 @@
 import type { ReactNode } from 'react'
-import { ArrowRight, BookOpen, Code, Crosshair, ExternalLink } from 'lucide-react'
+import { ArrowRight, BookOpen, Code, Crosshair } from 'lucide-react'
 import { Link } from 'react-router'
-import { citationLabel, conceptById, implicationById } from './catalog'
-import type { Concept } from './catalog'
+import { citationLabel, conceptAcronym, conceptById, implicationById } from './catalog'
+import type { Concept, ConceptKind } from './catalog'
+import { ConceptCard } from './ConceptCard'
+import { ExternalAnchor } from './ExternalAnchor'
 import { InPageLink } from './InPageLink'
 import { SiteHeader, repositoryUrl } from './SiteHeader'
-
-function ExternalAnchor({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
-  return (
-    <a href={href} className={className} target="_blank" rel="noopener noreferrer">
-      {children}
-      <ExternalLink size={14} aria-hidden="true" />
-      <span className="sr-only"> (opens in a new tab)</span>
-    </a>
-  )
-}
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -27,21 +19,14 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 /* Static replicas of the graph elements. They reuse the graph classes so the legend matches the graph. */
 function SampleNode({ kind, acronym, name, context }: {
-  kind: 'primitive' | 'assumption'
+  kind: ConceptKind
   acronym?: string
   name?: string
   context?: boolean
 }) {
   return (
     <div className={`sample-node${name ? '' : ' compact'}`}>
-      <div className={`concept-node ${kind}${context ? ' is-context' : ''}`}>
-        <div className="node-meta">
-          <span className={`kind-mark ${kind}`} />
-          {acronym && <span className="node-acronym">{acronym}</span>}
-          {context && <span className="node-kind">Also required</span>}
-        </div>
-        {name && <span className="node-name">{name}</span>}
-      </div>
+      <ConceptCard kind={kind} acronym={acronym} name={name} context={context} />
     </div>
   )
 }
@@ -58,16 +43,15 @@ function SampleEdge({ dashed, arrow = true }: { dashed?: boolean; arrow?: boolea
 /* A static replica of one joint-premise result from the catalog, drawn with the graph classes. */
 const heroResultId = 'ddh-and-uowhf-to-ind-cca2'
 
+/** The acronym a hero concept is labelled with, or its name if it has none. */
+function shortName(concept: Concept) {
+  return conceptAcronym(concept) ?? concept.name
+}
+
 function HeroNode({ concept }: { concept: Concept }) {
   return (
     <div className="hero-node">
-      <div className={`concept-node ${concept.kind}`}>
-        <div className="node-meta">
-          <span className={`kind-mark ${concept.kind}`} />
-          <span className="node-acronym">{concept.aliases?.[0] ?? concept.name}</span>
-        </div>
-        <span className="node-name">{concept.name}</span>
-      </div>
+      <ConceptCard kind={concept.kind} acronym={shortName(concept)} name={concept.name} />
     </div>
   )
 }
@@ -78,7 +62,6 @@ function HeroGraph() {
   const conclusion = result && conceptById.get(result.conclusion)
   if (!result || !conclusion || !premises?.every((premise) => premise !== undefined)) return null
 
-  const acronym = (concept: Concept) => concept.aliases?.[0] ?? concept.name
   return (
     <figure className="hero-graph">
       <div className="hero-graph-canvas" aria-hidden="true">
@@ -97,7 +80,7 @@ function HeroGraph() {
       </div>
       <figcaption>
         <span className="hero-graph-claim">
-          {premises.map(acronym).join(' and ')} together imply {conclusion.name}
+          {premises.map(shortName).join(' and ')} together imply {conclusion.name}
         </span>
         <ExternalAnchor href={result.paper.url} className="hero-graph-cite">
           {citationLabel(result)}, {result.paper.locator}

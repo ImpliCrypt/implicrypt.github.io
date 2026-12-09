@@ -1,21 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { concepts, implicationById, implications } from '../../src/catalog'
-import type { ConceptKind } from '../../src/catalog'
+import { concepts, implications } from '../../src/catalog'
 import { layoutToSvg } from '../../src/exportSvg'
 import { wrapText } from '../../src/exportStyle'
 import { layoutToTikz, tikzPath } from '../../src/exportTikz'
 import { visibleGraph } from '../../src/graph'
-import type { GraphView } from '../../src/graph'
 import { layoutGraph } from '../../src/layout'
+import { allSettings } from '../views'
+import { viewOf } from './views'
 
-const allKinds: ReadonlySet<ConceptKind> = new Set(['primitive', 'assumption'])
 const shareUrl = 'https://implicrypt.example/#/graph?labels=1'
-
-function viewOf(...resultIds: string[]): GraphView {
-  const results = resultIds.map((id) => implicationById.get(id)!)
-  const used = new Set(results.flatMap(({ premises, conclusion }) => [...premises, conclusion]))
-  return { concepts: concepts.filter(({ id }) => used.has(id)), implications: results, context: new Set() }
-}
 
 function parseSvg(svg: string) {
   const document = new DOMParser().parseFromString(svg, 'image/svg+xml')
@@ -25,7 +18,7 @@ function parseSvg(svg: string) {
 
 describe('SVG export', () => {
   it('draws every concept, AND node and result of the full graph as plain SVG', async () => {
-    const view = visibleGraph(concepts, implications, { kinds: allKinds, direction: 'both', depth: Infinity })
+    const view = visibleGraph(concepts, implications, allSettings)
     const layout = await layoutGraph(view, 'LR', true)
     const svg = parseSvg(layoutToSvg(layout, { edgeLabels: true, shareUrl }))
 

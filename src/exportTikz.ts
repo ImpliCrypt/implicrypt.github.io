@@ -1,8 +1,11 @@
 import { escapeLatex } from './latex'
-import { andSize, conceptSize, isLongName, sealGap, sealSize } from './layout'
-import type { GraphEdge, GraphNode, PathCommand, Point } from './layout'
+import {
+  andSize, conceptSize, edgeDash, edgeVariant, edgeWidth, isLongName, labelPadding, nodeCenter, sealCheck, sealGap,
+  sealSize,
+} from './layout'
+import type { EdgeVariant, GraphEdge, GraphNode, Layout, PathCommand, Point } from './layout'
 import { conceptMeta, edgeMark, palette } from './exportStyle'
-import type { ExportOptions, Layout } from './exportStyle'
+import type { ExportOptions } from './exportStyle'
 
 // One layout pixel is half a point, so the 17px concept names match \small in a 10pt document.
 const unit = 0.5
@@ -17,6 +20,11 @@ function coordinate({ x, y }: Point) {
 
 function points(pixels: number) {
   return `${number(pixels * unit)}pt`
+}
+
+/** A TikZ dash pattern for an SVG dash array in layout pixels, such as `5 4`. */
+function dashPattern(dash: string) {
+  return dash.split(' ').map((length, index) => `${index % 2 ? 'off' : 'on'} ${points(Number(length))}`).join(' ')
 }
 
 /** A TikZ path for a route. Quadratic curves become the equivalent cubic curves. */
@@ -46,27 +54,29 @@ function conceptNode(node: GraphNode) {
   const concept = node.data.concept!
   const context = node.data.context === true
   const meta = conceptMeta(concept, context)
-  const center = { x: node.position.x + node.width! / 2, y: node.position.y + node.height! / 2 }
   const style = [concept.kind, ...(context ? ['context'] : [])].join(', ')
   const metaColor = concept.kind === 'assumption' ? 'icassumption' : 'icprimitive'
   const metaFont = meta.acronym ? '\\footnotesize' : '\\scriptsize'
   const name = escapeLatex(concept.name)
   const nameFont = isLongName(concept.name) ? '\\footnotesize' : ''
-  return `  \\node[${style}] at ${coordinate(center)} {{${metaFont}\\bfseries\\color{${metaColor}}${escapeLatex(meta.text)}}\\\\`
+  return `  \\node[${style}] at ${coordinate(nodeCenter(node))} {{${metaFont}\\bfseries\\color{${metaColor}}${escapeLatex(meta.text)}}\\\\`
     + `${nameFont ? `{${nameFont} ${name}}` : name}}; % ${node.id}`
 }
 
 function andNode(node: GraphNode) {
-  const center = { x: node.position.x + node.width! / 2, y: node.position.y + node.height! / 2 }
-  return `  \\node[andnode${node.data.randomOracle ? ', romand' : ''}] at ${coordinate(center)} {AND};`
+  return `  \\node[andnode${node.data.randomOracle ? ', romand' : ''}] at ${coordinate(nodeCenter(node))} {AND};`
+}
+
+const edgeStyle: Record<EdgeVariant, string> = {
+  premise: 'premise',
+  'random-oracle': 'result, romresult',
+  result: 'result',
 }
 
 function edgePath(edge: GraphEdge) {
   const { data } = edge
   if (!data?.commands.length) return undefined
-  const premise = data.part === 'premise'
-  const style = premise ? 'premise' : data.randomOracle ? 'result, romresult' : 'result'
-  return `  \\draw[${style}] ${tikzPath(data.commands)}; % ${edge.id}`
+  return `  \\draw[${edgeStyle[edgeVariant(data)]}] ${tikzPath(data.commands)}; % ${edge.id}`
 }
 
 function edgeLabel(edge: GraphEdge, edgeLabels: boolean, index: number) {
@@ -80,7 +90,7 @@ function edgeLabel(edge: GraphEdge, edgeLabels: boolean, index: number) {
   // The seal goes in a gap at the start of the label, as on the canvas.
   const name = `label${index}`
   return `  \\node[${style}] (${name}) at ${coordinate(point)} {\\hspace*{${points(sealSize + sealGap)}}${labelText(text)}};\n`
-    + `  \\pic at ([xshift=${points(6 + sealSize / 2)}]${name}.west) {seal};`
+    + `  \\pic at ([xshift=${points(labelPadding[0] + sealSize / 2)}]${name}.west) {seal};`
 }
 
 function color(name: string, hex: string) {
@@ -101,18 +111,18 @@ export function layoutToTikz(layout: Layout, { edgeLabels, shareUrl }: ExportOpt
     `  context/.style={dashed},`,
     `  andnode/.style={draw=icjoint, fill=icjointsoft, text=icjoint, line width=0.75pt, rounded corners=${points(andSize.height / 2)},`,
     `    minimum width=${points(andSize.width)}, minimum height=${points(andSize.height)}, inner sep=0pt, font=\\sffamily\\scriptsize\\bfseries},`,
-    `  result/.style={draw=icresult, line width=0.9pt, line cap=round, -{Straight Barb[length=3pt, width=5pt]}},`,
-    `  premise/.style={draw=icjoint, line width=0.9pt, line cap=round, dash pattern=on 2.5pt off 2pt},`,
+    `  result/.style={draw=icresult, line width=${points(edgeWidth)}, line cap=round, -{Straight Barb[length=3pt, width=5pt]}},`,
+    `  premise/.style={draw=icjoint, line width=${points(edgeWidth)}, line cap=round, dash pattern=${dashPattern(edgeDash.premise!)}},`,
     `  citation/.style={fill=icsurface, fill opacity=0.96, text opacity=1, text=ictextmuted, rounded corners=2pt,`,
     `    inner xsep=3pt, inner ysep=2pt, font=\\sffamily\\scriptsize\\bfseries},`,
-    `  romresult/.style={draw=icromline, dash pattern=on 5pt off 2pt on 0.5pt off 2pt},`,
+    `  romresult/.style={draw=icromline, dash pattern=${dashPattern(edgeDash['random-oracle']!)}},`,
     `  romand/.style={draw=icromline},`,
     `  romcitation/.style={citation, draw=icromline, line width=0.5pt, fill=icromsoft, fill opacity=1, text=icrom},`,
     `  seal/.pic={`,
     `    \\fill[icverified] (0,0) circle (${number(r)}pt);`,
     `    \\draw[icverifiedink, line width=0.8pt, line cap=round, line join=round]`,
-    `      (${number(-r * 0.42)}pt,${number(-r * 0.02)}pt) -- (${number(-r * 0.12)}pt,${number(-r * 0.32)}pt)`
-      + ` -- (${number(r * 0.45)}pt,${number(r * 0.28)}pt);},`,
+    // Pics draw in points with y pointing up, so the check mark flips vertically.
+    `      ${sealCheck.map(({ x, y }) => `(${number(x * r)}pt,${number(-y * r)}pt)`).join(' -- ')};},`,
     `  sealring/.pic={\\fill[icsurface] (0,0) circle (${number(r + 1.25)}pt); \\pic {seal};},`,
     `]`,
     color('icink', palette.ink),

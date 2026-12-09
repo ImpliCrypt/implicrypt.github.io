@@ -1,4 +1,5 @@
-import type { Concept, ConceptKind, Implication } from './catalog'
+import { isQuantumBroken, isRandomOracle } from './model'
+import type { Concept, ConceptKind, Implication } from './model'
 
 export type Direction = 'incoming' | 'outgoing' | 'both'
 export type Depth = 1 | 2 | 3 | typeof Infinity
@@ -21,18 +22,20 @@ export interface ViewSettings {
   quantumBroken?: boolean
 }
 
+/** Whether the kind and quantum display settings show a concept, before any focus applies. */
+export function conceptVisible(concept: Concept, { kinds, quantumBroken = true }: Pick<ViewSettings, 'kinds' | 'quantumBroken'>) {
+  return kinds.has(concept.kind) && (quantumBroken || !isQuantumBroken(concept))
+}
+
 export function visibleGraph(
   concepts: Concept[],
   implications: Implication[],
   { kinds, focusId, direction, depth, randomOracle = true, quantumBroken = true }: ViewSettings,
 ): GraphView {
-  // Checked inline rather than with isQuantumBroken, so this module does not load the bundled catalog.
-  const eligible = concepts.filter(
-    ({ kind, quantum }) => kinds.has(kind) && (quantumBroken || quantum !== 'broken-by-shor'),
-  )
+  const eligible = concepts.filter((concept) => conceptVisible(concept, { kinds, quantumBroken }))
   const eligibleIds = new Set(eligible.map(({ id }) => id))
   const results = implications.filter(
-    (result) => (randomOracle || result.model !== 'random-oracle')
+    (result) => (randomOracle || !isRandomOracle(result))
       && eligibleIds.has(result.conclusion) && result.premises.every((id) => eligibleIds.has(id)),
   )
 

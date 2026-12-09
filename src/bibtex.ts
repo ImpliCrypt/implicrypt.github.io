@@ -1,4 +1,4 @@
-import { conceptById } from './catalog'
+import { conceptName, firstAuthorSurname } from './catalog'
 import type { Implication, Paper } from './catalog'
 import { doiFromUrl } from './doi'
 import { asciiLetters, escapeLatex, escapeTitle } from './latex'
@@ -16,7 +16,7 @@ const venueField = {
 
 /** A key such as `cramer1998practical`: first author's surname, year and first significant title word. */
 export function citationKey(paper: Paper) {
-  const surname = asciiLetters(paper.authors[0].trim().split(/\s+/).at(-1)!) || 'anonymous'
+  const surname = asciiLetters(firstAuthorSurname(paper)) || 'anonymous'
   const word = paper.title.split(/[\s‐-―-]+/).map(asciiLetters).find((part) => part && !stopWords.has(part))
   return `${surname}${paper.year}${word ?? ''}`
 }
@@ -50,8 +50,7 @@ export function bibtexEntry(paper: Paper, key = citationKey(paper)) {
 
 /** Short description of a result for comments, such as `DDH + UOWHF → IND-CCA2 PKE`. */
 export function resultSummary(implication: Implication) {
-  const name = (id: string) => conceptById.get(id)?.name ?? id
-  return `${implication.premises.map(name).join(' + ')} → ${name(implication.conclusion)}`
+  return `${implication.premises.map(conceptName).join(' + ')} → ${conceptName(implication.conclusion)}`
 }
 
 function comment(text: string) {

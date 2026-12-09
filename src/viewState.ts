@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { conceptById, implicationById } from './catalog'
+import { allKinds, conceptById, implicationById } from './catalog'
 import type { ConceptKind } from './catalog'
 import type { Depth, Direction, Orientation } from './graph'
 import type { Selection } from './GraphCanvas'
@@ -23,8 +23,6 @@ export interface ViewState {
   orientation?: Orientation
   selection: Selection | null
 }
-
-export const allKinds: ReadonlySet<ConceptKind> = new Set(['primitive', 'assumption'])
 
 export const defaultViewState: ViewState = {
   mode: 'all',

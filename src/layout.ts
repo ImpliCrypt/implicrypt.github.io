@@ -17,9 +17,17 @@ type EdgeRoute = { path: string; commands: PathCommand[]; labelPoint?: Point }
 const rankSeparation = 100
 const labelledLayerSeparation = 36
 
-// Edge labels render at 12px with 6px × 4px padding (see `ImplicationEdge` in GraphCanvas).
+// Edge labels render at 12px with 6px × 4px padding, on the canvas and in the exports. Their text width is
+// estimated at 7px per character.
+export const labelFontSize = 12
 export const labelCharacterWidth = 7
 export const labelHeight = 22
+export const labelPadding: [x: number, y: number] = [6, 4]
+
+/** Random-oracle labels are bolder, to go with their red badge. */
+export function labelFontWeight(randomOracle: boolean) {
+  return randomOracle ? 760 : 650
+}
 
 export type GraphNode = Node<
   { concept?: Concept; resultId?: string; context?: boolean; randomOracle?: boolean; machineChecked?: boolean },
@@ -30,6 +38,24 @@ export type GraphEdge = Edge<
   EdgeRoute & { resultId: string; part: 'premise' | 'result'; randomOracle: boolean; machineChecked: boolean },
   'implication'
 >
+
+export type Layout = { nodes: GraphNode[]; edges: GraphEdge[] }
+
+/** How an edge is drawn: a joint premise into an AND node, or a result arrow in either proof model. */
+export type EdgeVariant = 'premise' | 'random-oracle' | 'result'
+
+export function edgeVariant(data: GraphEdge['data']): EdgeVariant {
+  if (data?.part === 'premise') return 'premise'
+  return data?.randomOracle ? 'random-oracle' : 'result'
+}
+
+/** Dash pattern of each edge variant in layout pixels. Standard results are solid. */
+export const edgeDash: Record<EdgeVariant, string | undefined> = {
+  premise: '5 4',
+  'random-oracle': '10 4 1 4',
+  result: undefined,
+}
+export const edgeWidth = 1.8
 
 // Names longer than this wrap to a third line at the default size, so they get a smaller font.
 const longName = 32
@@ -45,14 +71,20 @@ export const andSize = { width: 66, height: 38 }
 /** Diameter of the seal that marks a machine-checked result, and its gap to the label text. */
 export const sealSize = 14
 export const sealGap = 4
+/** The check mark inside the seal, in fractions of its radius from the center, with y pointing down. */
+export const sealCheck: Point[] = [{ x: -0.42, y: 0.02 }, { x: -0.12, y: 0.32 }, { x: 0.45, y: -0.28 }]
+
+/** The center of a laid-out node. */
+export function nodeCenter({ position, width = 0, height = 0 }: GraphNode): Point {
+  return { x: position.x + width / 2, y: position.y + height / 2 }
+}
 
 /**
  * The label text shown on an edge. Random-oracle results keep a ROM badge even when citation labels are off.
  * Machine-checked results also carry a seal, which `ImplicationEdge` draws next to this text.
  */
 export function displayedLabel(edge: GraphEdge, edgeLabels: boolean) {
-  const randomOracle = edge.data?.part === 'result' && edge.data.randomOracle
-  return edgeLabels ? edge.label : randomOracle ? 'ROM' : undefined
+  return edgeLabels ? edge.label : edgeVariant(edge.data) === 'random-oracle' ? 'ROM' : undefined
 }
 
 /** Whether an edge shows the machine-checked seal: only result arrows do, so joint premises stay plain. */
@@ -60,9 +92,10 @@ export function showsSeal(edge: GraphEdge) {
   return edge.data?.part === 'result' && edge.data.machineChecked
 }
 
-function labelWidth(text: string | undefined, seal: boolean) {
+/** The width of an edge label: its padded text, with room for a seal before it, or the seal alone. */
+export function labelWidth(text: string | undefined, seal: boolean) {
   if (text === undefined) return sealSize + 6
-  return Math.ceil(text.length * labelCharacterWidth) + 12 + (seal ? sealSize + sealGap : 0)
+  return text.length * labelCharacterWidth + labelPadding[0] * 2 + (seal ? sealSize + sealGap : 0)
 }
 
 function interpolate(start: Point, end: Point, fraction: number): Point {
@@ -174,7 +207,7 @@ function layoutOptions(orientation: Orientation, edgeLabels: boolean): Record<st
   }
 }
 
-export async function layoutGraph(view: GraphView, orientation: Orientation, edgeLabels = false) {
+export async function layoutGraph(view: GraphView, orientation: Orientation, edgeLabels = false): Promise<Layout> {
   const horizontal = orientation === 'LR'
   // Assumptions first, then primitives, each in catalog order. ELK uses this order to break ties.
   const ordered = [

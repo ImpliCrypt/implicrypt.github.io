@@ -374,6 +374,8 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 .browse-button { display: none; }
 
 .index, .details-content {
+  /* Contain absolutely positioned screen-reader text, so it scrolls with the content instead of growing the page. */
+  position: relative;
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;

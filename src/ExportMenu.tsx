@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import type { KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react'
+import type { MouseEvent, ReactNode, Ref } from 'react'
 import { Check, ChevronDown, Copy, FileCode, FileDown, FileImage, Link2, Share2 } from 'lucide-react'
 import { referenceCount, viewBibtex } from './bibtex'
 import type { Implication } from './catalog'
 import { exportName } from './exportStyle'
-import type { Layout } from './exportStyle'
+import type { Layout } from './layout'
+import { closeMenu, closeMenuOnEscape } from './menu'
 
 /** Saves text as a file through a temporary link. */
 export function downloadText(filename: string, type: string, text: string) {
@@ -58,7 +59,6 @@ export function CopyButton({ text, children, copiedLabel = 'Copied', className, 
 
 interface Props {
   menuRef: Ref<HTMLDetailsElement>
-  onKeyDown: (event: KeyboardEvent<HTMLDetailsElement>) => void
   layout: Layout
   /** Whether the layout still shows the previous view. */
   pending: boolean
@@ -68,7 +68,7 @@ interface Props {
   shareUrl: string
 }
 
-export function ExportMenu({ menuRef, onKeyDown, layout, pending, implications, edgeLabels, focusId, shareUrl }: Props) {
+export function ExportMenu({ menuRef, layout, pending, implications, edgeLabels, focusId, shareUrl }: Props) {
   const [exporting, setExporting] = useState(false)
   const name = exportName(focusId)
   const figureReady = layout.nodes.length > 0 && !pending && !exporting
@@ -77,10 +77,7 @@ export function ExportMenu({ menuRef, onKeyDown, layout, pending, implications, 
   /** Closes the menu once a file is saved: the action is done. */
   function close(event: MouseEvent<HTMLButtonElement>) {
     const menu = event.currentTarget.closest('details')
-    if (menu) {
-      menu.open = false
-      menu.querySelector('summary')?.focus()
-    }
+    if (menu) closeMenu(menu)
   }
 
   // The exporters load on first use, so they do not add to the graph page.
@@ -102,7 +99,7 @@ export function ExportMenu({ menuRef, onKeyDown, layout, pending, implications, 
   }
 
   return (
-    <details className="view-menu export-menu" ref={menuRef} onKeyDown={onKeyDown}>
+    <details className="view-menu export-menu" ref={menuRef} onKeyDown={closeMenuOnEscape}>
       <summary className="view-toggle">
         <Share2 size={16} aria-hidden="true" /> <span className="menu-label">Export</span> <ChevronDown size={16} aria-hidden="true" />
       </summary>

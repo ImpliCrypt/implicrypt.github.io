@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import type { Implication } from '../src/catalog'
+import { dataDirectory, linkFields } from './catalog-files.ts'
 
 // Checks that the paper and proof links in the catalog still respond. CI runs it on a schedule,
 // not on every push, because a third-party site being down should not block a pull request.
@@ -33,13 +34,7 @@ export async function collectLinks(data: string): Promise<Map<string, string[]>>
   for (const name of files) {
     const file = `data/implications/${name}`
     const implication = JSON.parse(await readFile(join(data, 'implications', name), 'utf8')) as Implication
-    const fields: [string, string | undefined][] = [
-      ['/paper/url', implication.paper.url],
-      ['/mechanization/paper/url', implication.mechanization?.paper.url],
-      ['/mechanization/artifact', implication.mechanization?.artifact],
-    ]
-    for (const [path, value] of fields) {
-      if (value === undefined) continue
+    for (const [path, value] of linkFields(implication)) {
       const url = new URL(value)
       url.hash = ''
       const locations = links.get(url.href) ?? []
@@ -158,9 +153,7 @@ async function main() {
     allowPositionals: true,
     options: { report: { type: 'string' } },
   })
-  // An optional directory argument checks another catalog, as in validate-data.ts.
-  const data = positionals[0] ? resolve(positionals[0]) : fileURLToPath(new URL('../data/', import.meta.url))
-  const links = await collectLinks(data)
+  const links = await collectLinks(dataDirectory(positionals[0]))
   const results = await checkLinks(links.keys())
 
   const broken = [...results.values()].filter(({ status }) => status === 'broken').length

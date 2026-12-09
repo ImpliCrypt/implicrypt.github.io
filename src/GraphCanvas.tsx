@@ -7,14 +7,21 @@ import {
 import type { EdgeProps, NodeProps } from '@xyflow/react'
 import { Maximize, Minus, Plus } from 'lucide-react'
 import { conceptAcronym } from './catalog'
-import { displayedLabel, isLongName, sealGap, sealSize } from './layout'
+import { ConceptCard } from './ConceptCard'
+import {
+  displayedLabel, edgeDash, edgeVariant, edgeWidth, isLongName, labelFontSize, labelFontWeight, labelPadding,
+  nodeCenter, sealGap, sealSize,
+} from './layout'
 import { Seal } from './Seal'
-import type { GraphEdge, GraphNode } from './layout'
+import type { EdgeVariant, GraphEdge, GraphNode, Layout } from './layout'
 
 export type Selection = { type: 'concept' | 'result'; id: string }
 
-const resultStroke = 'var(--result-edge)'
-const randomOracleStroke = 'var(--rom-line)'
+const edgeStroke: Record<EdgeVariant, string> = {
+  premise: 'var(--joint)',
+  'random-oracle': 'var(--rom-line)',
+  result: 'var(--result-edge)',
+}
 const selectedStroke = 'var(--accent)'
 
 function NodeHandles({ sourcePosition, targetPosition }: NodeProps<GraphNode>) {
@@ -26,23 +33,15 @@ function NodeHandles({ sourcePosition, targetPosition }: NodeProps<GraphNode>) {
   )
 }
 
-
 function ConceptNode(props: NodeProps<GraphNode>) {
   const { data, selected } = props
   const concept = data.concept!
   const acronym = conceptAcronym(concept)
   return (
-    <div className={`concept-node ${concept.kind}${selected ? ' is-selected' : ''}${data.context ? ' is-context' : ''}`}
+    <ConceptCard kind={concept.kind} acronym={acronym} name={concept.name} context={data.context} selected={selected}
       data-acronym={Boolean(acronym)} data-long={isLongName(concept.name)}>
       <NodeHandles {...props} />
-      <div className="node-meta">
-        <span aria-hidden="true" className={`kind-mark ${concept.kind}`} />
-        {acronym && <span className="node-acronym">{acronym}</span>}
-        {!acronym && !data.context && <span className="node-kind">{concept.kind}</span>}
-        {data.context && <span className="node-kind">Also required</span>}
-      </div>
-      <span className="node-name">{concept.name}</span>
-    </div>
+    </ConceptCard>
   )
 }
 
@@ -54,8 +53,6 @@ function AndNode(props: NodeProps<GraphNode>) {
     </div>
   )
 }
-
-const labelPadding: [number, number] = [6, 4]
 
 /**
  * The label of a machine-checked result: the seal followed by any label text in one pill, or the seal alone
@@ -94,11 +91,11 @@ function SealedLabel({ x, y, text, textStyle, backgroundStyle }: {
 function ImplicationEdge({ id, data, selected, markerEnd, label }: EdgeProps<GraphEdge>) {
   if (!data?.path) return null
 
-  const premise = data.part === 'premise'
-  const randomOracle = data.randomOracle && !premise
-  const sealed = data.machineChecked && !premise && data.labelPoint !== undefined
+  const variant = edgeVariant(data)
+  const randomOracle = variant === 'random-oracle'
+  const sealed = data.machineChecked && variant !== 'premise' && data.labelPoint !== undefined
   const textStyle: CSSProperties = {
-    fill: randomOracle ? 'var(--rom)' : 'var(--text-muted)', fontSize: 12, fontWeight: randomOracle ? 760 : 650,
+    fill: randomOracle ? 'var(--rom)' : 'var(--text-muted)', fontSize: labelFontSize, fontWeight: labelFontWeight(randomOracle),
   }
   const backgroundStyle: CSSProperties = randomOracle
     ? { fill: 'var(--rom-soft)', fillOpacity: 1, stroke: 'var(--rom-line)', strokeWidth: 1 }
@@ -111,10 +108,10 @@ function ImplicationEdge({ id, data, selected, markerEnd, label }: EdgeProps<Gra
         markerEnd={markerEnd}
         interactionWidth={16}
         style={{
-          stroke: selected ? selectedStroke : premise ? 'var(--joint)' : randomOracle ? randomOracleStroke : resultStroke,
-          strokeWidth: selected ? 2.6 : 1.8,
+          stroke: selected ? selectedStroke : edgeStroke[variant],
+          strokeWidth: selected ? 2.6 : edgeWidth,
           strokeLinecap: 'round',
-          strokeDasharray: premise ? '5 4' : randomOracle ? '10 4 1 4' : undefined,
+          strokeDasharray: edgeDash[variant],
         }}
         label={sealed ? undefined : label}
         labelX={data.labelPoint?.x}
@@ -173,8 +170,6 @@ function ZoomControls({ onFit, onZoom, empty }: { onFit: () => void; onZoom: () 
   )
 }
 
-type Layout = { nodes: GraphNode[]; edges: GraphEdge[] }
-
 interface Props {
   layout: Layout
   /** Whether a new layout is being computed. The canvas keeps showing the previous one meanwhile. */
@@ -203,14 +198,14 @@ export function GraphCanvas({ layout, pending, selection, edgeLabels, onSelect, 
   })), [layout, selection])
   const edges = useMemo(() => layout.edges.map((edge) => {
     const selected = selection?.type === 'result' && edge.data?.resultId === selection.id
-    const randomOracle = edge.data?.part === 'result' && edge.data.randomOracle
+    const variant = edgeVariant(edge.data)
     return {
       ...edge,
       selected,
       label: displayedLabel(edge, edgeLabels),
-      markerEnd: edge.data?.part === 'result' ? {
+      markerEnd: variant !== 'premise' ? {
         type: MarkerType.Arrow,
-        color: selected ? selectedStroke : randomOracle ? randomOracleStroke : resultStroke,
+        color: selected ? selectedStroke : edgeStroke[variant],
         width: 24,
         height: 24,
         markerUnits: 'userSpaceOnUse',
@@ -249,11 +244,8 @@ export function GraphCanvas({ layout, pending, selection, edgeLabels, onSelect, 
       const node = layout.nodes.find(({ id }) => id === selection.id)
       if (node) {
         userMoved.current = true
-        void flow.setCenter(
-          node.position.x + (node.width ?? 0) / 2,
-          node.position.y + (node.height ?? 0) / 2,
-          { zoom: Math.max(flow.getZoom(), 0.85), duration: animationDuration() },
-        )
+        const { x, y } = nodeCenter(node)
+        void flow.setCenter(x, y, { zoom: Math.max(flow.getZoom(), 0.85), duration: animationDuration() })
       }
     }
   }, [flow, layout, selection, viewportReady, width, height])

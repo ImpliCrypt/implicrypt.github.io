@@ -3,6 +3,7 @@ import { concepts as catalogConcepts, implications as catalogImplications } from
 import type { Concept, ConceptKind, Implication } from '../../src/catalog'
 import { visibleGraph } from '../../src/graph'
 import type { GraphView, ViewSettings } from '../../src/graph'
+import { allSettings } from '../views'
 
 function concept(id: string, kind: ConceptKind = 'primitive'): Concept {
   return { id, name: id.toUpperCase(), kind, description: `Concept ${id}` }
@@ -29,10 +30,8 @@ const implications = [
   implication(['b', 'd'], 'e'),
   implication(['e'], 'f'),
 ]
-const allKinds: ReadonlySet<ConceptKind> = new Set(['primitive', 'assumption'])
-
 function view(settings: Partial<ViewSettings> = {}) {
-  return visibleGraph(concepts, implications, { kinds: allKinds, direction: 'both', depth: Infinity, ...settings })
+  return visibleGraph(concepts, implications, { ...allSettings, ...settings })
 }
 
 function ids(graph: GraphView) {
@@ -71,7 +70,7 @@ describe('visibleGraph without focus', () => {
   it('hides random-oracle results only when they are excluded', () => {
     const rom = { ...implication(['b', 'd'], 'e'), model: 'random-oracle' as const }
     const results = implications.map((result) => (result.id === rom.id ? rom : result))
-    const settings = { kinds: allKinds, direction: 'both', depth: Infinity } as const
+    const settings = allSettings
     expect(ids(visibleGraph(concepts, results, settings)).implications).toContain(rom.id)
     expect(ids(visibleGraph(concepts, results, { ...settings, randomOracle: true })).implications).toContain(rom.id)
 
@@ -87,7 +86,7 @@ describe('visibleGraph without focus', () => {
     const quantum = concepts.map((entry) => (entry.id === 'a'
       ? { ...entry, quantum: 'broken-by-shor' as const }
       : entry.id === 'f' ? { ...entry, quantum: 'believed-secure' as const } : entry))
-    const settings = { kinds: allKinds, direction: 'both', depth: Infinity } as const
+    const settings = allSettings
     expect(ids(visibleGraph(quantum, implications, settings))).toEqual(ids(view()))
     expect(ids(visibleGraph(quantum, implications, { ...settings, quantumBroken: true }))).toEqual(ids(view()))
 
@@ -174,7 +173,7 @@ describe('visibleGraph with focus', () => {
 })
 
 describe('visibleGraph on the bundled catalog', () => {
-  const settings = { kinds: allKinds, depth: Infinity } as const
+  const settings = allSettings
 
   it('shows DDH as an additional prerequisite when focusing on UOWHF outgoing', () => {
     const graph = visibleGraph(catalogConcepts, catalogImplications, {

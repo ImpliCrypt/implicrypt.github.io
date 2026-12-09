@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { expect, test as base } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import type { Concept, ConceptKind, Implication } from '../../src/catalog'
-import { visibleGraph } from '../../src/graph'
+import type { Concept, Implication } from '../../src/catalog'
 import type { ViewSettings } from '../../src/graph'
+import { countsText } from '../views'
 
 function records<T>(directory: string): T[] {
   const url = new URL(`../../data/${directory}/`, import.meta.url)
@@ -14,13 +14,10 @@ function records<T>(directory: string): T[] {
 
 export const concepts = records<Concept>('concepts')
 export const implications = records<Implication>('implications')
-export const allKinds: ReadonlySet<ConceptKind> = new Set(['primitive', 'assumption'])
 
 // The counts shown in the graph status for the given view settings.
 export function countsFor(settings: Partial<ViewSettings> = {}) {
-  const graph = visibleGraph(concepts, implications, { kinds: allKinds, direction: 'both', depth: Infinity, ...settings })
-  const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`
-  return `${plural(graph.concepts.length, 'concept')}${plural(graph.implications.length, 'result')}`
+  return countsText(concepts, implications, settings)
 }
 
 export const node = (page: Page, id: string) => page.locator(`.react-flow__node[data-id="${id}"]`)

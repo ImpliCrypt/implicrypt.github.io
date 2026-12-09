@@ -1,4 +1,4 @@
-import { sealSize } from './layout'
+import { sealCheck, sealSize } from './layout'
 
 /** A filled disc with a check, centered on the origin. It marks results with a machine-checked proof. */
 export function Seal({ size = sealSize }: { size?: number }) {
@@ -6,7 +6,7 @@ export function Seal({ size = sealSize }: { size?: number }) {
   return (
     <g className="seal">
       <circle r={r} />
-      <path d={`M ${-r * 0.42} ${r * 0.02} L ${-r * 0.12} ${r * 0.32} L ${r * 0.45} ${-r * 0.28}`} />
+      <path d={sealCheck.map(({ x, y }, index) => `${index ? 'L' : 'M'} ${x * r} ${y * r}`).join(' ')} />
     </g>
   )
 }

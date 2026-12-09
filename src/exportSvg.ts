@@ -1,7 +1,10 @@
-import { labelCharacterWidth, labelHeight, sealGap, sealSize, toSvgPath } from './layout'
-import type { GraphEdge, GraphNode, Point } from './layout'
+import {
+  edgeDash, edgeVariant, edgeWidth, labelCharacterWidth, labelFontSize, labelFontWeight, labelHeight, labelPadding,
+  labelWidth, sealCheck, sealGap, sealSize, toSvgPath,
+} from './layout'
+import type { EdgeVariant, GraphEdge, GraphNode, Layout, Point } from './layout'
 import { conceptMeta, edgeMark, nameFontSize, palette, wrapText } from './exportStyle'
-import type { ExportOptions, Layout } from './exportStyle'
+import type { ExportOptions } from './exportStyle'
 
 const fontFamily = "Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif"
 const margin = 16
@@ -34,7 +37,7 @@ function seal({ x, y }: Point, ring: boolean) {
       stroke: ring ? palette.surface : undefined, 'stroke-width': ring ? 2.5 : undefined, 'paint-order': ring ? 'stroke' : undefined,
     }),
     element('path', {
-      d: `M ${number(-r * 0.42)} ${number(r * 0.02)} L ${number(-r * 0.12)} ${number(r * 0.32)} L ${number(r * 0.45)} ${number(-r * 0.28)}`,
+      d: sealCheck.map(({ x: dx, y: dy }, index) => `${index ? 'L' : 'M'} ${number(dx * r)} ${number(dy * r)}`).join(' '),
       fill: 'none', stroke: palette.verifiedInk, 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
     }),
   ].join(''))
@@ -95,20 +98,28 @@ function andNode(node: GraphNode) {
   ].join(''))
 }
 
+const edgeStroke: Record<EdgeVariant, string> = {
+  premise: palette.joint,
+  'random-oracle': palette.romLine,
+  result: palette.resultEdge,
+}
+
+/** Arrowhead markers of the result arrows. Joint premises end at their AND node without one. */
+const arrowMarkers = { result: 'arrow', 'random-oracle': 'arrow-rom' } as const
+
 function edgePath(edge: GraphEdge) {
   const { data } = edge
   if (!data?.commands.length) return ''
-  const premise = data.part === 'premise'
-  const randomOracle = data.randomOracle && !premise
+  const variant = edgeVariant(data)
   return element('path', {
     'data-id': edge.id,
     d: toSvgPath(data.commands),
     fill: 'none',
-    stroke: premise ? palette.joint : randomOracle ? palette.romLine : palette.resultEdge,
-    'stroke-width': 1.8,
+    stroke: edgeStroke[variant],
+    'stroke-width': edgeWidth,
     'stroke-linecap': 'round',
-    'stroke-dasharray': premise ? '5 4' : randomOracle ? '10 4 1 4' : undefined,
-    'marker-end': premise ? undefined : `url(#${randomOracle ? 'arrow-rom' : 'arrow'})`,
+    'stroke-dasharray': edgeDash[variant],
+    'marker-end': variant === 'premise' ? undefined : `url(#${arrowMarkers[variant]})`,
   })
 }
 
@@ -118,8 +129,9 @@ function edgeLabel(edge: GraphEdge, edgeLabels: boolean) {
   const { text, seal: sealed, point, randomOracle } = mark
   if (text === undefined) return seal(point, true)
 
+  const [paddingX] = labelPadding
   const textWidth = text.length * labelCharacterWidth
-  const width = 12 + textWidth + (sealed ? sealSize + sealGap : 0)
+  const width = labelWidth(text, sealed)
   const left = point.x - width / 2
   return element('g', {}, [
     element('rect', {
@@ -129,10 +141,11 @@ function edgeLabel(edge: GraphEdge, edgeLabels: boolean) {
       stroke: randomOracle ? palette.romLine : undefined,
       'stroke-width': randomOracle ? 1 : undefined,
     }),
-    sealed ? seal({ x: left + 6 + sealSize / 2, y: point.y }, false) : '',
+    sealed ? seal({ x: left + paddingX + sealSize / 2, y: point.y }, false) : '',
     element('text', {
-      x: left + 6 + (sealed ? sealSize + sealGap : 0), y: point.y + 4.2,
-      fill: randomOracle ? palette.rom : palette.textMuted, 'font-size': 12, 'font-weight': randomOracle ? 760 : 650,
+      x: left + paddingX + (sealed ? sealSize + sealGap : 0), y: point.y + 4.2,
+      fill: randomOracle ? palette.rom : palette.textMuted, 'font-size': labelFontSize,
+      'font-weight': labelFontWeight(randomOracle),
       textLength: textWidth, lengthAdjust: 'spacingAndGlyphs',
     }, escapeXml(text)),
   ].join(''))
@@ -183,7 +196,8 @@ export function layoutToSvg(layout: Layout, { edgeLabels, shareUrl }: ExportOpti
     '',
     element('title', {}, 'ImpliCrypt implication graph'),
     element('desc', {}, escapeXml(`${concepts} concepts and ${results} results. Exported from ${shareUrl}`)),
-    element('defs', {}, arrowMarker('arrow', palette.resultEdge) + arrowMarker('arrow-rom', palette.romLine)),
+    element('defs', {}, arrowMarker(arrowMarkers.result, edgeStroke.result)
+      + arrowMarker(arrowMarkers['random-oracle'], edgeStroke['random-oracle'])),
     element('g', { class: 'edges' }, layout.edges.map(edgePath).join('')),
     element('g', { class: 'nodes' }, layout.nodes.map((node) => node.type === 'and' ? andNode(node) : conceptNode(node)).join('\n')),
     element('g', { class: 'labels' }, layout.edges.map((edge) => edgeLabel(edge, edgeLabels)).join('')),

@@ -1,12 +1,11 @@
 import { readdir, readFile } from 'node:fs/promises'
-import { basename, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { basename, join } from 'node:path'
 import Ajv2020 from 'ajv/dist/2020.js'
 import type { Concept, Implication, Paper } from '../src/catalog'
 import { doiFromUrl } from '../src/doi.ts'
+import { dataDirectory, linkFields } from './catalog-files.ts'
 
-// An optional directory argument lets the tests validate fixture catalogs.
-const data = process.argv[2] ? resolve(process.argv[2]) : fileURLToPath(new URL('../data/', import.meta.url))
+const data = dataDirectory(process.argv[2])
 const ajv = new Ajv2020({ allErrors: true })
 const errors: string[] = []
 
@@ -96,15 +95,8 @@ for (const [file, implication] of implications) {
     if (!conceptIds.has(id)) errors.push(`data/${file} /premises/${index} — unknown concept "${id}"`)
     if (id === implication.conclusion) errors.push(`data/${file} /premises/${index} — must differ from the conclusion`)
   })
-  const urls: [string, string | undefined][] = [
-    ['/paper/url', implication.paper.url],
-    ['/mechanization/paper/url', implication.mechanization?.paper.url],
-    ['/mechanization/artifact', implication.mechanization?.artifact],
-  ]
-  for (const [path, url] of urls) {
-    if (url !== undefined && !isPaperUrl(url)) {
-      errors.push(`data/${file} ${path} — must be a valid HTTPS URL without credentials`)
-    }
+  for (const [path, url] of linkFields(implication)) {
+    if (!isPaperUrl(url)) errors.push(`data/${file} ${path} — must be a valid HTTPS URL without credentials`)
   }
   const papers: [string, Paper | undefined][] = [
     ['/paper', implication.paper],

@@ -1,7 +1,7 @@
-import { conceptAcronym } from './catalog'
+import { conceptAcronym, kindLabel } from './catalog'
 import type { Concept } from './catalog'
-import { displayedLabel, isLongName, showsSeal } from './layout'
-import type { GraphEdge, GraphNode } from './layout'
+import { displayedLabel, edgeVariant, isLongName, showsSeal } from './layout'
+import type { GraphEdge } from './layout'
 
 /**
  * Light-theme colors of the graph in sRGB, converted from the oklch tokens in styles.css.
@@ -27,8 +27,6 @@ export const palette = {
   verifiedInk: '#fbfcf6',
 } as const
 
-export type Layout = { nodes: GraphNode[]; edges: GraphEdge[] }
-
 export interface ExportOptions {
   edgeLabels: boolean
   /** Link to the exported view, recorded in the file. */
@@ -40,7 +38,7 @@ export function conceptMeta(concept: Concept, context: boolean) {
   const acronym = conceptAcronym(concept)
   if (context) return { text: acronym ? `${acronym} · Also required` : 'Also required', acronym: false }
   if (acronym) return { text: acronym, acronym: true }
-  return { text: concept.kind === 'primitive' ? 'Primitive' : 'Assumption', acronym: false }
+  return { text: kindLabel(concept.kind), acronym: false }
 }
 
 export function nameFontSize(name: string) {
@@ -63,10 +61,10 @@ export function wrapText(text: string, width: number, fontSize: number) {
 export function edgeMark(edge: GraphEdge, edgeLabels: boolean) {
   const label = displayedLabel(edge, edgeLabels)
   const text = typeof label === 'string' ? label : undefined
-  const seal = showsSeal(edge) === true
+  const seal = showsSeal(edge)
   const point = edge.data?.labelPoint
   if (!point || (text === undefined && !seal)) return undefined
-  return { text, seal, point, randomOracle: edge.data?.part === 'result' && edge.data.randomOracle }
+  return { text, seal, point, randomOracle: edgeVariant(edge.data) === 'random-oracle' }
 }
 
 /** A file name for the view, such as `implicrypt-owf`. */

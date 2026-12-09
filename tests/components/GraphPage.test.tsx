@@ -6,9 +6,8 @@ import type { Location } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { GraphPage } from '../../src/GraphPage'
 import { concepts, implications } from '../../src/catalog'
-import type { ConceptKind } from '../../src/catalog'
-import { visibleGraph } from '../../src/graph'
 import type { ViewSettings } from '../../src/graph'
+import { countsText } from '../views'
 
 let currentLocation: Location | undefined
 
@@ -33,12 +32,7 @@ const currentSearch = () => currentLocation?.search
 const index = () => within(document.getElementById('concept-results')!)
 const details = () => within(document.getElementById('details')!)
 const counts = () => document.querySelector('.graph-counts')!.textContent
-const allKinds: ReadonlySet<ConceptKind> = new Set(['primitive', 'assumption'])
-const countsFor = (settings: Partial<ViewSettings>) => {
-  const graph = visibleGraph(concepts, implications, { kinds: allKinds, direction: 'both', depth: Infinity, ...settings })
-  const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`
-  return `${plural(graph.concepts.length, 'concept')}${plural(graph.implications.length, 'result')}`
-}
+const countsFor = (settings: Partial<ViewSettings>) => countsText(concepts, implications, settings)
 const search = () => screen.getByRole('searchbox', { name: 'Search concepts' })
 
 async function selectConcept(user: ReturnType<typeof userEvent.setup>, name: string) {
