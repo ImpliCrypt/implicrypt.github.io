@@ -7,9 +7,9 @@ import {
 import { Link } from 'react-router'
 import {
   citationLabel, conceptById, conceptKinds, conceptName, concepts, implicationById, implications, isMachineChecked,
-  isQuantumBroken, isRandomOracle, kindLabel,
+  isQuantumBroken, isRandomOracle, isSeparation, kindLabel, reductionLabel, separationById, separations,
 } from './catalog'
-import type { Concept, ConceptKind, Implication, Paper } from './catalog'
+import type { Concept, ConceptKind, Paper, ReductionClass, Result } from './catalog'
 import { KindMark } from './ConceptCard'
 import { ExternalAnchor } from './ExternalAnchor'
 import { conceptVisible, visibleGraph } from './graph'
@@ -21,6 +21,7 @@ import { InPageLink } from './InPageLink'
 import { closeMenuOnEscape } from './menu'
 import { SealIcon } from './Seal'
 import { SiteHeader } from './SiteHeader'
+import { StrikeIcon } from './Strike'
 import type { Selection } from './GraphCanvas'
 import { shareUrl, useViewState } from './viewState'
 import { resultBibtex } from './bibtex'
@@ -134,14 +135,58 @@ function PaperReference({ heading, intro, paper, note, className, children }: {
   )
 }
 
+function SuggestCorrection({ id }: { id: string }) {
+  return (
+    <p className="detail-suggest">
+      <Link to={{ pathname: '/suggest', search: `?edit=${encodeURIComponent(id)}` }}>
+        <PencilLine size={16} aria-hidden="true" /> Suggest a correction
+      </Link>
+    </p>
+  )
+}
+
 function Count({ count, noun }: { count: number; noun: string }) {
   return <span><strong>{count}</strong> {noun}{count === 1 ? '' : 's'}</span>
 }
 
-function RelationList({ title, results, onOpen }: {
-  title: 'Incoming' | 'Outgoing'
-  results: Implication[]
-  onOpen: (id: string) => void
+/** What a separation rules out, for its details. Each class contains the one before it. */
+const reductionNotes: Record<ReductionClass, ReactNode> = {
+  'fully-black-box': <>No construction can use the premise only as a black box with a security proof that uses
+    the adversary only as a black box. Constructions that use the code of the premise or of the adversary are
+    not ruled out.</>,
+  'semi-black-box': <>No construction can use the premise only as a black box, even with a security proof that
+    uses the code of the adversary. Constructions that use the code of the premise are not ruled out.</>,
+  relativizing: <>An oracle makes the premise hold and the conclusion fail, so no proof that relativizes can
+    derive the conclusion. Only non-relativizing techniques could.</>,
+}
+
+function SeparationNote({ reduction }: { reduction: ReductionClass }) {
+  return (
+    <div className="model-note separation-note">
+      <StrikeIcon />
+      <p><strong>{reductionLabel(reduction)} separation.</strong> {reductionNotes[reduction]}</p>
+    </div>
+  )
+}
+
+/** A short line about a result: its citation, followed by its premises, model and proof, or its reduction class. */
+function relationNote(result: Result) {
+  const joint = result.premises.length > 1
+  if (isSeparation(result)) {
+    return `${citationLabel(result)} · ${reductionLabel(result.reduction)}${joint ? ' · Premises taken together' : ''}`
+  }
+  return citationLabel(result)
+    + (joint ? ' · All premises required' : '')
+    + (isRandomOracle(result) ? ' · Random oracle model' : '')
+    + (isMachineChecked(result) ? ' · Machine-checked' : '')
+}
+
+/** The results that lead into a concept, by their premises, or out of it, by their conclusion. */
+function RelationList({ title, results, side, onOpen }: {
+  title: string
+  results: Result[]
+  side: 'premises' | 'conclusion'
+  onOpen: (result: Result) => void
 }) {
   if (!results.length) return null
 
@@ -151,19 +196,36 @@ function RelationList({ title, results, onOpen }: {
       <ul>
         {results.map((result) => (
           <li key={result.id}>
-            <button type="button" className="relation" onClick={() => onOpen(result.id)}>
+            <button type="button" className="relation" onClick={() => onOpen(result)}>
               <span>
                 <span className="relation-name">
-                  {title === 'Incoming' ? result.premises.map(conceptName).join(' + ') : conceptName(result.conclusion)}
+                  {side === 'premises' ? result.premises.map(conceptName).join(' + ') : conceptName(result.conclusion)}
                 </span>
-                <small>
-                  {citationLabel(result)}
-                  {result.premises.length > 1 ? ' · All premises required' : ''}
-                  {isRandomOracle(result) ? ' · Random oracle model' : ''}
-                  {isMachineChecked(result) ? ' · Machine-checked' : ''}
-                </small>
+                <small>{relationNote(result)}</small>
               </span>
               <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** The buttons that select each premise of a result. */
+function PremiseList({ heading, premises, onSelect }: {
+  heading: string
+  premises: string[]
+  onSelect: (id: string) => void
+}) {
+  return (
+    <section className="premises">
+      <h4>{heading}</h4>
+      <ul>
+        {premises.map((id) => (
+          <li key={id}>
+            <button type="button" onClick={() => onSelect(id)}>
+              {conceptName(id)}<ChevronRight size={16} aria-hidden="true" />
             </button>
           </li>
         ))}
@@ -176,7 +238,9 @@ export function GraphPage() {
   const [query, setQuery] = useState('')
   const [indexOpen, setIndexOpen] = useState(false)
   const [view, updateView] = useViewState()
-  const { selection, focusId, mode, kinds, direction, depth, randomOracle, quantumBroken, edgeLabels } = view
+  const {
+    selection, focusId, mode, kinds, direction, depth, randomOracle, quantumBroken, separations: showSeparations, edgeLabels,
+  } = view
   const automaticOrientation = useSyncExternalStore(subscribeToViewport, viewportOrientation)
   const orientation = view.orientation ?? automaticOrientation
   const viewMenu = useRef<HTMLDetailsElement>(null)
@@ -191,10 +255,11 @@ export function GraphPage() {
 
   const graph = useMemo(
     () => visibleGraph(concepts, implications, {
-      kinds, focusId: activeFocus, direction, depth, randomOracle, quantumBroken,
-    }),
-    [kinds, activeFocus, direction, depth, randomOracle, quantumBroken],
+      kinds, focusId: activeFocus, direction, depth, randomOracle, quantumBroken, separations: showSeparations,
+    }, separations),
+    [kinds, activeFocus, direction, depth, randomOracle, quantumBroken, showSeparations],
   )
+  const viewResults = useMemo(() => [...graph.implications, ...graph.separations], [graph])
   const { layout, status: layoutStatus } = useGraphLayout(graph, orientation, edgeLabels)
   const searchResults = useMemo(
     () => concepts.filter((concept) => conceptVisible(concept, { kinds, quantumBroken }) && matches(concept, query)),
@@ -202,6 +267,7 @@ export function GraphPage() {
   )
   const selectedConcept = selection?.type === 'concept' ? conceptById.get(selection.id) : undefined
   const selectedResult = selection?.type === 'result' ? implicationById.get(selection.id) : undefined
+  const selectedSeparation = selection?.type === 'separation' ? separationById.get(selection.id) : undefined
   const mechanization = selectedResult?.mechanization
   const focusedConcept = focusId ? conceptById.get(focusId) : undefined
   useEffect(() => {
@@ -231,9 +297,8 @@ export function GraphPage() {
   // A selection that leaves the visible graph closes, so the details always describe something on the canvas.
   useEffect(() => {
     if (!selection) return
-    const visible = selection.type === 'result'
-      ? graph.implications.some(({ id }) => id === selection.id)
-      : graph.concepts.some(({ id }) => id === selection.id)
+    const shown = { concept: graph.concepts, result: graph.implications, separation: graph.separations }[selection.type]
+    const visible = shown.some(({ id }) => id === selection.id)
     if (!visible) updateView({ selection: null })
   }, [graph, selection, updateView])
 
@@ -251,28 +316,37 @@ export function GraphPage() {
       return
     }
 
-    const result = implicationById.get(next.id)!
+    const result: Result = next.type === 'separation' ? separationById.get(next.id)! : implicationById.get(next.id)!
+    const separation = isSeparation(result)
     const nextKinds = new Set(kinds)
     for (const id of [...result.premises, result.conclusion]) nextKinds.add(conceptById.get(id)!.kind)
     const changes: Partial<ViewState> = {
       selection: next,
       kinds: nextKinds.size === kinds.size ? kinds : nextKinds,
-      randomOracle: randomOracle || isRandomOracle(result),
+      randomOracle: randomOracle || (!separation && isRandomOracle(result)),
       quantumBroken: quantumBroken
         || [...result.premises, result.conclusion].some((id) => isQuantumBroken(conceptById.get(id)!)),
+      separations: showSeparations || separation,
     }
 
     if (activeFocus) {
-      const shows = (nextDirection: Direction) => visibleGraph(concepts, implications, {
-        kinds: nextKinds, focusId: activeFocus, direction: nextDirection, depth,
-        randomOracle: changes.randomOracle, quantumBroken: changes.quantumBroken,
-      }).implications.some(({ id }) => id === result.id)
+      const shows = (nextDirection: Direction) => {
+        const view = visibleGraph(concepts, implications, {
+          kinds: nextKinds, focusId: activeFocus, direction: nextDirection, depth,
+          randomOracle: changes.randomOracle, quantumBroken: changes.quantumBroken, separations: changes.separations,
+        }, separations)
+        return (separation ? view.separations : view.implications).some(({ id }) => id === result.id)
+      }
       if (!shows(direction)) {
         if (shows('both')) changes.direction = 'both'
         else changes.mode = 'all'
       }
     }
     updateView(changes)
+  }
+
+  function openResult(result: Result) {
+    select({ type: isSeparation(result) ? 'separation' : 'result', id: result.id }, true)
   }
 
   function selectFromIndex(id: string) {
@@ -390,7 +464,7 @@ export function GraphPage() {
 
               <div className="bar-menus">
                 <ExportMenu menuRef={exportMenu} layout={layout} layoutReady={layoutStatus === 'ready'}
-                  implications={graph.implications} edgeLabels={edgeLabels} focusId={activeFocus} shareUrl={shareUrl(view)} />
+                  results={viewResults} edgeLabels={edgeLabels} focusId={activeFocus} shareUrl={shareUrl(view)} />
                 <details className="view-menu" ref={viewMenu} onKeyDown={closeMenuOnEscape}>
                   <summary className="view-toggle">
                     <SlidersHorizontal size={16} aria-hidden="true" /> <span className="menu-label">Display</span> <ChevronDown size={16} aria-hidden="true" />
@@ -408,6 +482,11 @@ export function GraphPage() {
                         <input type="checkbox" checked={randomOracle}
                           onChange={(event) => updateView({ randomOracle: event.target.checked })} />
                         Random oracle results
+                      </label>
+                      <label className="check-field">
+                        <input type="checkbox" checked={showSeparations}
+                          onChange={(event) => updateView({ separations: event.target.checked })} />
+                        Separations
                       </label>
                       <label className="check-field">
                         <input type="checkbox" checked={quantumBroken}
@@ -459,6 +538,7 @@ export function GraphPage() {
               <div className="graph-counts" role="status">
                 <Count count={graph.concepts.length} noun="concept" />
                 <Count count={graph.implications.length} noun="result" />
+                {showSeparations && <Count count={graph.separations.length} noun="separation" />}
               </div>
               {selection && (
                 <InPageLink className="details-jump" target="details-title">View details <ArrowDown size={16} aria-hidden="true" /></InPageLink>
@@ -469,6 +549,7 @@ export function GraphPage() {
               <span><span className="and-mark">AND</span> All premises required</span>
               <span><RomMark /> Random oracle model</span>
               <span><SealIcon /> Machine-checked proof</span>
+              <span><StrikeIcon /> Separation</span>
             </div>
           </section>
 
@@ -495,12 +576,14 @@ export function GraphPage() {
                     onClick={() => updateView({ mode: mode === 'focus' ? 'all' : 'focus' })}>
                     <Crosshair size={16} aria-hidden="true" /> {mode === 'focus' ? 'Show full graph' : 'Focus on this concept'}
                   </button>
-                  <RelationList title="Incoming"
-                    results={implications.filter((result) => result.conclusion === selectedConcept.id)}
-                    onOpen={(id) => select({ type: 'result', id }, true)} />
-                  <RelationList title="Outgoing"
-                    results={implications.filter((result) => result.premises.includes(selectedConcept.id))}
-                    onOpen={(id) => select({ type: 'result', id }, true)} />
+                  <RelationList title="Incoming" side="premises" onOpen={openResult}
+                    results={implications.filter((result) => result.conclusion === selectedConcept.id)} />
+                  <RelationList title="Outgoing" side="conclusion" onOpen={openResult}
+                    results={implications.filter((result) => result.premises.includes(selectedConcept.id))} />
+                  <RelationList title="Not implied by" side="premises" onOpen={openResult}
+                    results={separations.filter((result) => result.conclusion === selectedConcept.id)} />
+                  <RelationList title="Does not imply" side="conclusion" onOpen={openResult}
+                    results={separations.filter((result) => result.premises.includes(selectedConcept.id))} />
                 </article>
               )}
 
@@ -516,18 +599,8 @@ export function GraphPage() {
                     </div>
                   )}
                   <p>{selectedResult.statement}</p>
-                  <section className="premises">
-                    <h4>{selectedResult.premises.length === 1 ? 'Premise' : 'Required together'}</h4>
-                    <ul>
-                      {selectedResult.premises.map((id) => (
-                        <li key={id}>
-                          <button type="button" onClick={() => select({ type: 'concept', id }, true)}>
-                            {conceptName(id)}<ChevronRight size={16} aria-hidden="true" />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
+                  <PremiseList heading={selectedResult.premises.length === 1 ? 'Premise' : 'Required together'}
+                    premises={selectedResult.premises} onSelect={(id) => select({ type: 'concept', id }, true)} />
                   <PaperReference heading="Proof reference" paper={selectedResult.paper}>
                     <CopyButton className="citation-copy" text={() => resultBibtex(selectedResult)} copiedLabel="BibTeX copied">
                       <Copy size={16} aria-hidden="true" /> Copy BibTeX
@@ -541,11 +614,24 @@ export function GraphPage() {
                       )}
                     </PaperReference>
                   )}
-                  <p className="detail-suggest">
-                    <Link to={{ pathname: '/suggest', search: `?edit=${encodeURIComponent(selectedResult.id)}` }}>
-                      <PencilLine size={16} aria-hidden="true" /> Suggest a correction
-                    </Link>
-                  </p>
+                  <SuggestCorrection id={selectedResult.id} />
+                </article>
+              )}
+
+              {selectedSeparation && (
+                <article>
+                  <div className="detail-kind"><StrikeIcon /> Separation</div>
+                  <h3 className="detail-title" ref={detailTitle} tabIndex={-1}>{conceptName(selectedSeparation.conclusion)}</h3>
+                  <SeparationNote reduction={selectedSeparation.reduction} />
+                  <p>{selectedSeparation.statement}</p>
+                  <PremiseList heading={selectedSeparation.premises.length === 1 ? 'Premise' : 'Premises, even together'}
+                    premises={selectedSeparation.premises} onSelect={(id) => select({ type: 'concept', id }, true)} />
+                  <PaperReference heading="Separation reference" paper={selectedSeparation.paper}>
+                    <CopyButton className="citation-copy" text={() => resultBibtex(selectedSeparation)} copiedLabel="BibTeX copied">
+                      <Copy size={16} aria-hidden="true" /> Copy BibTeX
+                    </CopyButton>
+                  </PaperReference>
+                  <SuggestCorrection id={selectedSeparation.id} />
                 </article>
               )}
 
@@ -555,6 +641,7 @@ export function GraphPage() {
                   <ul>
                     <li><span className="reading-mark"><KindMark kind="primitive" /></span><span><strong>Select a concept</strong> to see what it implies and what implies it.</span></li>
                     <li><ArrowRight size={16} aria-hidden="true" /><span><strong>Select an arrow</strong> to read the result and find its proof.</span></li>
+                    <li><StrikeIcon /><span><strong>A struck arrow</strong> is a separation: a paper shows that no construction of the stated kind gets from the premise to the conclusion.</span></li>
                     <li><FilePlus2 size={16} aria-hidden="true" /><span><strong>Missing a result?</strong> <Link to="/suggest">Suggest one</Link> with the paper that proves it.</span></li>
                   </ul>
                 </div>

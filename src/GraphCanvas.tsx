@@ -10,17 +10,26 @@ import { conceptAcronym } from './catalog'
 import { ConceptCard } from './ConceptCard'
 import {
   displayedLabel, edgeDash, edgeVariant, edgeWidth, isLongName, labelFontSize, labelFontWeight, labelPadding,
-  nodeCenter, sealGap, sealSize,
+  nodeCenter, sealGap, sealSize, tintedLabel,
 } from './layout'
 import { Seal } from './Seal'
+import { Strike } from './Strike'
 import type { EdgeVariant, GraphEdge, GraphNode, Layout } from './layout'
 
-export type Selection = { type: 'concept' | 'result'; id: string }
+/** A selected concept, implication (`result`) or separation, by its ID. */
+export type Selection = { type: 'concept' | 'result' | 'separation'; id: string }
 
 const edgeStroke: Record<EdgeVariant, string> = {
   premise: 'var(--joint)',
   'random-oracle': 'var(--rom-line)',
   result: 'var(--result-edge)',
+  separation: 'var(--separation-line)',
+}
+
+/** The text and background colors of the tinted labels. */
+const labelTint: Partial<Record<EdgeVariant, { text: string; fill: string; stroke: string }>> = {
+  'random-oracle': { text: 'var(--rom)', fill: 'var(--rom-soft)', stroke: 'var(--rom-line)' },
+  separation: { text: 'var(--separation)', fill: 'var(--separation-soft)', stroke: 'var(--separation-line)' },
 }
 const selectedStroke = 'var(--accent)'
 
@@ -46,8 +55,10 @@ function ConceptNode(props: NodeProps<GraphNode>) {
 }
 
 function AndNode(props: NodeProps<GraphNode>) {
+  const { selected, data } = props
+  const classes = ['and-node', selected && 'is-selected', data.randomOracle && 'is-random-oracle', data.separation && 'is-separation']
   return (
-    <div className={`and-node${props.selected ? ' is-selected' : ''}${props.data.randomOracle ? ' is-random-oracle' : ''}`}>
+    <div className={classes.filter(Boolean).join(' ')}>
       <NodeHandles {...props} />
       AND
     </div>
@@ -92,13 +103,13 @@ function ImplicationEdge({ id, data, selected, markerEnd, label }: EdgeProps<Gra
   if (!data?.path) return null
 
   const variant = edgeVariant(data)
-  const randomOracle = variant === 'random-oracle'
+  const tint = labelTint[variant]
   const sealed = data.machineChecked && variant !== 'premise' && data.labelPoint !== undefined
   const textStyle: CSSProperties = {
-    fill: randomOracle ? 'var(--rom)' : 'var(--text-muted)', fontSize: labelFontSize, fontWeight: labelFontWeight(randomOracle),
+    fill: tint?.text ?? 'var(--text-muted)', fontSize: labelFontSize, fontWeight: labelFontWeight(tintedLabel(variant)),
   }
-  const backgroundStyle: CSSProperties = randomOracle
-    ? { fill: 'var(--rom-soft)', fillOpacity: 1, stroke: 'var(--rom-line)', strokeWidth: 1 }
+  const backgroundStyle: CSSProperties = tint
+    ? { fill: tint.fill, fillOpacity: 1, stroke: tint.stroke, strokeWidth: 1 }
     : { fill: 'var(--surface)', fillOpacity: 0.96 }
   return (
     <>
@@ -121,6 +132,9 @@ function ImplicationEdge({ id, data, selected, markerEnd, label }: EdgeProps<Gra
         labelBgPadding={labelPadding}
         labelBgBorderRadius={4}
       />
+      {data.strike && (
+        <g className={`edge-strike-mark${selected ? ' is-selected' : ''}`}><Strike point={data.strike} /></g>
+      )}
       {sealed && (
         <SealedLabel x={data.labelPoint!.x} y={data.labelPoint!.y} text={typeof label === 'string' ? label : undefined}
           textStyle={textStyle} backgroundStyle={backgroundStyle} />
@@ -132,15 +146,23 @@ function ImplicationEdge({ id, data, selected, markerEnd, label }: EdgeProps<Gra
 const nodeTypes = { concept: ConceptNode, and: AndNode }
 const edgeTypes = { implication: ImplicationEdge }
 const flowAria = {
-  'node.a11yDescription.default': 'Press Enter to open concept or implication details.',
-  'edge.a11yDescription.default': 'Press Enter to open implication details.',
+  'node.a11yDescription.default': 'Press Enter to open concept or result details.',
+  'edge.a11yDescription.default': 'Press Enter to open result details.',
 }
 const minZoom = 0.01
 const maxZoom = 2.2
 
 function nodeColor(node: GraphNode) {
-  if (node.type === 'and') return node.data.randomOracle ? 'var(--rom-line)' : 'var(--joint)'
+  if (node.type === 'and') {
+    if (node.data.separation) return 'var(--separation-line)'
+    return node.data.randomOracle ? 'var(--rom-line)' : 'var(--joint)'
+  }
   return node.data.concept?.kind === 'assumption' ? 'var(--assumption)' : 'var(--primitive)'
+}
+
+/** The selection type of the record behind an AND node or an edge. */
+function resultType(data: { separation?: boolean }): Exclude<Selection['type'], 'concept'> {
+  return data.separation ? 'separation' : 'result'
 }
 
 function animationDuration() {
@@ -193,10 +215,11 @@ export function GraphCanvas({ layout, layoutStatus, selection, edgeLabels, onSel
     ...node,
     selected: selection?.type === 'concept'
       ? node.id === selection.id
-      : selection?.type === 'result' && node.data.resultId === selection.id,
+      : selection !== null && node.data.resultId === selection.id && resultType(node.data) === selection.type,
   })), [layout, selection])
   const edges = useMemo(() => layout.edges.map((edge) => {
-    const selected = selection?.type === 'result' && edge.data?.resultId === selection.id
+    const selected = selection !== null && selection.type !== 'concept' && edge.data?.resultId === selection.id
+      && resultType(edge.data) === selection.type
     const variant = edgeVariant(edge.data)
     return {
       ...edge,
@@ -251,12 +274,12 @@ export function GraphCanvas({ layout, layoutStatus, selection, edgeLabels, onSel
 
   function selectNode(node: GraphNode, moveFocusToDetails = false) {
     onSelect(node.data.resultId
-      ? { type: 'result', id: node.data.resultId }
+      ? { type: resultType(node.data), id: node.data.resultId }
       : { type: 'concept', id: node.id }, moveFocusToDetails)
   }
 
   function selectEdge(edge: GraphEdge, moveFocusToDetails = false) {
-    if (edge.data) onSelect({ type: 'result', id: edge.data.resultId }, moveFocusToDetails)
+    if (edge.data) onSelect({ type: resultType(edge.data), id: edge.data.resultId }, moveFocusToDetails)
   }
 
   function handleKeys(event: KeyboardEvent<HTMLDivElement>) {

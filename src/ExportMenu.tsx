@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode, Ref } from 'react'
 import { Check, ChevronDown, Copy, FileCode, FileDown, FileImage, Link2, Share2 } from 'lucide-react'
 import { referenceCount, viewBibtex } from './bibtex'
-import type { Implication } from './catalog'
+import type { Result } from './catalog'
 import { exportName } from './exportStyle'
 import type { Layout } from './layout'
 import { closeMenu, closeMenuOnEscape } from './menu'
@@ -61,18 +61,19 @@ interface Props {
   menuRef: Ref<HTMLDetailsElement>
   layout: Layout
   layoutReady: boolean
-  implications: Implication[]
+  /** The implications and separations in the view. */
+  results: Result[]
   edgeLabels: boolean
   focusId?: string
   shareUrl: string
 }
 
-export function ExportMenu({ menuRef, layout, layoutReady, implications, edgeLabels, focusId, shareUrl }: Props) {
+export function ExportMenu({ menuRef, layout, layoutReady, results, edgeLabels, focusId, shareUrl }: Props) {
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState('')
   const name = exportName(focusId)
   const figureReady = layout.nodes.length > 0 && layoutReady
-  const references = referenceCount(implications)
+  const references = referenceCount(results)
 
   /** Closes the menu once a file is saved: the action is done. */
   function close(event: MouseEvent<HTMLButtonElement>) {
@@ -118,7 +119,7 @@ export function ExportMenu({ menuRef, layout, layoutReady, implications, edgeLab
         </div>
         <div role="group" aria-labelledby="export-cite">
           <p className="menu-heading" id="export-cite">Cite</p>
-          <CopyButton className="menu-item" text={() => viewBibtex(implications, shareUrl)} copiedLabel="BibTeX copied"
+          <CopyButton className="menu-item" text={() => viewBibtex(results, shareUrl)} copiedLabel="BibTeX copied"
             disabled={!references}>
             <Copy size={16} aria-hidden="true" /> Copy BibTeX{' '}
             <small>{references} {references === 1 ? 'reference' : 'references'}</small>
@@ -126,7 +127,7 @@ export function ExportMenu({ menuRef, layout, layoutReady, implications, edgeLab
           <button type="button" className="menu-item" disabled={!references}
             onClick={(event) => {
               close(event)
-              downloadText(`${name}.bib`, 'application/x-bibtex', viewBibtex(implications, shareUrl))
+              downloadText(`${name}.bib`, 'application/x-bibtex', viewBibtex(results, shareUrl))
             }}>
             <FileDown size={16} aria-hidden="true" /> Download .bib
           </button>

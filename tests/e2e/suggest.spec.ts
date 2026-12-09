@@ -45,6 +45,25 @@ test('opens GitHub with the new record filled in', async ({ page, context }) => 
   await expect(page.getByRole('status').filter({ hasText: 'GitHub opened' })).toBeVisible()
 })
 
+test('opens GitHub with a new separation in its own directory', async ({ page, context }) => {
+  await context.route('https://github.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<title>GitHub</title>' }))
+  await page.goto('./#/suggest')
+  await page.getByRole('radio', { name: 'Separation' }).check()
+  await fillNewResult(page)
+  await expect(page.getByLabel('Record ID')).toHaveValue('owf-not-to-crhf')
+  // That ID is taken, so the reader names the record.
+  await page.getByLabel('Record ID').fill('owf-not-to-crhf-example')
+  await page.getByLabel('Ruled-out reductions').selectOption('relativizing')
+
+  const opened = context.waitForEvent('page')
+  await page.getByRole('button', { name: /^Open on GitHub/ }).click()
+  const github = await opened
+  await github.waitForLoadState()
+  const url = new URL(github.url())
+  expect(`${url.origin}${url.pathname}`).toBe(`${repositoryUrl}/new/main/data/separations`)
+  expect(JSON.parse(url.searchParams.get('value')!)).toMatchObject({ id: 'owf-not-to-crhf-example', reduction: 'relativizing' })
+})
+
 test('suggests a correction to a joint result from the graph', async ({ page }) => {
   await page.goto('./#/graph?result=ddh-and-uowhf-to-ind-cca2')
   const title = await detailTitle(page).textContent()

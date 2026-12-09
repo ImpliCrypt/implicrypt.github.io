@@ -1,4 +1,4 @@
-import type { Concept, Implication } from './model'
+import type { Concept, Implication, Separation } from './model'
 
 export * from './model'
 
@@ -10,11 +10,17 @@ const implicationFiles = import.meta.glob<Implication>('../data/implications/*.j
   eager: true,
   import: 'default',
 })
+const separationFiles = import.meta.glob<Separation>('../data/separations/*.json', {
+  eager: true,
+  import: 'default',
+})
 
 export const concepts = Object.values(conceptFiles).sort((a, b) => a.name.localeCompare(b.name))
 export const implications = Object.values(implicationFiles).sort((a, b) => a.id.localeCompare(b.id))
+export const separations = Object.values(separationFiles).sort((a, b) => a.id.localeCompare(b.id))
 export const conceptById = new Map(concepts.map((concept) => [concept.id, concept]))
 export const implicationById = new Map(implications.map((implication) => [implication.id, implication]))
+export const separationById = new Map(separations.map((separation) => [separation.id, separation]))
 
 /** The name of a concept in the catalog, or its ID if the catalog does not have it. */
 export function conceptName(id: string) {

@@ -1,5 +1,6 @@
 import {
-  concepts, countsFor, detailTitle, details, edge, expect, graphCounts, implications, node, openDisplay, search, test,
+  concepts, countsFor, detailTitle, details, edge, expect, graphCounts, implications, node, openDisplay, search,
+  separations, test,
 } from './fixtures'
 
 const joint = 'ddh-and-uowhf-to-ind-cca2'
@@ -13,12 +14,49 @@ test('renders the whole catalog', async ({ page }) => {
   await expect(page).toHaveTitle('Graph · ImpliCrypt')
   await expect(graphCounts(page)).toHaveText(countsFor())
   await expect(page.locator('.react-flow__node-concept')).toHaveCount(concepts.length)
-  await expect(page.locator('.react-flow__node-and')).toHaveCount(
-    implications.filter(({ premises }) => premises.length > 1).length,
-  )
+  const results = [...implications, ...separations]
+  await expect(page.locator('.react-flow__node-and')).toHaveCount(results.filter(({ premises }) => premises.length > 1).length)
   await expect(page.locator('.react-flow__edge')).toHaveCount(
-    implications.reduce((total, { premises }) => total + (premises.length > 1 ? premises.length + 1 : 1), 0),
+    results.reduce((total, { premises }) => total + (premises.length > 1 ? premises.length + 1 : 1), 0),
   )
+  await expect(page.locator('.react-flow__edge.is-separation')).toHaveCount(separations.length)
+})
+
+test('draws separations as struck arrows that open their details and hide in Display', async ({ page }) => {
+  const separation = 'ind-cpa-pke-not-to-trapdoor-permutation'
+  await expect(edge(page, separation)).toHaveClass(/is-separation/)
+  await expect(edge(page, separation).locator('.edge-strike')).toHaveCount(1)
+  await expect(edge(page, separation).locator('.react-flow__edge-text')).toHaveCount(0)
+  // The implication in the other direction stays a plain arrow.
+  await expect(edge(page, 'trapdoor-permutation-to-ind-cpa-pke')).not.toHaveClass(/is-separation/)
+
+  await edge(page, separation).focus()
+  await page.keyboard.press('Enter')
+  await expect(detailTitle(page)).toHaveText('Trapdoor permutations')
+  await expect(detailTitle(page)).toBeFocused()
+  await expect(details(page)).toContainText('Fully black-box separation.')
+  await expect(details(page).getByRole('heading', { name: 'Separation reference' })).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`#/graph\\?separation=${separation}$`))
+
+  const display = await openDisplay(page)
+  await display.getByRole('checkbox', { name: 'Citation labels' }).check()
+  await expect(edge(page, separation).locator('.react-flow__edge-text')).toHaveText(/ · Fully black-box$/)
+
+  await display.getByRole('checkbox', { name: 'Separations' }).uncheck()
+  await expect(graphCounts(page)).toHaveText(countsFor({ separations: false }))
+  await expect(page.locator('.react-flow__edge.is-separation')).toHaveCount(0)
+  await expect(details(page).getByRole('heading', { name: 'Reading the graph' })).toBeVisible()
+})
+
+test('shows the separations from a focused concept without following them', async ({ page }) => {
+  await search(page, 'OWF')
+  await page.getByRole('button', { name: 'Focus', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Direction' }).selectOption('outgoing')
+  await expect(graphCounts(page)).toHaveText(countsFor({ focusId: 'owf', direction: 'outgoing' }))
+  await expect(edge(page, 'owf-not-to-crhf')).toHaveCount(1)
+  await expect(node(page, 'crhf')).toBeVisible()
+  // CRHF → hiding commitments is not followed, since only a separation reaches CRHF.
+  await expect(edge(page, 'crhf-to-hiding-commitment')).toHaveCount(0)
 })
 
 test('focuses a concept and follows the direction and depth settings', async ({ page }) => {

@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { implicationById } from '../../src/catalog'
+import { implicationById, separationById } from '../../src/catalog'
 import { SuggestPage } from '../../src/SuggestPage'
 import { editResultUrl, recordJson } from '../../src/suggestion'
 
@@ -186,6 +186,55 @@ describe('SuggestPage', () => {
     expect(status()).toHaveTextContent('The JSON is on your clipboard.')
     expect(within(status() as HTMLElement).getByRole('link', { name: /^Open data\/implications\/owf-to-prg\.json on GitHub/ }))
       .toHaveAttribute('href', editResultUrl('owf-to-prg'))
+  })
+
+  it('writes a separation with its ruled-out reductions in its own directory', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const user = renderSuggestPage()
+    expect(screen.getByRole('radio', { name: 'Implication' })).toBeChecked()
+    expect(screen.queryByLabelText('Ruled-out reductions')).not.toBeInTheDocument()
+
+    await user.selectOptions(field('Premise'), 'owf')
+    await user.selectOptions(field('Conclusion'), 'prg')
+    expect(field('Record ID')).toHaveValue('owf-to-prg')
+    await user.click(screen.getByRole('radio', { name: 'Separation' }))
+    expect(field('Record ID')).toHaveValue('owf-not-to-prg')
+    expect(field('Conclusion')).toHaveAccessibleDescription('What the premises do not imply.')
+    expect(screen.queryByRole('checkbox', { name: /random oracle model/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: /^Machine-checked proof/ })).not.toBeInTheDocument()
+
+    await user.type(field('Statement'), 'No black-box construction.')
+    await fillPaper(user)
+    await user.click(submitButton())
+    expect(screen.getByRole('link', { name: 'Choose the class of reductions the paper rules out.' })).toBeInTheDocument()
+    expect(open).not.toHaveBeenCalled()
+
+    await user.selectOptions(field('Ruled-out reductions'), 'semi-black-box')
+    expect(field('Ruled-out reductions')).toHaveAccessibleDescription(/its security proof may use the adversary’s code/)
+    expect(screen.getByText('data/separations/owf-not-to-prg.json')).toBeInTheDocument()
+    await user.click(submitButton())
+    const url = new URL(String(open.mock.lastCall![0]))
+    expect(url.pathname).toMatch(/\/new\/main\/data\/separations$/)
+    expect(Object.keys(JSON.parse(url.searchParams.get('value')!)))
+      .toEqual(['id', 'premises', 'conclusion', 'statement', 'reduction', 'paper'])
+  })
+
+  it('loads a separation for a correction', async () => {
+    const original = separationById.get('owf-not-to-crhf')!
+    const user = renderSuggestPage('/suggest?edit=owf-not-to-crhf')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Suggest a correction')
+    expect(screen.getByText(/^Correct the separation from One-way functions to Collision-resistant hash functions/))
+      .toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Separation' })).not.toBeInTheDocument()
+    expect(field('Ruled-out reductions')).toHaveValue('relativizing')
+    expect(screen.getByLabelText('JSON record')).toHaveTextContent(recordJson(original).replace(/\s+/g, ' ').trim())
+
+    await user.selectOptions(field('Ruled-out reductions'), 'semi-black-box')
+    expect(screen.getByText('Changed: ruled-out reductions.')).toBeInTheDocument()
+    await user.click(submitButton())
+    expect(JSON.parse(await navigator.clipboard.readText())).toEqual({ ...original, reduction: 'semi-black-box' })
+    expect(within(status() as HTMLElement).getByRole('link', { name: /^Open data\/separations\/owf-not-to-crhf\.json on GitHub/ }))
+      .toHaveAttribute('href', editResultUrl('owf-not-to-crhf', 'separation'))
   })
 
   it('falls back to a new result for an unknown ID', () => {

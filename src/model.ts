@@ -57,6 +57,26 @@ export interface Implication {
   mechanization?: Mechanization
 }
 
+/**
+ * The class of reductions a separation rules out, after Reingold, Trevisan and Vadhan, "Notions of
+ * reducibility between cryptographic primitives" (TCC 2004). Each class contains the one before it, so ruling
+ * out relativizing reductions is the strongest claim and ruling out fully black-box ones the weakest.
+ */
+export type ReductionClass = 'fully-black-box' | 'semi-black-box' | 'relativizing'
+
+/** A result that the premises, together, do not imply the conclusion through the given class of reductions. */
+export interface Separation {
+  id: string
+  premises: string[]
+  conclusion: string
+  statement: string
+  reduction: ReductionClass
+  paper: Paper
+}
+
+/** An implication or a separation: a record with premises, a conclusion and a cited paper. */
+export type Result = Implication | Separation
+
 export const conceptKinds = ['primitive', 'assumption'] as const satisfies readonly ConceptKind[]
 
 export const allKinds: ReadonlySet<ConceptKind> = new Set(conceptKinds)
@@ -92,4 +112,19 @@ export function isQuantumBroken({ quantum }: Concept) {
 
 export function isMachineChecked({ mechanization }: Implication) {
   return mechanization !== undefined
+}
+
+export function isSeparation(result: Result): result is Separation {
+  return 'reduction' in result
+}
+
+const reductionLabels: Record<ReductionClass, string> = {
+  'fully-black-box': 'Fully black-box',
+  'semi-black-box': 'Semi-black-box',
+  relativizing: 'Relativizing',
+}
+
+/** The display name of a reduction class, such as `Fully black-box`. */
+export function reductionLabel(reduction: ReductionClass) {
+  return reductionLabels[reduction]
 }

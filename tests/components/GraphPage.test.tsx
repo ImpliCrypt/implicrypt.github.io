@@ -5,7 +5,7 @@ import { MemoryRouter, useLocation } from 'react-router'
 import type { Location } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { GraphPage } from '../../src/GraphPage'
-import { concepts, implications } from '../../src/catalog'
+import { concepts, implications, separations } from '../../src/catalog'
 import type { ViewSettings } from '../../src/graph'
 import * as layout from '../../src/layout'
 import { countsText } from '../views'
@@ -33,7 +33,8 @@ const currentSearch = () => currentLocation?.search
 const index = () => within(document.getElementById('concept-results')!)
 const details = () => within(document.getElementById('details')!)
 const counts = () => document.querySelector('.graph-counts')!.textContent
-const countsFor = (settings: Partial<ViewSettings>) => countsText(concepts, implications, settings)
+const countsFor = (settings: Partial<ViewSettings>) => countsText(concepts, implications, separations, settings)
+const fullCounts = `${concepts.length} concepts${implications.length} results${separations.length} separations`
 const search = () => screen.getByRole('searchbox', { name: 'Search concepts' })
 
 async function selectConcept(user: ReturnType<typeof userEvent.setup>, name: string) {
@@ -48,7 +49,7 @@ describe('Graph concept index', () => {
   it('lists every concept and counts the full graph', () => {
     renderGraphPage()
     expect(index().getAllByRole('button')).toHaveLength(concepts.length)
-    expect(counts()).toBe(`${concepts.length} concepts${implications.length} results`)
+    expect(counts()).toBe(fullCounts)
     expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
   })
 
@@ -125,6 +126,39 @@ describe('Graph details', () => {
     expect(details().getByRole('heading', { level: 3, name: 'Universal one-way hash functions' })).toHaveFocus()
   })
 
+  it('opens a separation with the reductions it rules out and its reference', async () => {
+    const user = renderGraphPage('/graph?separation=owf-not-to-crhf')
+    expect(details().getByRole('heading', { level: 3, name: 'Collision-resistant hash functions' })).toBeInTheDocument()
+    expect(details().getByText('Separation')).toBeInTheDocument()
+    expect(details().getByText('Relativizing separation.')).toBeInTheDocument()
+    expect(details().getByRole('heading', { name: 'Premise' })).toBeInTheDocument()
+    const reference = details().getByRole('heading', { name: 'Separation reference' }).closest('section')!
+    expect(reference).toHaveTextContent('Finding Collisions on a One-Way Street')
+    expect(within(reference).getByRole('link', { name: /Open paper/ })).toHaveAttribute('href', 'https://doi.org/10.1007/BFb0054137')
+    expect(details().getByRole('link', { name: 'Suggest a correction' })).toHaveAttribute('href', '/suggest?edit=owf-not-to-crhf')
+
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    await user.click(details().getByRole('button', { name: 'Copy BibTeX' }))
+    expect(writeText).toHaveBeenLastCalledWith(expect.stringMatching(/^% One-way functions ↛ Collision-resistant hash functions: /))
+
+    await user.click(details().getByRole('button', { name: 'One-way functions' }))
+    expect(details().getByRole('heading', { level: 3, name: 'One-way functions' })).toHaveFocus()
+  })
+
+  it('lists the separations into and out of a concept', async () => {
+    const user = renderGraphPage()
+    await selectConcept(user, 'Collision-resistant hash functions')
+    const notImplied = details().getByRole('heading', { name: 'Not implied by' }).closest('section')!
+    const owf = within(notImplied).getByRole('button', { name: /One-way functions/ })
+    expect(owf).toHaveTextContent('Relativizing')
+    expect(details().queryByRole('heading', { name: 'Does not imply' })).not.toBeInTheDocument()
+
+    await user.click(owf)
+    expect(details().getByRole('heading', { level: 3, name: 'Collision-resistant hash functions' })).toHaveFocus()
+    expect(details().getByText('Separation')).toBeInTheDocument()
+    await waitFor(() => expect(currentSearch()).toBe('?separation=owf-not-to-crhf'))
+  })
+
   it('labels a single premise and clears the selection', async () => {
     const user = renderGraphPage()
     await selectConcept(user, 'Pseudorandom permutations')
@@ -163,7 +197,7 @@ describe('Graph focus', () => {
 
     await user.click(screen.getByRole('button', { name: 'Full graph' }))
     expect(screen.queryByRole('combobox', { name: 'Direction' })).not.toBeInTheDocument()
-    expect(counts()).toBe(`${concepts.length} concepts${implications.length} results`)
+    expect(counts()).toBe(fullCounts)
   })
 
   it('keeps an implication selected while the traversal still shows it', async () => {
@@ -195,6 +229,20 @@ describe('Graph focus', () => {
     expect(details().getByRole('heading', { level: 3, name: 'One-way functions' })).toBeInTheDocument()
     expect(direction).toHaveValue('both')
     expect(counts()).toBe(countsFor({ focusId: 'owf', depth: 1 }))
+  })
+
+  it('widens the direction to show a separation opened from the details', async () => {
+    const user = renderGraphPage()
+    await selectConcept(user, 'Collision-resistant hash functions')
+    await user.click(screen.getByRole('button', { name: 'Focus' }))
+    const direction = screen.getByRole('combobox', { name: 'Direction' })
+    await user.selectOptions(direction, 'outgoing')
+
+    const notImplied = details().getByRole('heading', { name: 'Not implied by' }).closest('section')!
+    await user.click(within(notImplied).getByRole('button', { name: /One-way functions/ }))
+    expect(details().getByText('Separation')).toBeInTheDocument()
+    expect(direction).toHaveValue('both')
+    expect(counts()).toBe(countsFor({ focusId: 'crhf' }))
   })
 
   it('closes an implication when entering a focus that does not contain it', async () => {
@@ -230,10 +278,12 @@ describe('Graph display settings', () => {
     expect(screen.getByRole('button', { name: 'Focus' })).toBeDisabled()
     expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
 
-    const hiddenResults = implications.filter(({ premises, conclusion }) =>
-      [...premises, conclusion].some((id) => assumptions.some((assumption) => assumption.id === id)))
+    const usesAssumption = ({ premises, conclusion }: { premises: string[]; conclusion: string }) =>
+      [...premises, conclusion].some((id) => assumptions.some((assumption) => assumption.id === id))
+    const shownResults = implications.filter((result) => !usesAssumption(result)).length
+    const shownSeparations = separations.filter((result) => !usesAssumption(result)).length
     expect(counts()).toBe(
-      `${concepts.length - assumptions.length} concepts${implications.length - hiddenResults.length} results`,
+      `${concepts.length - assumptions.length} concepts${shownResults} results${shownSeparations} separations`,
     )
   })
 
@@ -313,11 +363,36 @@ describe('Graph display settings', () => {
     expect(counts()).toBe(countsFor({}))
   })
 
-  it('shows the random oracle model and machine-checked proofs in the legend', () => {
+  it('shows the random oracle model, machine-checked proofs and separations in the legend', () => {
     renderGraphPage()
     const legend = screen.getByRole('group', { name: 'Graph legend' })
     expect(within(legend).getByText('ROM')).toBeInTheDocument()
     expect(within(legend).getByText('Machine-checked proof').querySelector('.seal')).not.toBeNull()
+    expect(within(legend).getByText('Separation').querySelector('.strike-icon')).not.toBeNull()
+  })
+
+  it('hides separations with the Separations setting and closes a selected one', async () => {
+    const user = renderGraphPage('/graph?separation=owf-not-to-crhf')
+    expect(details().getByText('Separation')).toBeInTheDocument()
+
+    await openDisplay(user)
+    await user.click(screen.getByRole('checkbox', { name: 'Separations' }))
+    expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
+    expect(counts()).toBe(`${concepts.length} concepts${implications.length} results`)
+    expect(counts()).toBe(countsFor({ separations: false }))
+    await waitFor(() => expect(currentSearch()).toBe('?sep=0'))
+  })
+
+  it('shows separations again for a separation opened from the details', async () => {
+    const user = renderGraphPage('/graph?sep=0')
+    await selectConcept(user, 'One-way functions')
+    const separated = details().getByRole('heading', { name: 'Does not imply' }).closest('section')!
+    await user.click(within(separated).getByRole('button', { name: /Collision-resistant hash functions/ }))
+
+    expect(details().getByText('Separation')).toBeInTheDocument()
+    await openDisplay(user)
+    expect(screen.getByRole('checkbox', { name: 'Separations' })).toBeChecked()
+    expect(counts()).toBe(fullCounts)
   })
 
   it('does not report an empty graph while the layout is computed', async () => {
@@ -367,7 +442,7 @@ describe('Graph display settings', () => {
 
     expect(index().getByRole('status')).toHaveTextContent('Enable a concept type in Display.')
     expect(await screen.findByText('No visible concepts')).toBeInTheDocument()
-    expect(counts()).toBe('0 concepts0 results')
+    expect(counts()).toBe('0 concepts0 results0 separations')
   })
 
   it('switches the layout orientation', async () => {
@@ -406,7 +481,7 @@ describe('Shareable views', () => {
 
   it('ignores unknown concepts in a link', () => {
     renderGraphPage('/graph?focus=unknown&concept=missing')
-    expect(counts()).toBe(`${concepts.length} concepts${implications.length} results`)
+    expect(counts()).toBe(fullCounts)
     expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
   })
 
@@ -429,7 +504,9 @@ describe('Shareable views', () => {
 
     await user.click(screen.getByText('Export'))
     await user.click(screen.getByRole('button', { name: /^Copy BibTeX \d+ references$/ }))
-    expect(writeText).toHaveBeenLastCalledWith(expect.stringContaining(`% ImpliCrypt view with ${implications.length} results`))
+    expect(writeText).toHaveBeenLastCalledWith(
+      expect.stringContaining(`% ImpliCrypt view with ${implications.length + separations.length} results`),
+    )
     expect(writeText.mock.lastCall![0]).toContain('result=ddh-and-uowhf-to-ind-cca2')
 
     await user.click(screen.getByRole('button', { name: 'Copy link to this view' }))

@@ -3,7 +3,7 @@ import { ArrowRight, BookOpen, Code, Crosshair } from 'lucide-react'
 import { Link } from 'react-router'
 import contributorSummary from 'virtual:contributors'
 import { referenceCount } from './bibtex'
-import { citationLabel, conceptAcronym, conceptById, implicationById, implications } from './catalog'
+import { citationLabel, conceptAcronym, conceptById, implicationById, implications, separations } from './catalog'
 import type { Concept, ConceptKind } from './catalog'
 import { ConceptCard } from './ConceptCard'
 import { Contributors } from './Contributors'
@@ -94,8 +94,9 @@ export function About() {
             <h1 id="about-title"><span className="expressive-italic">ImpliCrypt</span></h1>
             <p className="lead">
               ImpliCrypt is an interactive reference for proven implications between cryptographic
-              primitives and hardness assumptions. Each implication links to the paper that proves it
-              and points to the theorem, section or page where the proof appears.
+              primitives and hardness assumptions, and for the separations that rule some out. Each result
+              links to the paper that proves it and points to the theorem, section or page where the proof
+              appears.
             </p>
             <div className="hero-actions">
               <Link className="about-cta" to="/graph">Open the graph <ArrowRight size={16} aria-hidden="true" /></Link>
@@ -124,6 +125,12 @@ export function About() {
             </>}>
               AND joins premises that are all required together for a single result.
             </LegendTile>
+            <LegendTile title="Separations" sample={<>
+              <SampleNode kind="primitive" acronym="OWF" /><SampleEdge struck /><SampleNode kind="primitive" acronym="CRHF" />
+            </>}>
+              A struck arrow is a separation: a paper shows that no construction of the stated kind, such as a
+              black-box one, gets from the premise to the conclusion.
+            </LegendTile>
             <LegendTile title="Focus" sample={<span className="sample-pill"><Crosshair size={16} aria-hidden="true" /> Focus</span>}>
               Select a concept and use Focus to follow incoming or outgoing paths, with a chosen direction
               and number of steps.
@@ -135,7 +142,7 @@ export function About() {
         </Section>
 
         <Section id="contribute-title" title="Contribute">
-          <Contributors summary={contributorSummary} papers={referenceCount(implications)}>
+          <Contributors summary={contributorSummary} papers={referenceCount([...implications, ...separations])}>
             <p>
               ImpliCrypt rests on two assumptions: the people who add, check and build its results, and the
               papers that prove them. It is open source under the{' '}

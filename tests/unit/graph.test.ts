@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { concepts as catalogConcepts, implications as catalogImplications } from '../../src/catalog'
-import type { Concept, ConceptKind, Implication } from '../../src/catalog'
+import {
+  concepts as catalogConcepts, implications as catalogImplications, separations as catalogSeparations,
+} from '../../src/catalog'
+import type { Concept, ConceptKind, Implication, Separation } from '../../src/catalog'
 import { visibleGraph } from '../../src/graph'
 import type { GraphView, ViewSettings } from '../../src/graph'
 import { allSettings } from '../views'
@@ -16,6 +18,17 @@ function implication(premises: string[], conclusion: string): Implication {
     conclusion,
     statement: `${premises.join(' and ')} imply ${conclusion}`,
     paper: { title: 'Paper', authors: ['Ada Lovelace'], year: 2000, url: 'https://example.org', locator: 'Theorem 1' },
+  }
+}
+
+function separation(premises: string[], conclusion: string): Separation {
+  return {
+    id: `${premises.join('-and-')}-not-to-${conclusion}`,
+    premises,
+    conclusion,
+    statement: `${premises.join(' and ')} do not imply ${conclusion}`,
+    reduction: 'fully-black-box',
+    paper: { title: 'Paper', authors: ['Ada Lovelace'], year: 2000, url: 'https://example.org', locator: 'Theorem 2' },
   }
 }
 
@@ -172,6 +185,71 @@ describe('visibleGraph with focus', () => {
   })
 })
 
+describe('visibleGraph with separations', () => {
+  // The graph above with g → i and the separations b ↛ g, g ↛ f, e ↛ c, h ↛ b and b ∧ d ↛ i, where h is an
+  // assumption.
+  const extended = [...concepts, concept('g'), concept('h', 'assumption'), concept('i')]
+  const linked = [...implications, implication(['g'], 'i')]
+  const separations = [
+    separation(['b'], 'g'), separation(['g'], 'f'), separation(['e'], 'c'), separation(['h'], 'b'), separation(['b', 'd'], 'i'),
+  ]
+  function separated(settings: Partial<ViewSettings> = {}, concepts = extended) {
+    const graph = visibleGraph(concepts, linked, { ...allSettings, ...settings }, separations)
+    return { ...ids(graph), separations: graph.separations.map(({ id }) => id).sort() }
+  }
+  const all = ['b-and-d-not-to-i', 'b-not-to-g', 'e-not-to-c', 'g-not-to-f', 'h-not-to-b']
+
+  it('shows every separation in the full view, and none when they are switched off', () => {
+    expect(separated().separations).toEqual(all)
+    expect(separated({ separations: true }).separations).toEqual(all)
+    const hidden = separated({ separations: false })
+    expect(hidden.separations).toEqual([])
+    expect(hidden.concepts).toEqual(separated().concepts)
+    expect(hidden.implications).toEqual(separated().implications)
+  })
+
+  it('hides a separation when a display setting hides one of its concepts', () => {
+    expect(separated({ kinds: new Set(['primitive']) }).separations).toEqual(['b-and-d-not-to-i', 'b-not-to-g', 'e-not-to-c'])
+    const quantum = extended.map((entry) => entry.id === 'h' ? { ...entry, quantum: 'broken-by-shor' as const } : entry)
+    expect(separated({ quantumBroken: false }, quantum).separations).not.toContain('h-not-to-b')
+    expect(separated({ quantumBroken: true }, quantum).separations).toContain('h-not-to-b')
+  })
+
+  it('adds the conclusion of a separation from the focus in outgoing focus without following it', () => {
+    expect(separated({ focusId: 'b', direction: 'outgoing' })).toEqual({
+      // g → i is not followed, since only a separation reaches g, and g ↛ f is left out for the same reason.
+      concepts: ['b', 'c', 'd', 'e', 'f', 'g', 'i'],
+      implications: ['b-and-d-to-e', 'b-to-c', 'c-to-b', 'e-to-f'],
+      context: ['d'],
+      // e ↛ c joins two concepts that the implications already reach.
+      separations: ['b-and-d-not-to-i', 'b-not-to-g', 'e-not-to-c'],
+    })
+  })
+
+  it('adds the premises of a separation into the focus in incoming focus', () => {
+    expect(separated({ focusId: 'b', direction: 'incoming' })).toEqual({
+      concepts: ['a', 'b', 'c', 'h'],
+      implications: ['a-to-b', 'b-to-c', 'c-to-b'],
+      context: [],
+      separations: ['h-not-to-b'],
+    })
+  })
+
+  it('shows the other premises of a joint separation from the focus as context', () => {
+    expect(separated({ focusId: 'd', direction: 'outgoing', depth: 1 })).toEqual({
+      concepts: ['b', 'd', 'e', 'i'],
+      implications: ['b-and-d-to-e'],
+      context: ['b'],
+      separations: ['b-and-d-not-to-i'],
+    })
+  })
+
+  it('combines both directions around the focus', () => {
+    expect(separated({ focusId: 'b', direction: 'both', depth: 1 }).separations)
+      .toEqual(['b-and-d-not-to-i', 'b-not-to-g', 'e-not-to-c', 'h-not-to-b'])
+  })
+})
+
 describe('visibleGraph on the bundled catalog', () => {
   const settings = allSettings
 
@@ -200,6 +278,14 @@ describe('visibleGraph on the bundled catalog', () => {
     })
     expect(focused.context).toEqual(new Set())
     expect(focused.implications.map(({ id }) => id)).not.toContain('ddh-and-uowhf-to-ind-cca2')
+  })
+
+  it('shows the separations from OWF in outgoing focus', () => {
+    const graph = visibleGraph(catalogConcepts, catalogImplications, {
+      ...settings, focusId: 'owf', direction: 'outgoing',
+    }, catalogSeparations)
+    expect(graph.separations.map(({ id }) => id)).toContain('owf-not-to-crhf')
+    expect(graph.concepts.map(({ id }) => id)).toContain('crhf')
   })
 
   it('includes both directions of the OWF ⇄ PRG equivalence', () => {

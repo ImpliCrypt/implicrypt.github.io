@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { citationLabel, conceptById, concepts, implicationById, implications } from '../../src/catalog'
+import {
+  citationLabel, conceptById, concepts, implicationById, implications, isSeparation, reductionLabel, separationById,
+  separations,
+} from '../../src/catalog'
 import type { Implication } from '../../src/catalog'
 
 function withAuthors(...authors: string[]): Implication {
@@ -27,27 +30,43 @@ describe('citationLabel', () => {
 })
 
 describe('bundled catalog', () => {
-  it('loads every concept and implication record', () => {
+  it('loads every concept, implication and separation record', () => {
     expect(concepts.length).toBe(Object.keys(import.meta.glob('../../data/concepts/*.json')).length)
     expect(implications.length).toBe(Object.keys(import.meta.glob('../../data/implications/*.json')).length)
+    expect(separations.length).toBe(Object.keys(import.meta.glob('../../data/separations/*.json')).length)
+    expect(separations.length).toBeGreaterThan(0)
   })
 
-  it('sorts concepts by name and implications by ID', () => {
+  it('sorts concepts by name, and implications and separations by ID', () => {
     const names = concepts.map(({ name }) => name)
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
-    const ids = implications.map(({ id }) => id)
-    expect(ids).toEqual([...ids].sort((a, b) => a.localeCompare(b)))
+    for (const results of [implications, separations]) {
+      const ids = results.map(({ id }) => id)
+      expect(ids).toEqual([...ids].sort((a, b) => a.localeCompare(b)))
+    }
   })
 
-  it('indexes every record by a unique ID', () => {
+  it('indexes every record by an ID unique across concepts, implications and separations', () => {
     expect(conceptById.size).toBe(concepts.length)
     expect(implicationById.size).toBe(implications.length)
+    expect(separationById.size).toBe(separations.length)
     for (const concept of concepts) expect(conceptById.get(concept.id)).toBe(concept)
     for (const result of implications) expect(implicationById.get(result.id)).toBe(result)
+    for (const result of separations) expect(separationById.get(result.id)).toBe(result)
+    const ids = [...concepts, ...implications, ...separations].map(({ id }) => id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('tells separations from implications', () => {
+    for (const result of implications) expect(isSeparation(result)).toBe(false)
+    for (const result of separations) {
+      expect(isSeparation(result)).toBe(true)
+      expect(reductionLabel(result.reduction)).toMatch(/^(Fully black-box|Semi-black-box|Relativizing)$/)
+    }
   })
 
   it('references only known concepts', () => {
-    for (const { id, premises, conclusion } of implications) {
+    for (const { id, premises, conclusion } of [...implications, ...separations]) {
       for (const reference of [...premises, conclusion]) {
         expect(conceptById.has(reference), `${id} references ${reference}`).toBe(true)
       }
@@ -61,7 +80,7 @@ describe('bundled catalog', () => {
     }
   })
 
-  it('produces a citation label for every implication', () => {
-    for (const result of implications) expect(citationLabel(result)).toMatch(/^\S+( et al\.)? \d+$/)
+  it('produces a citation label for every implication and separation', () => {
+    for (const result of [...implications, ...separations]) expect(citationLabel(result)).toMatch(/^\S+( et al\.)? \d+$/)
   })
 })

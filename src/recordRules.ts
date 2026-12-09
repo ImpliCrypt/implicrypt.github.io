@@ -1,9 +1,9 @@
-// Rules that implication records follow, shared by `scripts/validate-data.ts` and the Suggest a result form.
-// They mirror `data/schema/`, and `tests/unit/recordRules.test.ts` checks that they agree. This module has no runtime
-// imports, so the validator can run it directly in Node.
-import type { Paper, ProofTool } from './model'
+// Rules that implication and separation records follow, shared by `scripts/validate-data.ts` and the Suggest a
+// result form. They mirror `data/schema/`, and `tests/unit/recordRules.test.ts` checks that they agree. This module
+// has no runtime imports, so the validator can run it directly in Node.
+import type { Paper, ProofTool, ReductionClass } from './model'
 
-/** Concept and implication IDs: lowercase words joined by hyphens. */
+/** Concept, implication and separation IDs: lowercase words joined by hyphens. */
 export const idPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /** A DOI without the resolver prefix, such as `10.1007/BFb0055717`. */
@@ -17,6 +17,11 @@ export const paperTypes = ['article', 'inproceedings', 'book', 'techreport', 'mi
 export const proofTools = [
   'CertiCrypt', 'EasyCrypt', 'CryptHOL', 'SSProve', 'FCF', 'Coq', 'Isabelle/HOL', 'Lean',
 ] as const satisfies readonly ProofTool[]
+
+/** The classes of reductions a separation can rule out, from the weakest claim to the strongest. */
+export const reductionClasses = [
+  'fully-black-box', 'semi-black-box', 'relativizing',
+] as const satisfies readonly ReductionClass[]
 
 /** Whether a paper or proof link is a valid HTTPS URL without credentials. */
 export function isPaperUrl(value: string): boolean {

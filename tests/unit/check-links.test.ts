@@ -34,6 +34,7 @@ describe('collectLinks', () => {
   beforeEach(async () => {
     data = await mkdtemp(join(tmpdir(), 'implicrypt-links-'))
     await mkdir(join(data, 'implications'))
+    await mkdir(join(data, 'separations'))
   })
 
   afterEach(async () => {
@@ -51,9 +52,14 @@ describe('collectLinks', () => {
     ))
     await writeFile(join(data, 'implications/b.json'), JSON.stringify(implication('b', 'https://example.org/paper.pdf')))
     await writeFile(join(data, 'implications/notes.txt'), 'ignored')
+    await writeFile(join(data, 'separations/c.json'), JSON.stringify(
+      implication('c', 'https://example.org/paper.pdf', { reduction: 'fully-black-box' }),
+    ))
 
     expect(await collectLinks(data)).toEqual(new Map([
-      ['https://example.org/paper.pdf', ['data/implications/a.json /paper/url', 'data/implications/b.json /paper/url']],
+      ['https://example.org/paper.pdf', [
+        'data/implications/a.json /paper/url', 'data/implications/b.json /paper/url', 'data/separations/c.json /paper/url',
+      ]],
       ['https://example.org/formal.pdf', ['data/implications/a.json /mechanization/paper/url']],
       ['https://example.org/proof', ['data/implications/a.json /mechanization/artifact']],
     ]))

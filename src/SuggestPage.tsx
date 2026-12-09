@@ -5,18 +5,19 @@ import { ChevronRight, Copy, Download, ExternalLink, Plus, X } from 'lucide-reac
 import { useSearchParams } from 'react-router'
 import {
   citationLabel, conceptAcronym, conceptById, conceptKinds, conceptName, concepts, implicationById, kindLabel,
+  reductionLabel, separationById,
 } from './catalog'
-import type { Concept, Implication } from './catalog'
+import type { Concept, ReductionClass, Result } from './catalog'
 import { CopyButton, downloadText } from './ExportMenu'
 import { ExternalAnchor } from './ExternalAnchor'
 import { InPageLink } from './InPageLink'
-import { paperTypes, proofTools } from './recordRules'
+import { paperTypes, proofTools, reductionClasses } from './recordRules'
 import { SiteHeader, repositoryUrl } from './SiteHeader'
 import {
-  buildImplication, changedFields, draftFromImplication, draftIssues, editResultUrl, emptyDraft, newResultUrl,
-  recordJson, recordPath, suggestedId,
+  buildRecord, changedFields, draftFromResult, draftIssues, editResultUrl, emptyDraft, newResultUrl, recordJson,
+  recordPath, relationOf, suggestedId,
 } from './suggestion'
-import type { PaperDraft, PaperType, ResultDraft } from './suggestion'
+import type { PaperDraft, PaperType, Relation, ResultDraft } from './suggestion'
 
 type FormControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 
@@ -39,6 +40,12 @@ const paperTypeLabels: Record<PaperType, string> = {
   book: 'Book',
   techreport: 'Technical report',
   misc: 'Other',
+}
+
+const reductionHints: Record<ReductionClass, string> = {
+  'fully-black-box': 'The construction uses the premise, and its security proof uses the adversary, only as black boxes.',
+  'semi-black-box': 'The construction uses the premise only as a black box; its security proof may use the adversary’s code.',
+  relativizing: 'An oracle makes the premise hold and the conclusion fail, which rules out every relativizing proof.',
 }
 
 /** The bibliographic fields that sit in a collapsed section. */
@@ -169,11 +176,13 @@ type Outcome =
   | { type: 'copied' | 'copy-failed'; url: string }
   | { type: 'unchanged' }
 
-const catalogIds = { concepts: conceptById, implications: implicationById }
+const relationOptions: [Relation, string][] = [['implication', 'Implication'], ['separation', 'Separation']]
+
+const catalogIds = { concepts: conceptById, implications: implicationById, separations: separationById }
 
 /** The form for a new result, or for a correction of `original`. */
-function SuggestForm({ original }: { original?: Implication }) {
-  const [draft, setDraft] = useState<ResultDraft>(() => original ? draftFromImplication(original) : emptyDraft())
+function SuggestForm({ original }: { original?: Result }) {
+  const [draft, setDraft] = useState<ResultDraft>(() => original ? draftFromResult(original) : emptyDraft())
   const [autoId, setAutoId] = useState(!original)
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set())
   const [submitted, setSubmitted] = useState(false)
@@ -185,7 +194,7 @@ function SuggestForm({ original }: { original?: Implication }) {
   }))
   const summary = useRef<HTMLDivElement>(null)
 
-  const record = useMemo(() => buildImplication(draft), [draft])
+  const record = useMemo(() => buildRecord(draft), [draft])
   const json = recordJson(record)
   const issues = useMemo(() => draftIssues(draft, { ...catalogIds, editing: original?.id }), [draft, original])
   const issueByField = new Map(issues.map(({ field, message }) => [field, message]))
@@ -211,9 +220,9 @@ function SuggestForm({ original }: { original?: Implication }) {
     setOutcome(null)
   }
 
-  /** Keeps the ID in step with the premises and conclusion until the reader edits it. */
+  /** Keeps the ID in step with the premises, conclusion and kind of result until the reader edits it. */
   function withId(next: ResultDraft) {
-    return autoId ? { ...next, id: suggestedId(next.premises, next.conclusion) } : next
+    return autoId ? { ...next, id: suggestedId(next.premises, next.conclusion, next.relation) } : next
   }
 
   function focusField(path: string) {
@@ -263,7 +272,7 @@ function SuggestForm({ original }: { original?: Implication }) {
       setOutcome({ type: 'opened', url: link.url })
       return
     }
-    const url = original ? editResultUrl(original.id) : link.url
+    const url = original ? editResultUrl(original.id, relationOf(original)) : link.url
     try {
       await navigator.clipboard.writeText(json)
       setOutcome({ type: 'copied', url })
@@ -273,7 +282,8 @@ function SuggestForm({ original }: { original?: Implication }) {
   }
 
   const single = draft.premises.length === 1
-  const path = recordPath(record.id)
+  const separation = draft.relation === 'separation'
+  const path = recordPath(record.id, draft.relation)
 
   return (
     <div className="suggest-layout">
@@ -293,10 +303,29 @@ function SuggestForm({ original }: { original?: Implication }) {
 
         <section className="form-section" aria-labelledby="suggest-section-result">
           <h2 id="suggest-section-result">Result</h2>
+          {!original && (
+            <fieldset className="form-field relation-field" aria-describedby="suggest-relation-hint">
+              <legend>Kind of result</legend>
+              <p className="field-hint" id="suggest-relation-hint">
+                A separation shows that the premises do not imply the conclusion through a class of reductions.
+              </p>
+              <div className="relation-options">
+                {relationOptions.map(([value, label]) => (
+                  <label key={value} className="check-field">
+                    <input type="radio" name="suggest-relation" value={value} checked={draft.relation === value}
+                      onChange={() => update((current) => withId({ ...current, relation: value }))} />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <fieldset className="form-field premises-field" aria-describedby="suggest-premises-hint">
             <legend>{single ? 'Premise' : 'Premises'}</legend>
             <p className="field-hint" id="suggest-premises-hint">
-              List every premise the proof needs together. The graph joins several premises with an AND node.
+              {separation
+                ? 'List every premise that, even together with the others, does not yield the conclusion. The graph joins several premises with an AND node.'
+                : 'List every premise the proof needs together. The graph joins several premises with an AND node.'}
             </p>
             <ul className="premise-rows">
               {draft.premises.map((premise, index) => {
@@ -326,7 +355,8 @@ function SuggestForm({ original }: { original?: Implication }) {
             </button>
           </fieldset>
 
-          <Field {...field('conclusion')} label="Conclusion" hint="What the premises imply.">
+          <Field {...field('conclusion')} label="Conclusion"
+            hint={separation ? 'What the premises do not imply.' : 'What the premises imply.'}>
             {(control) => (
               <ConceptSelect {...control} value={draft.conclusion}
                 onChange={(id) => update((current) => withId({ ...current, conclusion: id }))} />
@@ -337,24 +367,39 @@ function SuggestForm({ original }: { original?: Implication }) {
             <ExternalAnchor href={`${repositoryUrl}/blob/main/CONTRIBUTING.md#adding-a-concept`}>guide to adding a concept</ExternalAnchor>.
           </p>
 
-          <Field {...field('statement')} label="Statement"
-            hint="One or two sentences. State any conditions on parameters, security notions or adversary models.">
+          <Field {...field('statement')} label="Statement" hint={separation
+            ? 'One or two sentences. Name the constructions ruled out, and say so when the paper separates a stronger premise or a weaker conclusion.'
+            : 'One or two sentences. State any conditions on parameters, security notions or adversary models.'}>
             {(control) => (
               <textarea rows={4} {...control} value={draft.statement}
                 onChange={(event) => update((current) => ({ ...current, statement: event.target.value }))} />
             )}
           </Field>
 
-          <div className="form-field">
-            <label className="check-field">
-              <input type="checkbox" checked={draft.randomOracle} aria-describedby="suggest-model-hint"
-                onChange={(event) => update((current) => ({ ...current, randomOracle: event.target.checked }))} />
-              The proof uses the random oracle model
-            </label>
-            <p className="field-hint" id="suggest-model-hint">
-              Say so in the statement too. The graph marks the result with a ROM badge.
-            </p>
-          </div>
+          {separation ? (
+            <Field {...field('reduction')} label="Ruled-out reductions" hint={draft.reduction
+              ? reductionHints[draft.reduction]
+              : 'The strongest class the paper rules out. Choose fully black-box when the paper does not say.'}>
+              {(control) => (
+                <select {...control} value={draft.reduction}
+                  onChange={(event) => update((current) => ({ ...current, reduction: event.target.value as ResultDraft['reduction'] }))}>
+                  <option value="">Choose a class of reductions</option>
+                  {reductionClasses.map((reduction) => <option key={reduction} value={reduction}>{reductionLabel(reduction)}</option>)}
+                </select>
+              )}
+            </Field>
+          ) : (
+            <div className="form-field">
+              <label className="check-field">
+                <input type="checkbox" checked={draft.randomOracle} aria-describedby="suggest-model-hint"
+                  onChange={(event) => update((current) => ({ ...current, randomOracle: event.target.checked }))} />
+                The proof uses the random oracle model
+              </label>
+              <p className="field-hint" id="suggest-model-hint">
+                Say so in the statement too. The graph marks the result with a ROM badge.
+              </p>
+            </div>
+          )}
 
           <Field {...field('id')} label="Record ID" hint={original
             ? 'The ID names the file, so a correction keeps it.'
@@ -379,7 +424,7 @@ function SuggestForm({ original }: { original?: Implication }) {
             onBibliographyToggle={(open) => setBibliographyOpen((current) => ({ ...current, paper: open }))} />
         </section>
 
-        <section className="form-section" aria-labelledby="suggest-section-mechanization">
+        {!separation && <section className="form-section" aria-labelledby="suggest-section-mechanization">
           <h2 id="suggest-section-mechanization">Machine-checked proof <span className="optional">(optional)</span></h2>
           <div className="form-field">
             <label className="check-field">
@@ -428,7 +473,7 @@ function SuggestForm({ original }: { original?: Implication }) {
               </Field>
             </>
           )}
-        </section>
+        </section>}
 
         <div className="suggest-submit">
           {original && (
@@ -495,14 +540,14 @@ function SuggestForm({ original }: { original?: Implication }) {
 }
 
 /** A result in words, such as "from Decisional Diffie–Hellman and … to IND-CCA2 public-key encryption". */
-function fromTo(result: Implication) {
+function fromTo(result: Result) {
   return `from ${result.premises.map(conceptName).join(' and ')} to ${conceptName(result.conclusion)}`
 }
 
 export function SuggestPage() {
   const [params] = useSearchParams()
   const editId = params.get('edit')
-  const original = editId ? implicationById.get(editId) : undefined
+  const original = editId ? implicationById.get(editId) ?? separationById.get(editId) : undefined
   const title = original ? 'Suggest a correction' : 'Suggest a result'
 
   useEffect(() => {
@@ -521,14 +566,14 @@ export function SuggestPage() {
           <h1>{title}</h1>
           {original ? (
             <p className="lead">
-              Correct the implication {fromTo(original)} ({citationLabel(original)}). Edit the fields, then copy the
-              JSON into the file on GitHub to propose the change. Reviewers check it against the cited proof.
+              Correct the {relationOf(original)} {fromTo(original)} ({citationLabel(original)}). Edit the fields, then
+              copy the JSON into the file on GitHub to propose the change. Reviewers check it against the cited proof.
             </p>
           ) : (
             <p className="lead">
-              Describe a proven implication between concepts in the catalog. The form checks each field, writes the
-              JSON record and opens it on GitHub, ready for a pull request. Reviewers check the claim against the
-              cited proof.
+              Describe a proven implication between concepts in the catalog, or a separation that rules one out. The
+              form checks each field, writes the JSON record and opens it on GitHub, ready for a pull request.
+              Reviewers check the claim against the cited proof.
             </p>
           )}
           <p>GitHub asks you to fork the repository if you cannot write to it.</p>

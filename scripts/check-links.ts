@@ -2,8 +2,8 @@ import { appendFile, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import type { Implication } from '../src/catalog'
-import { dataDirectory, linkFields } from './catalog-files.ts'
+import type { Result } from '../src/catalog'
+import { dataDirectory, linkFields, resultDirectories } from './catalog-files.ts'
 
 // Checks that the paper and proof links in the catalog still respond. CI runs it on a schedule,
 // not on every push, because a third-party site being down should not block a pull request.
@@ -30,16 +30,18 @@ const USER_AGENT = 'ImpliCrypt link checker (+https://github.com/ImpliCrypt/impl
 /** Maps each link in the catalog, without its fragment, to the record fields that use it. */
 export async function collectLinks(data: string): Promise<Map<string, string[]>> {
   const links = new Map<string, string[]>()
-  const files = (await readdir(join(data, 'implications'))).filter((name) => name.endsWith('.json')).sort()
-  for (const name of files) {
-    const file = `data/implications/${name}`
-    const implication = JSON.parse(await readFile(join(data, 'implications', name), 'utf8')) as Implication
-    for (const [path, value] of linkFields(implication)) {
-      const url = new URL(value)
-      url.hash = ''
-      const locations = links.get(url.href) ?? []
-      locations.push(`${file} ${path}`)
-      links.set(url.href, locations)
+  for (const directory of resultDirectories) {
+    const files = (await readdir(join(data, directory))).filter((name) => name.endsWith('.json')).sort()
+    for (const name of files) {
+      const file = `data/${directory}/${name}`
+      const record = JSON.parse(await readFile(join(data, directory, name), 'utf8')) as Result
+      for (const [path, value] of linkFields(record)) {
+        const url = new URL(value)
+        url.hash = ''
+        const locations = links.get(url.href) ?? []
+        locations.push(`${file} ${path}`)
+        links.set(url.href, locations)
+      }
     }
   }
   return links

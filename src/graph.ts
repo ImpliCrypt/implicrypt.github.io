@@ -1,5 +1,5 @@
 import { isQuantumBroken, isRandomOracle } from './model'
-import type { Concept, ConceptKind, Implication } from './model'
+import type { Concept, ConceptKind, Implication, Result, Separation } from './model'
 
 export type Direction = 'incoming' | 'outgoing' | 'both'
 export type Depth = 1 | 2 | 3 | typeof Infinity
@@ -8,6 +8,7 @@ export type Orientation = 'LR' | 'TB'
 export interface GraphView {
   concepts: Concept[]
   implications: Implication[]
+  separations: Separation[]
   context: Set<string>
 }
 
@@ -20,6 +21,8 @@ export interface ViewSettings {
   randomOracle?: boolean
   /** Whether to include assumptions broken by Shor's algorithm and the results that use them. Defaults to true. */
   quantumBroken?: boolean
+  /** Whether to include separations. Defaults to true. */
+  separations?: boolean
 }
 
 /** Whether the kind and quantum display settings show a concept, before any focus applies. */
@@ -27,20 +30,26 @@ export function conceptVisible(concept: Concept, { kinds, quantumBroken = true }
   return kinds.has(concept.kind) && (quantumBroken || !isQuantumBroken(concept))
 }
 
+/**
+ * The concepts, implications and separations a view shows. Focus follows implications only: a separation says
+ * that a path does not exist, so it never leads further. It appears when the view already shows its concepts, or
+ * when it starts or ends at the focused concept in the chosen direction, which then adds its other concepts.
+ */
 export function visibleGraph(
   concepts: Concept[],
   implications: Implication[],
-  { kinds, focusId, direction, depth, randomOracle = true, quantumBroken = true }: ViewSettings,
+  { kinds, focusId, direction, depth, randomOracle = true, quantumBroken = true, separations: showSeparations = true }: ViewSettings,
+  separations: Separation[] = [],
 ): GraphView {
   const eligible = concepts.filter((concept) => conceptVisible(concept, { kinds, quantumBroken }))
   const eligibleIds = new Set(eligible.map(({ id }) => id))
-  const results = implications.filter(
-    (result) => (randomOracle || !isRandomOracle(result))
-      && eligibleIds.has(result.conclusion) && result.premises.every((id) => eligibleIds.has(id)),
-  )
+  const connectsEligible = (result: Result) =>
+    eligibleIds.has(result.conclusion) && result.premises.every((id) => eligibleIds.has(id))
+  const results = implications.filter((result) => (randomOracle || !isRandomOracle(result)) && connectsEligible(result))
+  const separationResults = showSeparations ? separations.filter(connectsEligible) : []
 
   if (!focusId || !eligibleIds.has(focusId)) {
-    return { concepts: eligible, implications: results, context: new Set() }
+    return { concepts: eligible, implications: results, separations: separationResults, context: new Set() }
   }
 
   const includedResults = new Set<string>()
@@ -82,11 +91,30 @@ export function visibleGraph(
 
   if (direction !== 'incoming') follow(focusId, 'outgoing')
   if (direction !== 'outgoing') follow(focusId, 'incoming')
+
+  // Decide on every separation against the concepts the implications reach, so the order of the records
+  // does not matter and the concepts a separation adds do not bring in further separations.
+  const reached = new Set([...visited, ...context])
+  const includedSeparations: Separation[] = []
+  for (const separation of separationResults) {
+    const outgoing = direction !== 'incoming' && separation.premises.includes(focusId)
+    const incoming = direction !== 'outgoing' && separation.conclusion === focusId
+    const shown = [...separation.premises, separation.conclusion].every((id) => reached.has(id))
+    if (!outgoing && !incoming && !shown) continue
+
+    includedSeparations.push(separation)
+    if (incoming) for (const premise of separation.premises) visited.add(premise)
+    if (outgoing) {
+      visited.add(separation.conclusion)
+      for (const premise of separation.premises) context.add(premise)
+    }
+  }
   for (const id of visited) context.delete(id)
 
   return {
     concepts: eligible.filter(({ id }) => visited.has(id) || context.has(id)),
     implications: results.filter(({ id }) => includedResults.has(id)),
+    separations: includedSeparations,
     context,
   }
 }

@@ -1,7 +1,7 @@
 import { escapeLatex } from './latex'
 import {
   andSize, conceptSize, edgeDash, edgeVariant, edgeWidth, isLongName, labelPadding, nodeCenter, sealCheck, sealGap,
-  sealSize,
+  sealSize, strikeEnds,
 } from './layout'
 import type { EdgeVariant, GraphEdge, GraphNode, Layout, PathCommand, Point } from './layout'
 import { conceptMeta, edgeMark, palette } from './exportStyle'
@@ -64,28 +64,33 @@ function conceptNode(node: GraphNode) {
 }
 
 function andNode(node: GraphNode) {
-  return `  \\node[andnode${node.data.randomOracle ? ', romand' : ''}] at ${coordinate(nodeCenter(node))} {AND};`
+  const style = node.data.separation ? ', separationand' : node.data.randomOracle ? ', romand' : ''
+  return `  \\node[andnode${style}] at ${coordinate(nodeCenter(node))} {AND};`
 }
 
 const edgeStyle: Record<EdgeVariant, string> = {
   premise: 'premise',
   'random-oracle': 'result, romresult',
   result: 'result',
+  separation: 'result, separation',
 }
 
 function edgePath(edge: GraphEdge) {
   const { data } = edge
   if (!data?.commands.length) return undefined
-  return `  \\draw[${edgeStyle[edgeVariant(data)]}] ${tikzPath(data.commands)}; % ${edge.id}`
+  const path = `  \\draw[${edgeStyle[edgeVariant(data)]}] ${tikzPath(data.commands)}; % ${edge.id}`
+  if (!data.strike) return path
+  const [start, end] = strikeEnds(data.strike)
+  return `${path}\n  \\draw[strike] ${coordinate(start)} -- ${coordinate(end)};`
 }
 
 function edgeLabel(edge: GraphEdge, edgeLabels: boolean, index: number) {
   const mark = edgeMark(edge, edgeLabels)
   if (!mark) return undefined
-  const { text, seal, point, randomOracle } = mark
+  const { text, seal, point, variant } = mark
   if (text === undefined) return `  \\pic at ${coordinate(point)} {sealring};`
 
-  const style = randomOracle ? 'romcitation' : 'citation'
+  const style = variant === 'random-oracle' ? 'romcitation' : variant === 'separation' ? 'separationcitation' : 'citation'
   if (!seal) return `  \\node[${style}] at ${coordinate(point)} {${labelText(text)}};`
   // The seal goes in a gap at the start of the label, as on the canvas.
   const name = `label${index}`
@@ -118,6 +123,11 @@ export function layoutToTikz(layout: Layout, { edgeLabels, shareUrl }: ExportOpt
     `  romresult/.style={draw=icromline, dash pattern=${dashPattern(edgeDash['random-oracle']!)}},`,
     `  romand/.style={draw=icromline},`,
     `  romcitation/.style={citation, draw=icromline, line width=0.5pt, fill=icromsoft, fill opacity=1, text=icrom},`,
+    `  separation/.style={draw=icseparationline, dash pattern=${dashPattern(edgeDash.separation!)}},`,
+    `  separationand/.style={draw=icseparationline},`,
+    `  separationcitation/.style={citation, draw=icseparationline, line width=0.5pt, fill=icseparationsoft, fill opacity=1,`,
+    `    text=icseparation},`,
+    `  strike/.style={draw=icseparationline, line width=${points(2.2)}, line cap=round},`,
     `  seal/.pic={`,
     `    \\fill[icverified] (0,0) circle (${number(r)}pt);`,
     `    \\draw[icverifiedink, line width=0.8pt, line cap=round, line join=round]`,
@@ -140,6 +150,9 @@ export function layoutToTikz(layout: Layout, { edgeLabels, shareUrl }: ExportOpt
     color('icrom', palette.rom),
     color('icromline', palette.romLine),
     color('icromsoft', palette.romSoft),
+    color('icseparation', palette.separation),
+    color('icseparationline', palette.separationLine),
+    color('icseparationsoft', palette.separationSoft),
     color('icverified', palette.verified),
     color('icverifiedink', palette.verifiedInk),
     ...layout.edges.map(edgePath),

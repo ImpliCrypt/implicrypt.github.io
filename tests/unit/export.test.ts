@@ -45,6 +45,23 @@ describe('SVG export', () => {
     expect(labels.querySelectorAll('circle')).toHaveLength(1)
   })
 
+  it('draws separations as dashed, struck arrows with their own marker and label colors', async () => {
+    const id = 'owf-not-to-crhf'
+    for (const edgeLabels of [false, true]) {
+      const layout = await layoutGraph(viewOf(id, 'owf-to-prg'), 'LR', edgeLabels)
+      const svg = parseSvg(layoutToSvg(layout, { edgeLabels, shareUrl }))
+      const arrow = svg.querySelector(`[data-id="${id}"]`)!
+      expect(arrow.getAttribute('marker-end')).toBe('url(#arrow-separation)')
+      expect(arrow.getAttribute('stroke-dasharray')).toBe('8 5')
+      expect(svg.querySelector('#arrow-separation')).not.toBeNull()
+      // The bar follows the arrow in the edges group.
+      expect(arrow.nextElementSibling?.getAttribute('d')).toMatch(/^M [\d.-]+ [\d.-]+ L [\d.-]+ [\d.-]+$/)
+      expect(svg.querySelector('desc')?.textContent).toContain('3 concepts and 1 results, with 1 separations')
+      const labels = svg.querySelector('.labels')!
+      expect(labels.textContent).toBe(edgeLabels ? 'Håstad et al. 1999Simon 1998 · Relativizing' : '')
+    }
+  })
+
   it('wraps concept names to the node width', () => {
     const name = 'Indistinguishability under adaptive chosen-ciphertext attack'
     const lines = wrapText(name, 180, 15)
@@ -55,6 +72,15 @@ describe('SVG export', () => {
 })
 
 describe('TikZ export', () => {
+  it('draws separations with their own style and a bar', async () => {
+    const layout = await layoutGraph(viewOf('owf-not-to-crhf'), 'LR', true)
+    const picture = layoutToTikz(layout, { edgeLabels: true, shareUrl })
+    expect(picture).toContain('\\definecolor{icseparationline}{HTML}{')
+    expect(picture).toMatch(/\\draw\[result, separation\] [^\n]+; % owf-not-to-crhf\n  \\draw\[strike\] \([\d.-]+,[\d.-]+\) -- \([\d.-]+,[\d.-]+\);/)
+    expect(picture).toContain('\\node[separationcitation] at')
+    expect(picture).toContain('Simon 1998 · Relativizing')
+  })
+
   it('turns quadratic curves into the equivalent cubic curves', () => {
     expect(tikzPath([
       { type: 'M', to: { x: 0, y: 0 } },
@@ -78,6 +104,7 @@ describe('TikZ export', () => {
     expect(picture).toContain('{\\footnotesize\\bfseries\\color{icassumption}DDH}\\\\Decisional Diffie--Hellman}')
     expect(picture).toMatch(/\\node\[citation\] \(label\d+\) at [^{]+\{\\hspace\*\{9pt\}Cramer et al\.\\ 1998\};/)
     expect(picture).toContain('{seal};')
+    expect(picture).not.toContain('\\draw[strike]')
     // Braces must balance, or LaTeX stops at the first unclosed group.
     let depth = 0
     for (const character of picture.replace(/\\[{}]/g, '')) {

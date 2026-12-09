@@ -40,6 +40,16 @@ const implication = (extra: object = {}) => ({
   ...extra,
 })
 
+const separation = (extra: object = {}) => ({
+  id: 'owf-not-to-prg',
+  premises: ['owf'],
+  conclusion: 'prg',
+  statement: 'One-way functions do not imply pseudorandom generators through black-box constructions.',
+  reduction: 'fully-black-box',
+  paper: { ...implication().paper, title: 'A separation', locator: 'Theorem 2' },
+  ...extra,
+})
+
 let data: string
 
 async function write(file: string, record: unknown) {
@@ -51,6 +61,7 @@ beforeEach(async () => {
   await cp(schemas, join(data, 'schema'), { recursive: true })
   await mkdir(join(data, 'concepts'))
   await mkdir(join(data, 'implications'))
+  await mkdir(join(data, 'separations'))
   await write('concepts/owf.json', concept('owf'))
   await write('concepts/prg.json', concept('prg'))
   await write('implications/owf-to-prg.json', implication())
@@ -64,22 +75,22 @@ describe('validate-data', () => {
   it('accepts the repository catalog', async () => {
     const { code, output } = await validate()
     expect(code).toBe(0)
-    expect(output).toMatch(/^Validated \d+ concepts and \d+ implications\./)
+    expect(output).toMatch(/^Validated \d+ concepts, \d+ implications and \d+ separations\./)
   })
 
   it('accepts a valid fixture catalog', async () => {
-    expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts and 1 implications.\n' })
+    expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts, 1 implications and 0 separations.\n' })
   })
 
   it('accepts a random-oracle result', async () => {
     await write('implications/owf-to-prg.json', implication({ model: 'random-oracle' }))
-    expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts and 1 implications.\n' })
+    expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts, 1 implications and 0 separations.\n' })
   })
 
   it('accepts a machine-checked result', async () => {
     const mechanization = { tool: 'EasyCrypt', paper: implication().paper, artifact: 'https://example.org/proof', scope: 'x' }
     await write('implications/owf-to-prg.json', implication({ mechanization }))
-    expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts and 1 implications.\n' })
+    expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts, 1 implications and 0 separations.\n' })
   })
 
   it('accepts bibliographic metadata', async () => {
@@ -88,12 +99,17 @@ describe('validate-data', () => {
       type: 'article', venue: 'SIAM Journal on Computing', doi: '10.1137/s0097539793244708', pages: '1364–1396',
     }
     await write('implications/owf-to-prg.json', implication({ paper }))
-    expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts and 1 implications.\n' })
+    expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts, 1 implications and 0 separations.\n' })
+  })
+
+  it('accepts a separation', async () => {
+    await write('separations/owf-not-to-prg.json', separation())
+    expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts, 1 implications and 1 separations.\n' })
   })
 
   it('accepts an assumption with a quantum status', async () => {
     await write('concepts/owf.json', concept('owf', { kind: 'assumption', quantum: 'broken-by-shor' }))
-    expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts and 1 implications.\n' })
+    expect(await validate(data)).toEqual({ code: 0, output: 'Validated 2 concepts, 1 implications and 0 separations.\n' })
   })
 
   const mechanization = (extra: object = {}) => ({ tool: 'EasyCrypt', paper: implication().paper, ...extra })
@@ -145,6 +161,24 @@ describe('validate-data', () => {
       '/premises/1 — must differ from the conclusion'],
     ['a concept name used by another concept', 'concepts/prg.json', concept('prg', { name: 'owf' }),
       '/name — duplicate name "owf", also used by data/concepts/owf.json'],
+    ['a separation without a reduction class', 'separations/owf-not-to-prg.json', separation({ reduction: undefined }),
+      "/reduction — must have required property 'reduction'"],
+    ['an unknown reduction class', 'separations/owf-not-to-prg.json', separation({ reduction: 'non-black-box' }),
+      '/reduction — must be equal to one of the allowed values'],
+    ['a separation with a proof model', 'separations/owf-not-to-prg.json', separation({ model: 'random-oracle' }),
+      '/model — must NOT have additional properties'],
+    ['a separation with an unknown conclusion', 'separations/owf-not-to-prg.json', separation({ conclusion: 'crhf' }),
+      '/conclusion — unknown concept "crhf"'],
+    ['a separation from its own conclusion', 'separations/owf-not-to-prg.json', separation({ premises: ['prg'] }),
+      '/premises/0 — must differ from the conclusion'],
+    ['a separation ID that differs from the filename', 'separations/owf-not-to-prg.json', separation({ id: 'owf-not-prg' }),
+      'data/separations/owf-not-to-prg.json /id — must match the filename'],
+    ['a separation ID used by an implication', 'separations/owf-to-prg.json', separation({ id: 'owf-to-prg' }),
+      'data/separations/owf-to-prg.json /id — ID "owf-to-prg" is already used by an implication'],
+    ['a separation ID used by a concept', 'separations/owf.json', separation({ id: 'owf' }),
+      'data/separations/owf.json /id — ID "owf" is already used by a concept'],
+    ['a separation paper URL over HTTP', 'separations/owf-not-to-prg.json',
+      separation({ paper: { ...implication().paper, url: 'http://example.org/paper.pdf' } }), 'data/separations/owf-not-to-prg.json /paper/url'],
   ])('rejects %s', async (_, file, record, message) => {
     await write(file, record)
     const { code, output } = await validate(data)

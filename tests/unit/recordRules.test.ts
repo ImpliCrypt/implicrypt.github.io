@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import conceptSchema from '../../data/schema/concept.schema.json'
 import implicationSchema from '../../data/schema/implication.schema.json'
-import { doiPattern, idPattern, isPaperUrl, pagesPattern, paperTypes, proofTools } from '../../src/recordRules'
+import separationSchema from '../../data/schema/separation.schema.json'
+import {
+  doiPattern, idPattern, isPaperUrl, pagesPattern, paperTypes, proofTools, reductionClasses,
+} from '../../src/recordRules'
 
 const { $defs: defs, properties } = implicationSchema
 // `RegExp` escapes slashes in its source, so compare the schema patterns in the same form.
@@ -18,6 +21,15 @@ describe('record rules', () => {
   it('list the entry types and proof assistants of the implication schema', () => {
     expect(paperTypes).toEqual(defs.paper.properties.type.enum)
     expect(proofTools).toEqual(properties.mechanization.properties.tool.enum)
+  })
+
+  it('list the reduction classes of the separation schema, which shares the definitions of the implication schema', () => {
+    expect(reductionClasses).toEqual(separationSchema.properties.reduction.enum)
+    // The schemas cannot reference each other, so the validator can compile each one alone. They must not drift.
+    expect(separationSchema.$defs).toEqual(defs)
+    for (const key of ['id', 'premises', 'conclusion', 'statement', 'paper'] as const) {
+      expect(separationSchema.properties[key]).toEqual(properties[key])
+    }
   })
 
   it('accept HTTPS links without credentials only', () => {

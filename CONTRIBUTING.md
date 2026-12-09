@@ -2,7 +2,7 @@
 
 ## Suggest a result with the form
 
-The [Suggest a result](https://implicrypt.github.io/#/suggest) form is the quickest way to propose a result. Choose the premises and the conclusion from the catalog, then enter the statement and the proof reference. The form checks every field against the rules below and shows the JSON record as you type. **Open on GitHub** opens the new file in `data/implications/` with its name and contents filled in. Commit it to a new branch and open a pull request.
+The [Suggest a result](https://implicrypt.github.io/#/suggest) form is the quickest way to propose a result. Choose whether it is an implication or a separation, choose the premises and the conclusion from the catalog, then enter the statement and the proof reference. The form checks every field against the rules below and shows the JSON record as you type. **Open on GitHub** opens the new file in `data/implications/` or `data/separations/` with its name and contents filled in. Commit it to a new branch and open a pull request.
 
 To correct a result, select its arrow in the graph and choose **Suggest a correction**. The form loads the record. When you submit, it copies the corrected JSON and links to the file in GitHub’s editor, where you replace the contents.
 
@@ -82,6 +82,31 @@ If a peer-reviewed paper verifies the same claim in a proof assistant, add a `me
 
 Add the field only when the formal theorem implies the statement of the record, with the same premises, security notion and model. A formalization of a different construction or a stronger assumption does not qualify. Preprints that have not appeared at a peer-reviewed venue do not qualify either.
 
+## Separations
+
+A separation records that the premises, even together, do not imply the conclusion through a given class of reductions, such as the result that collision-resistant hash functions have no black-box construction from one-way permutations. Add it to `data/separations/` with an ID of the form `<premises>-not-to-<conclusion>`, such as `owf-not-to-crhf`. The graph draws it as a dashed, struck arrow that Focus never follows, and readers can hide separations in **Display**.
+
+```json
+{
+  "id": "ind-cpa-pke-not-to-trapdoor-permutation",
+  "premises": ["ind-cpa-pke"],
+  "conclusion": "trapdoor-permutation",
+  "statement": "There is no black-box reduction, with both the construction and its security proof black-box, of poly-to-one trapdoor functions to semantically secure public-key encryption, which is equivalent to trapdoor predicates. Trapdoor permutations are one-to-one trapdoor functions, so none can be built from IND-CPA public-key encryption in this way either.",
+  "reduction": "fully-black-box",
+  "paper": { "…": "…" }
+}
+```
+
+`reduction` names the class of reductions the paper rules out, after Reingold, Trevisan and Vadhan, [“Notions of Reducibility between Cryptographic Primitives”](https://doi.org/10.1007/978-3-540-24638-1_1) (TCC 2004). Each class contains the one before it, so ruling out a later class is a stronger claim:
+
+- `fully-black-box`: constructions that use the premise only as a black box, with a security proof that uses the adversary only as a black box.
+- `semi-black-box`: constructions that use the premise only as a black box, with any security proof.
+- `relativizing`: every proof that relativizes, shown by an oracle relative to which the premise holds and the conclusion fails.
+
+Give the strongest class the cited theorem proves. When the paper does not say which class it rules out, use `fully-black-box`, the weakest claim. Separations have no `model` and no `mechanization`.
+
+A separation often transfers: one from a stronger premise also holds for a weaker one, and one to a weaker conclusion also holds for a stronger one. For example, a separation of one-way permutations from collision-resistant hashing also separates one-way functions from it. Use an existing concept for such a corollary only when the statement says what the paper separates and why the record follows.
+
 ## Adding a concept
 
 When a concept is missing, add a file under `data/concepts/` in the same pull request. Specify its security notion where relevant and choose `primitive` or `assumption` for `kind`. Acronyms and alternate names can go in the optional `aliases` array.
@@ -119,6 +144,8 @@ An assumption also states its security against quantum adversaries in `quantum`.
 - A `mechanization` cites a peer-reviewed paper whose formal theorem matches the record, and its `scope` states any restrictions.
 - The change uses existing concept IDs where the definitions agree. Create a separate concept for a materially different security notion.
 - Submit each direction of an equivalence as its own result, with a proof reference for that direction.
+- A separation’s `reduction` matches the class the cited theorem rules out, and its statement says so when the record is a corollary for a weaker premise or a stronger conclusion.
+- An implication and a separation between the same concepts can both stand only when the implication uses a technique the separation does not cover, such as a non-black-box construction or an idealized model, and its statement says so.
 
 The JSON Schemas are in [data/schema](data/schema/). Automated checks verify structure and references. Reviewers verify the claim against the paper.
 

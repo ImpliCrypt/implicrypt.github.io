@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useNavigationType } from 'react-router'
-import { allKinds, conceptById, implicationById } from './catalog'
+import { allKinds, conceptById, implicationById, separationById } from './catalog'
 import type { ConceptKind } from './catalog'
 import { conceptVisible } from './graph'
 import type { Depth, Direction, Orientation } from './graph'
@@ -19,6 +19,7 @@ export interface ViewState {
   randomOracle: boolean
   /** Whether assumptions broken by Shor's algorithm, and the results that use them, are shown. */
   quantumBroken: boolean
+  separations: boolean
   edgeLabels: boolean
   /** The layout chosen by the reader. Undefined until they choose, so the viewport decides. */
   orientation?: Orientation
@@ -32,6 +33,7 @@ export const defaultViewState: ViewState = {
   depth: Infinity,
   randomOracle: true,
   quantumBroken: true,
+  separations: true,
   edgeLabels: false,
   selection: null,
 }
@@ -40,6 +42,8 @@ export const defaultViewState: ViewState = {
 export function parseViewState(params: URLSearchParams): ViewState {
   const resultParam = params.get('result')
   const result = resultParam !== null && implicationById.has(resultParam) ? resultParam : undefined
+  const separationParam = params.get('separation')
+  const separation = separationParam !== null && separationById.has(separationParam) ? separationParam : undefined
 
   const show = params.get('show')
   const kinds: ReadonlySet<ConceptKind> = show === 'none'
@@ -64,9 +68,12 @@ export function parseViewState(params: URLSearchParams): ViewState {
     depth: depth === 1 || depth === 2 || depth === 3 ? depth : Infinity,
     randomOracle: params.get('rom') !== '0',
     quantumBroken,
+    separations: params.get('sep') !== '0',
     edgeLabels: params.get('labels') === '1',
     orientation: layout === 'lr' ? 'LR' : layout === 'tb' ? 'TB' : undefined,
-    selection: concept ? { type: 'concept', id: concept } : result ? { type: 'result', id: result } : null,
+    selection: concept ? { type: 'concept', id: concept }
+      : result ? { type: 'result', id: result }
+        : separation ? { type: 'separation', id: separation } : null,
   }
 }
 
@@ -81,6 +88,7 @@ export function serializeViewState(view: ViewState): URLSearchParams {
   else if (view.kinds.size === 1) params.set('show', [...view.kinds][0])
   if (!view.randomOracle) params.set('rom', '0')
   if (!view.quantumBroken) params.set('quantum', '0')
+  if (!view.separations) params.set('sep', '0')
   if (view.edgeLabels) params.set('labels', '1')
   if (view.orientation) params.set('layout', view.orientation.toLowerCase())
   return params

@@ -1,9 +1,9 @@
 import {
   edgeDash, edgeVariant, edgeWidth, labelCharacterWidth, labelFontSize, labelFontWeight, labelHeight, labelPadding,
-  labelWidth, sealCheck, sealGap, sealSize, toSvgPath,
+  labelWidth, sealCheck, sealGap, sealSize, strikeEnds, tintedLabel, toSvgPath,
 } from './layout'
 import type { EdgeVariant, GraphEdge, GraphNode, Layout, Point } from './layout'
-import { conceptMeta, edgeMark, nameFontSize, palette, wrapText } from './exportStyle'
+import { conceptMeta, edgeMark, labelColors, nameFontSize, palette, wrapText } from './exportStyle'
 import type { ExportOptions } from './exportStyle'
 
 const fontFamily = "Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif"
@@ -86,10 +86,11 @@ function andNode(node: GraphNode) {
   const { x, y } = node.position
   const width = node.width!
   const height = node.height!
+  const stroke = node.data.separation ? palette.separationLine : node.data.randomOracle ? palette.romLine : palette.joint
   return element('g', { 'data-id': node.id }, [
     element('rect', {
       x: x + 0.75, y: y + 0.75, width: width - 1.5, height: height - 1.5, rx: (height - 1.5) / 2,
-      fill: palette.jointSoft, stroke: node.data.randomOracle ? palette.romLine : palette.joint, 'stroke-width': 1.5,
+      fill: palette.jointSoft, stroke, 'stroke-width': 1.5,
     }),
     element('text', {
       x: x + width / 2, y: y + height / 2 + 5, 'text-anchor': 'middle', fill: palette.joint,
@@ -102,10 +103,11 @@ const edgeStroke: Record<EdgeVariant, string> = {
   premise: palette.joint,
   'random-oracle': palette.romLine,
   result: palette.resultEdge,
+  separation: palette.separationLine,
 }
 
 /** Arrowhead markers of the result arrows. Joint premises end at their AND node without one. */
-const arrowMarkers = { result: 'arrow', 'random-oracle': 'arrow-rom' } as const
+const arrowMarkers = { result: 'arrow', 'random-oracle': 'arrow-rom', separation: 'arrow-separation' } as const
 
 function edgePath(edge: GraphEdge) {
   const { data } = edge
@@ -123,29 +125,42 @@ function edgePath(edge: GraphEdge) {
   })
 }
 
+/** The bar across a separation arrow, as `Strike` in Strike.tsx draws it. */
+function edgeStrike(edge: GraphEdge) {
+  const strike = edge.data?.strike
+  if (!strike) return ''
+  const [start, end] = strikeEnds(strike)
+  return element('path', {
+    d: `M ${number(start.x)} ${number(start.y)} L ${number(end.x)} ${number(end.y)}`,
+    stroke: palette.separationLine, 'stroke-width': 2.2, 'stroke-linecap': 'round',
+  })
+}
+
 function edgeLabel(edge: GraphEdge, edgeLabels: boolean) {
   const mark = edgeMark(edge, edgeLabels)
   if (!mark) return ''
-  const { text, seal: sealed, point, randomOracle } = mark
+  const { text, seal: sealed, point, variant } = mark
   if (text === undefined) return seal(point, true)
 
   const [paddingX] = labelPadding
   const textWidth = text.length * labelCharacterWidth
   const width = labelWidth(text, sealed)
   const left = point.x - width / 2
+  const tinted = tintedLabel(variant)
+  const colors = labelColors(variant)
   return element('g', {}, [
     element('rect', {
       x: left, y: point.y - labelHeight / 2, width, height: labelHeight, rx: 4,
-      fill: randomOracle ? palette.romSoft : palette.surface,
-      'fill-opacity': randomOracle ? undefined : 0.96,
-      stroke: randomOracle ? palette.romLine : undefined,
-      'stroke-width': randomOracle ? 1 : undefined,
+      fill: colors.fill,
+      'fill-opacity': tinted ? undefined : 0.96,
+      stroke: colors.stroke,
+      'stroke-width': tinted ? 1 : undefined,
     }),
     sealed ? seal({ x: left + paddingX + sealSize / 2, y: point.y }, false) : '',
     element('text', {
       x: left + paddingX + (sealed ? sealSize + sealGap : 0), y: point.y + 4.2,
-      fill: randomOracle ? palette.rom : palette.textMuted, 'font-size': labelFontSize,
-      'font-weight': labelFontWeight(randomOracle),
+      fill: colors.text, 'font-size': labelFontSize,
+      'font-weight': labelFontWeight(tinted),
       textLength: textWidth, lengthAdjust: 'spacingAndGlyphs',
     }, escapeXml(text)),
   ].join(''))
@@ -185,7 +200,9 @@ function bounds({ nodes, edges }: Layout) {
 export function layoutToSvg(layout: Layout, { edgeLabels, shareUrl }: ExportOptions) {
   const box = bounds(layout)
   const concepts = layout.nodes.filter(({ type }) => type === 'concept').length
-  const results = layout.edges.filter(({ data }) => data?.part === 'result').length
+  const results = layout.edges.filter(({ data }) => data?.part === 'result' && !data.separation).length
+  const separations = layout.edges.filter(({ data }) => data?.part === 'result' && data.separation).length
+  const counts = `${concepts} concepts and ${results} results${separations ? `, with ${separations} separations` : ''}`
   return `<?xml version="1.0" encoding="UTF-8"?>\n${element('svg', {
     xmlns: 'http://www.w3.org/2000/svg',
     viewBox: `${number(box.x)} ${number(box.y)} ${number(box.width)} ${number(box.height)}`,
@@ -195,10 +212,11 @@ export function layoutToSvg(layout: Layout, { edgeLabels, shareUrl }: ExportOpti
   }, [
     '',
     element('title', {}, 'ImpliCrypt implication graph'),
-    element('desc', {}, escapeXml(`${concepts} concepts and ${results} results. Exported from ${shareUrl}`)),
+    element('desc', {}, escapeXml(`${counts}. Exported from ${shareUrl}`)),
     element('defs', {}, arrowMarker(arrowMarkers.result, edgeStroke.result)
-      + arrowMarker(arrowMarkers['random-oracle'], edgeStroke['random-oracle'])),
-    element('g', { class: 'edges' }, layout.edges.map(edgePath).join('')),
+      + arrowMarker(arrowMarkers['random-oracle'], edgeStroke['random-oracle'])
+      + arrowMarker(arrowMarkers.separation, edgeStroke.separation)),
+    element('g', { class: 'edges' }, layout.edges.map((edge) => edgePath(edge) + edgeStrike(edge)).join('')),
     element('g', { class: 'nodes' }, layout.nodes.map((node) => node.type === 'and' ? andNode(node) : conceptNode(node)).join('\n')),
     element('g', { class: 'labels' }, layout.edges.map((edge) => edgeLabel(edge, edgeLabels)).join('')),
     '',

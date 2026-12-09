@@ -1,6 +1,7 @@
 import { conceptAcronym, kindLabel } from './catalog'
 import type { Concept } from './catalog'
 import { displayedLabel, edgeVariant, isLongName, showsSeal } from './layout'
+import type { EdgeVariant } from './layout'
 import type { GraphEdge } from './layout'
 
 /**
@@ -23,6 +24,9 @@ export const palette = {
   rom: '#a8372e',
   romLine: '#c74c41',
   romSoft: '#ffe9e5',
+  separation: '#1f5f8f',
+  separationLine: '#377db4',
+  separationSoft: '#e3f2ff',
   verified: '#2d6f00',
   verifiedInk: '#fbfcf6',
 } as const
@@ -57,6 +61,13 @@ export function wrapText(text: string, width: number, fontSize: number) {
   return lines
 }
 
+/** The colors of a label pill: plain on the surface, or tinted for random-oracle results and separations. */
+export function labelColors(variant: EdgeVariant) {
+  if (variant === 'random-oracle') return { text: palette.rom, fill: palette.romSoft, stroke: palette.romLine }
+  if (variant === 'separation') return { text: palette.separation, fill: palette.separationSoft, stroke: palette.separationLine }
+  return { text: palette.textMuted, fill: palette.surface, stroke: undefined }
+}
+
 /** What an edge shows at its label point: label text, a seal, or both. */
 export function edgeMark(edge: GraphEdge, edgeLabels: boolean) {
   const label = displayedLabel(edge, edgeLabels)
@@ -64,7 +75,7 @@ export function edgeMark(edge: GraphEdge, edgeLabels: boolean) {
   const seal = showsSeal(edge)
   const point = edge.data?.labelPoint
   if (!point || (text === undefined && !seal)) return undefined
-  return { text, seal, point, randomOracle: edgeVariant(edge.data) === 'random-oracle' }
+  return { text, seal, point, variant: edgeVariant(edge.data) }
 }
 
 /** A file name for the view, such as `implicrypt-owf`. */

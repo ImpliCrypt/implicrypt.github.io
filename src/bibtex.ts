@@ -1,5 +1,5 @@
-import { conceptName, firstAuthorSurname } from './catalog'
-import type { Implication, Paper } from './catalog'
+import { conceptName, firstAuthorSurname, isSeparation } from './catalog'
+import type { Paper, Result } from './catalog'
 import { doiFromUrl } from './doi'
 import { asciiLetters, escapeLatex, escapeTitle } from './latex'
 
@@ -48,9 +48,12 @@ export function bibtexEntry(paper: Paper, key = citationKey(paper)) {
   return `@${type}{${key},\n${lines.join('\n')}\n}`
 }
 
-/** Short description of a result for comments, such as `DDH + UOWHF → IND-CCA2 PKE`. */
-export function resultSummary(implication: Implication) {
-  return `${implication.premises.map(conceptName).join(' + ')} → ${conceptName(implication.conclusion)}`
+/**
+ * Short description of a result for comments, such as `DDH + UOWHF → IND-CCA2 PKE`, or `OWF ↛ CRHF` for a
+ * separation.
+ */
+export function resultSummary(result: Result) {
+  return `${result.premises.map(conceptName).join(' + ')} ${isSeparation(result) ? '↛' : '→'} ${conceptName(result.conclusion)}`
 }
 
 function comment(text: string) {
@@ -86,7 +89,7 @@ function keyed(citations: Citation[], sorted: boolean) {
   return sorted ? result : based.map((citation) => result.find((entry) => entry.paper === citation.paper)!)
 }
 
-function collect(implications: Implication[], sorted = true) {
+function collect(results: Result[], sorted = true) {
   const citations = new Map<string, Citation>()
   const cite = (paper: Paper, use: string) => {
     const identity = paperIdentity(paper)
@@ -94,34 +97,34 @@ function collect(implications: Implication[], sorted = true) {
     if (citation) citation.uses.push(use)
     else citations.set(identity, { paper, uses: [use] })
   }
-  for (const implication of implications) {
-    const summary = resultSummary(implication)
-    cite(implication.paper, `${summary}: ${implication.paper.locator}`)
-    const { mechanization } = implication
+  for (const result of results) {
+    const summary = resultSummary(result)
+    cite(result.paper, `${summary}: ${result.paper.locator}`)
+    const mechanization = isSeparation(result) ? undefined : result.mechanization
     if (mechanization) cite(mechanization.paper, `${summary}, machine-checked in ${mechanization.tool}: ${mechanization.paper.locator}`)
   }
   return keyed([...citations.values()], sorted)
 }
 
-function entries(implications: Implication[], sorted = true) {
-  return collect(implications, sorted).map(({ paper, uses, key }) => `${comment(uses.join('\n'))}\n${bibtexEntry(paper, key)}`)
+function entries(results: Result[], sorted = true) {
+  return collect(results, sorted).map(({ paper, uses, key }) => `${comment(uses.join('\n'))}\n${bibtexEntry(paper, key)}`)
 }
 
-/** The proof reference of a result, followed by the paper of its machine-checked proof if it has one. */
-export function resultBibtex(implication: Implication) {
-  return `${entries([implication], false).join('\n\n')}\n`
+/** The reference of a result, followed by the paper of its machine-checked proof if it has one. */
+export function resultBibtex(result: Result) {
+  return `${entries([result], false).join('\n\n')}\n`
 }
 
-/** Every paper cited by the results in a view, once each, with the results that cite it. */
-export function viewBibtex(implications: Implication[], shareUrl: string) {
+/** Every paper cited by the implications and separations in a view, once each, with the results that cite it. */
+export function viewBibtex(results: Result[], shareUrl: string) {
   const header = comment([
-    `ImpliCrypt view with ${implications.length} result${implications.length === 1 ? '' : 's'}`,
+    `ImpliCrypt view with ${results.length} result${results.length === 1 ? '' : 's'}`,
     shareUrl,
   ].join('\n'))
-  return `${[header, ...entries(implications)].join('\n\n')}\n`
+  return `${[header, ...entries(results)].join('\n\n')}\n`
 }
 
 /** The number of distinct papers `viewBibtex` lists. */
-export function referenceCount(implications: Implication[]) {
-  return collect(implications).length
+export function referenceCount(results: Result[]) {
+  return collect(results).length
 }

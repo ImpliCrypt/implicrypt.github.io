@@ -65,6 +65,11 @@
   --quantum: oklch(0.48 0.15 var(--hue-quantum));
   --quantum-line: oklch(0.6 0.14 var(--hue-quantum));
   --quantum-soft: oklch(0.955 0.03 var(--hue-quantum));
+  /* Separations use a cool slate blue, apart from the matcha, yuzu, random-oracle red and quantum violet. */
+  --hue-separation: 245;
+  --separation: oklch(0.47 0.1 var(--hue-separation));
+  --separation-line: oklch(0.57 0.11 var(--hue-separation));
+  --separation-soft: oklch(0.955 0.025 var(--hue-separation));
   /* The machine-checked seal uses the matcha accent, so it stays within the two-hue palette. */
   --verified: var(--accent);
   --verified-ink: var(--accent-ink);
@@ -130,6 +135,9 @@
   --quantum: oklch(0.82 0.1 var(--hue-quantum));
   --quantum-line: oklch(0.68 0.12 var(--hue-quantum));
   --quantum-soft: oklch(0.28 0.05 var(--hue-quantum));
+  --separation: oklch(0.82 0.08 var(--hue-separation));
+  --separation-line: oklch(0.7 0.1 var(--hue-separation));
+  --separation-soft: oklch(0.28 0.045 var(--hue-separation));
 
   --shadow-xs: none;
   --shadow-md: 0 6px 18px -6px oklch(0 0 0 / .55);
@@ -655,6 +663,7 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 }
 .and-node:hover { background: var(--joint-hover); }
 .and-node.is-random-oracle { border-color: var(--rom-line); }
+.and-node.is-separation { border-color: var(--separation-line); }
 .graph-canvas[data-overview="true"] .and-node { font-size: 1.125rem; }
 .and-node.is-selected, .react-flow__node:focus-visible > .and-node {
   outline: 3px solid var(--accent);
@@ -713,6 +722,12 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
   font-weight: 600;
   letter-spacing: .04em;
 }
+/* The bar that strikes a separation arrow, as in ↛, on the canvas and in the struck-arrow icon. */
+.edge-strike { fill: none; stroke: var(--separation-line); stroke-width: 2.2; stroke-linecap: round; pointer-events: none; }
+.edge-strike-mark.is-selected .edge-strike,
+.graph-canvas .react-flow__edge:is(:hover, :focus-visible) .edge-strike { stroke: var(--accent); stroke-width: 3; }
+.strike-icon { flex: none; overflow: visible; fill: none; stroke: var(--separation-line); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.strike-icon .strike-icon-line { stroke-dasharray: 4 3; }
 /* The machine-checked seal: a filled disc with a check, drawn in SVG on edges, in the legend and in details. */
 .seal circle { fill: var(--verified); }
 .seal path { fill: none; stroke: var(--verified-ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -773,6 +788,8 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 .details-empty li + li { border-top: 1px solid var(--line); }
 .details-empty strong { color: var(--ink); font-weight: 600; }
 .details-empty li > svg { margin-top: 3px; color: var(--text-muted); }
+/* The struck arrow is wider than the other icons, so it shrinks to their 16px column. */
+.details-empty li > .strike-icon { width: 16px; height: auto; margin-top: 7px; }
 .reading-mark { min-height: 22px; display: grid; place-items: center; }
 .detail-kind {
   display: flex;
@@ -798,6 +815,8 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 .quantum-note { border-color: var(--quantum-line); background: var(--quantum-soft); }
 .quantum-note svg { flex: none; margin-top: 2px; color: var(--quantum); }
 .quantum-note.is-neutral { border-color: var(--line); background: var(--rail); }
+.separation-note { border-color: var(--separation-line); background: var(--separation-soft); }
+.separation-note .strike-icon { margin-top: 3px; }
 .quantum-note.is-neutral svg { color: var(--text-muted); }
 .detail-title {
   margin-bottom: 8px;
@@ -1072,6 +1091,8 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 .sample-stack { display: grid; gap: 16px; }
 .sample-edge { display: block; flex: none; overflow: visible; fill: none; stroke: var(--result-edge); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sample-edge.dashed { stroke: var(--joint); stroke-dasharray: 5 4; }
+.sample-edge.struck { stroke: var(--separation-line); }
+.sample-edge.struck .sample-edge-line { stroke-dasharray: 6 4; }
 .sample-pill {
   display: inline-flex;
   align-items: center;
@@ -1203,7 +1224,7 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 .about .field-hint { font-size: .8125rem; line-height: 1.5; }
 .about .field-error { color: var(--rom); font-size: .8125rem; font-weight: 600; line-height: 1.5; }
 .form-field.has-error, .premise-rows .has-error { padding-left: 12px; border-left: 3px solid var(--rom-line); }
-.form-field :is(input:not([type="checkbox"]), select, textarea) {
+.form-field :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
@@ -1222,6 +1243,7 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 .form-field input[readonly] { background: var(--rail); color: var(--text-muted); }
 .form-field .check-field { align-items: flex-start; min-height: 0; font-family: var(--font-ui); font-size: .9375rem; line-height: 1.4; }
 .form-field .check-field input { flex: none; margin-top: 2px; }
+.relation-options { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 /* Fields side by side line up their inputs, whatever hints and errors sit above them. */
 .field-row { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); align-items: end; gap: 20px 16px; }
 .premise-rows { display: grid; gap: 8px; }
@@ -1336,7 +1358,7 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
   .suggest-intro h1 { font-size: 1.75rem; }
   .form-section, .suggest-preview { padding: 16px; }
   .field-row { grid-template-columns: minmax(0, 1fr); }
-  .form-field :is(input:not([type="checkbox"]), select, textarea) { font-size: 1rem; }
+  .form-field :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { font-size: 1rem; }
   .workspace { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
   .explorer { height: auto; }
   .explorer-header {

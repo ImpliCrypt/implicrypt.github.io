@@ -36,6 +36,18 @@ test('restores hidden quantum-vulnerable assumptions after a reload', async ({ p
   await expect(node(page, 'ddh')).toHaveCount(0)
 })
 
+test('restores a selected separation and hidden separations after a reload', async ({ page }) => {
+  await page.goto('./#/graph?separation=owf-not-to-crhf')
+  await expect(detailTitle(page)).toHaveText('Collision-resistant hash functions')
+  await page.reload()
+  await expect(detailTitle(page)).toHaveText('Collision-resistant hash functions')
+
+  await page.goto('./#/graph?sep=0')
+  await expect(graphCounts(page)).toHaveText(countsFor({ separations: false }))
+  await page.reload()
+  await expect(graphCounts(page)).toHaveText(countsFor({ separations: false }))
+})
+
 test('opens a pasted link on the graph page', async ({ page }) => {
   await page.goto('./#/graph')
   await expect(node(page, 'owf')).toBeAttached()

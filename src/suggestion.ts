@@ -1,11 +1,15 @@
 // The Suggest a result form: its draft, the checks that mirror `data/schema/` and `scripts/validate-data.ts`, the
 // JSON record it writes and the GitHub links that receive it. This module does not use React or load the catalog.
 import { doiFromUrl } from './doi'
-import type { Implication, Mechanization, Paper, ProofTool } from './model'
-import { doiPattern, idPattern, isPaperUrl, pagesPattern, paperTypes, proofTools } from './recordRules'
+import { isSeparation } from './model'
+import type { Implication, Mechanization, Paper, ProofTool, ReductionClass, Result, Separation } from './model'
+import { doiPattern, idPattern, isPaperUrl, pagesPattern, paperTypes, proofTools, reductionClasses } from './recordRules'
 import { repositoryUrl } from './repository'
 
 export type PaperType = NonNullable<Paper['type']>
+
+/** The kind of record a draft describes: an implication, or a separation that rules one out. */
+export type Relation = 'implication' | 'separation'
 
 /** A paper as the form edits it: every field is text, with one author per line. */
 export interface PaperDraft {
@@ -28,14 +32,21 @@ export interface MechanizationDraft {
 }
 
 export interface ResultDraft {
+  relation: Relation
   id: string
   /** The chosen concept IDs, with an empty string for a row without a choice. */
   premises: string[]
   conclusion: string
   statement: string
+  /** The reductions a separation rules out. Implications ignore it. */
+  reduction: ReductionClass | ''
+  /** Whether an implication is proved in the random oracle model. Separations ignore it. */
   randomOracle: boolean
   paper: PaperDraft
-  /** Whether the record includes the mechanization. The form keeps its fields while it is switched off. */
+  /**
+   * Whether an implication includes the mechanization. The form keeps its fields while it is switched off, and
+   * separations ignore them.
+   */
   machineChecked: boolean
   mechanization: MechanizationDraft
 }
@@ -50,11 +61,19 @@ export interface DraftIssue {
 export interface CatalogIds {
   concepts: { has(id: string): boolean }
   implications: { has(id: string): boolean }
+  separations: { has(id: string): boolean }
   /** The ID of the record being corrected, which may keep its own ID. */
   editing?: string
 }
 
-const implicationsPath = 'data/implications'
+const recordDirectories: Record<Relation, string> = {
+  implication: 'data/implications',
+  separation: 'data/separations',
+}
+
+export function relationOf(result: Result): Relation {
+  return isSeparation(result) ? 'separation' : 'implication'
+}
 
 /**
  * GitHub answers 414 above a limit it does not document. Longer records open the empty file instead, and the
@@ -68,10 +87,12 @@ export function emptyPaper(): PaperDraft {
 
 export function emptyDraft(): ResultDraft {
   return {
+    relation: 'implication',
     id: '',
     premises: [''],
     conclusion: '',
     statement: '',
+    reduction: '',
     randomOracle: false,
     paper: emptyPaper(),
     machineChecked: false,
@@ -94,15 +115,25 @@ function paperDraft(paper: Paper): PaperDraft {
 }
 
 /** The draft of an existing record, for a correction. */
-export function draftFromImplication(implication: Implication): ResultDraft {
-  const { mechanization } = implication
+export function draftFromResult(result: Result): ResultDraft {
+  const base = {
+    id: result.id,
+    premises: [...result.premises],
+    conclusion: result.conclusion,
+    statement: result.statement,
+    paper: paperDraft(result.paper),
+  }
+  if (isSeparation(result)) {
+    const { mechanization } = emptyDraft()
+    return { ...base, relation: 'separation', reduction: result.reduction, randomOracle: false, machineChecked: false, mechanization }
+  }
+
+  const { mechanization } = result
   return {
-    id: implication.id,
-    premises: [...implication.premises],
-    conclusion: implication.conclusion,
-    statement: implication.statement,
-    randomOracle: implication.model === 'random-oracle',
-    paper: paperDraft(implication.paper),
+    ...base,
+    relation: 'implication',
+    reduction: '',
+    randomOracle: result.model === 'random-oracle',
     machineChecked: mechanization !== undefined,
     mechanization: mechanization
       ? {
@@ -115,10 +146,14 @@ export function draftFromImplication(implication: Implication): ResultDraft {
   }
 }
 
-/** The conventional ID of a result, such as `owf-to-prg` or `ddh-and-uowhf-to-ind-cca2-pke`. */
-export function suggestedId(premises: string[], conclusion: string) {
+/**
+ * The conventional ID of a result, such as `owf-to-prg` or `ddh-and-uowhf-to-ind-cca2-pke`, or `owf-not-to-crhf`
+ * for a separation.
+ */
+export function suggestedId(premises: string[], conclusion: string, relation: Relation = 'implication') {
   const chosen = premises.filter(Boolean)
-  return chosen.length && conclusion ? `${chosen.join('-and-')}-to-${conclusion}` : ''
+  const link = relation === 'separation' ? 'not-to' : 'to'
+  return chosen.length && conclusion ? `${chosen.join('-and-')}-${link}-${conclusion}` : ''
 }
 
 /** Joins the lines of a text field into one line, as the records keep their text. */
@@ -156,12 +191,24 @@ function buildPaper(draft: PaperDraft): Paper {
 }
 
 /** The record the draft describes, with its keys in the order the catalog files use. */
-export function buildImplication(draft: ResultDraft): Implication {
+export function buildRecord(draft: ResultDraft): Result {
+  const id = draft.id.trim()
+  const premises = draft.premises.map((premise) => premise.trim())
+  const conclusion = draft.conclusion.trim()
+  const statement = oneLine(draft.statement)
+  if (draft.relation === 'separation') {
+    // A reduction not chosen yet shows as an empty string in the preview, and the checks report it.
+    const separation: Separation = {
+      id, premises, conclusion, statement, reduction: draft.reduction as ReductionClass, paper: buildPaper(draft.paper),
+    }
+    return separation
+  }
+
   const implication: Implication = {
-    id: draft.id.trim(),
-    premises: draft.premises.map((id) => id.trim()),
-    conclusion: draft.conclusion.trim(),
-    statement: oneLine(draft.statement),
+    id,
+    premises,
+    conclusion,
+    statement,
     ...(draft.randomOracle ? { model: 'random-oracle' as const } : {}),
     paper: buildPaper(draft.paper),
   }
@@ -176,8 +223,8 @@ export function buildImplication(draft: ResultDraft): Implication {
 }
 
 /** The record as a catalog file stores it. */
-export function recordJson(implication: Implication) {
-  return `${JSON.stringify(implication, null, 2)}\n`
+export function recordJson(record: Result) {
+  return `${JSON.stringify(record, null, 2)}\n`
 }
 
 function paperIssues(draft: PaperDraft, path: string, noun: string): DraftIssue[] {
@@ -210,6 +257,7 @@ export function draftIssues(draft: ResultDraft, catalog: CatalogIds): DraftIssue
   const add = (field: string, message: string) => issues.push({ field, message })
   const conclusion = draft.conclusion.trim()
   const single = draft.premises.length === 1
+  const separation = draft.relation === 'separation'
 
   draft.premises.forEach((premise, index) => {
     const name = single ? 'the premise' : `premise ${index + 1}`
@@ -222,16 +270,23 @@ export function draftIssues(draft: ResultDraft, catalog: CatalogIds): DraftIssue
   if (!conclusion) add('conclusion', 'Choose the conclusion.')
   else if (!catalog.concepts.has(conclusion)) add('conclusion', 'The conclusion is not in the catalog.')
   if (!oneLine(draft.statement)) add('statement', 'State the result.')
+  if (separation) {
+    if (!draft.reduction) add('reduction', 'Choose the class of reductions the paper rules out.')
+    else if (!(reductionClasses as readonly string[]).includes(draft.reduction)) {
+      add('reduction', 'Choose a class of reductions from the list.')
+    }
+  }
 
   const id = draft.id.trim()
+  const taken = catalog.implications.has(id) || catalog.separations.has(id)
   if (!id) add('id', 'Enter an ID for the record.')
   else if (!idPattern.test(id)) add('id', 'Write the ID in lowercase letters and digits joined by single hyphens.')
-  else if (id !== catalog.editing && catalog.implications.has(id)) add('id', `A result with the ID ${id} already exists.`)
+  else if (id !== catalog.editing && taken) add('id', `A result with the ID ${id} already exists.`)
   else if (catalog.concepts.has(id)) add('id', `The concept ${id} already uses this ID.`)
 
   issues.push(...paperIssues(draft.paper, 'paper', 'paper'))
 
-  if (draft.machineChecked) {
+  if (!separation && draft.machineChecked) {
     const { tool, paper, artifact } = draft.mechanization
     if (!tool) add('mechanization.tool', 'Choose the proof assistant.')
     else if (!(proofTools as readonly string[]).includes(tool)) add('mechanization.tool', 'Choose a proof assistant from the list.')
@@ -251,22 +306,22 @@ function query(params: Record<string, string>) {
  * GitHub's page for a new catalog file, with its name and contents filled in. Without `prefilled`, the record
  * is too long for a link, so only the name is filled in.
  */
-export function newResultUrl(implication: Implication): { url: string; prefilled: boolean } {
-  const base = `${repositoryUrl}/new/main/${implicationsPath}`
-  const filename = `${implication.id}.json`
-  const url = `${base}?${query({ filename, value: recordJson(implication) })}`
+export function newResultUrl(record: Result): { url: string; prefilled: boolean } {
+  const base = `${repositoryUrl}/new/main/${recordDirectories[relationOf(record)]}`
+  const filename = `${record.id}.json`
+  const url = `${base}?${query({ filename, value: recordJson(record) })}`
   if (url.length <= maxPrefillUrlLength) return { url, prefilled: true }
   return { url: `${base}?${query({ filename })}`, prefilled: false }
 }
 
 /** GitHub's editor for an existing catalog file. GitHub cannot fill in an edit, so the reader pastes the JSON. */
-export function editResultUrl(id: string) {
-  return `${repositoryUrl}/edit/main/${implicationsPath}/${encodeURIComponent(id)}.json`
+export function editResultUrl(id: string, relation: Relation = 'implication') {
+  return `${repositoryUrl}/edit/main/${recordDirectories[relation]}/${encodeURIComponent(id)}.json`
 }
 
 /** The path of a record in the repository. */
-export function recordPath(id: string) {
-  return `${implicationsPath}/${id || '…'}.json`
+export function recordPath(id: string, relation: Relation = 'implication') {
+  return `${recordDirectories[relation]}/${id || '…'}.json`
 }
 
 const paperFieldNames: Record<keyof Paper, string> = {
@@ -284,15 +339,19 @@ const paperFieldNames: Record<keyof Paper, string> = {
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /** The fields a correction changes, named for the reader, such as `statement` or `paper proof location`. */
-export function changedFields(original: Implication, changed: Implication): string[] {
+export function changedFields(original: Result, changed: Result): string[] {
   const fields: string[] = []
+  // A correction keeps the kind of its record, but reading the fields of either kind keeps the types simple.
+  const field = (result: Result, key: 'model' | 'reduction' | 'mechanization') =>
+    (result as Partial<Implication & Separation>)[key]
   if (!same(original.premises, changed.premises)) fields.push('premises')
   if (original.conclusion !== changed.conclusion) fields.push('conclusion')
   if (original.statement !== changed.statement) fields.push('statement')
-  if (original.model !== changed.model) fields.push('random oracle model')
+  if (field(original, 'model') !== field(changed, 'model')) fields.push('random oracle model')
+  if (field(original, 'reduction') !== field(changed, 'reduction')) fields.push('ruled-out reductions')
   for (const key of Object.keys(paperFieldNames) as (keyof Paper)[]) {
     if (!same(original.paper[key], changed.paper[key])) fields.push(`paper ${paperFieldNames[key]}`)
   }
-  if (!same(original.mechanization, changed.mechanization)) fields.push('machine-checked proof')
+  if (!same(field(original, 'mechanization'), field(changed, 'mechanization'))) fields.push('machine-checked proof')
   return fields
 }

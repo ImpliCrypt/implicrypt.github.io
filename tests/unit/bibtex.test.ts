@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bibtexEntry, citationKey, referenceCount, resultBibtex, viewBibtex } from '../../src/bibtex'
-import { implicationById, implications } from '../../src/catalog'
+import { implicationById, implications, separationById, separations } from '../../src/catalog'
 import type { Implication, Paper } from '../../src/catalog'
 import { escapeLatex, escapeTitle } from '../../src/latex'
 
@@ -71,9 +71,25 @@ describe('BibTeX', () => {
     expect(bib).not.toContain('#page=')
   })
 
+  it('cites a separation with a struck arrow in its comment', () => {
+    const separation = separationById.get('owf-not-to-crhf')!
+    const bib = resultBibtex(separation)
+    expect(bib).toMatch(/^% One-way functions ↛ Collision-resistant hash functions: /)
+    expect(bib.match(/^@/gm)).toHaveLength(1)
+  })
+
+  it('lists a paper shared by several separations once', () => {
+    const shared = separations.filter(({ paper: { url } }) => url === 'https://doi.org/10.1109/FOCS.2008.67')
+    expect(shared).toHaveLength(2)
+    const bib = viewBibtex(shared, 'https://implicrypt.example/#/graph')
+    expect(bib.match(/^@/gm)).toHaveLength(1)
+    expect(bib.match(/ ↛ Identity-based encryption: /g)).toHaveLength(2)
+  })
+
   it('gives every paper in the catalog a unique key', () => {
-    const keys = viewBibtex(implications, 'https://example.org').match(/^@\w+\{([^,]+),/gm)!
+    const results = [...implications, ...separations]
+    const keys = viewBibtex(results, 'https://example.org').match(/^@\w+\{([^,]+),/gm)!
     expect(new Set(keys).size).toBe(keys.length)
-    expect(keys).toHaveLength(referenceCount(implications))
+    expect(keys).toHaveLength(referenceCount(results))
   })
 })

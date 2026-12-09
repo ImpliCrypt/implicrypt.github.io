@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { expect, test as base } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import type { Concept, Implication } from '../../src/catalog'
+import type { Concept, Implication, Separation } from '../../src/catalog'
 import type { ViewSettings } from '../../src/graph'
 import { countsText } from '../views'
 
@@ -14,10 +14,11 @@ function records<T>(directory: string): T[] {
 
 export const concepts = records<Concept>('concepts')
 export const implications = records<Implication>('implications')
+export const separations = records<Separation>('separations')
 
 // The counts shown in the graph status for the given view settings.
 export function countsFor(settings: Partial<ViewSettings> = {}) {
-  return countsText(concepts, implications, settings)
+  return countsText(concepts, implications, separations, settings)
 }
 
 export const node = (page: Page, id: string) => page.locator(`.react-flow__node[data-id="${id}"]`)

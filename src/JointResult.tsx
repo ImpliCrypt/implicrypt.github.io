@@ -3,11 +3,13 @@ import { ConceptCard } from './ConceptCard'
 
 // Static replicas of graph elements for the home page. They reuse the graph classes so they match the graph.
 
-export function SampleEdge({ dashed, arrow = true }: { dashed?: boolean; arrow?: boolean }) {
+/** A sample arrow: plain, dashed for a joint premise, or struck for a separation. */
+export function SampleEdge({ dashed, struck, arrow = true }: { dashed?: boolean; struck?: boolean; arrow?: boolean }) {
   return (
-    <svg className={`sample-edge${dashed ? ' dashed' : ''}`} viewBox="0 0 44 12" width={44} height={12}>
-      <path d={arrow ? 'M1 6 H40' : 'M1 6 H43'} />
+    <svg className={`sample-edge${dashed ? ' dashed' : ''}${struck ? ' struck' : ''}`} viewBox="0 0 44 12" width={44} height={12}>
+      <path className="sample-edge-line" d={arrow ? 'M1 6 H40' : 'M1 6 H43'} />
       {arrow && <path className="arrow-head" d="M34 1.5 L41 6 L34 10.5" />}
+      {struck && <path d="M17.5 11.5 L23.5 0.5" />}
     </svg>
   )
 }

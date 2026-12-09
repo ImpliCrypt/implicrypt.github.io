@@ -1,13 +1,31 @@
 import { Position } from '@xyflow/react'
 import { describe, expect, it } from 'vitest'
-import { citationLabel, concepts, implicationById, implications } from '../../src/catalog'
+import { citationLabel, concepts, implicationById, implications, separations } from '../../src/catalog'
+import type { Separation } from '../../src/catalog'
 import { visibleGraph } from '../../src/graph'
-import { displayedLabel, layoutGraph, showsSeal } from '../../src/layout'
+import {
+  displayedLabel, edgeVariant, layoutGraph, nodeCenter, showsSeal, showsStrike, strikeEnds, strikeLength,
+} from '../../src/layout'
+import type { Layout } from '../../src/layout'
 import { allSettings } from '../views'
 import { countCrossings, nodeBox, overlaps, pathPoints } from './geometry'
 import { viewOf } from './views'
 
 const fullView = visibleGraph(concepts, implications, allSettings)
+const separatedView = visibleGraph(concepts, implications, allSettings, separations)
+
+/** The distance from a point to the closest point of an SVG path. */
+function distanceToPath(path: string, { x, y }: { x: number; y: number }) {
+  const points = pathPoints(path)
+  let best = Infinity
+  for (let index = 1; index < points.length; index++) {
+    const [a, b] = [points[index - 1], points[index]]
+    const [dx, dy] = [b.x - a.x, b.y - a.y]
+    const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)))
+    best = Math.min(best, Math.hypot(a.x + t * dx - x, a.y + t * dy - y))
+  }
+  return best
+}
 
 describe('layoutGraph', () => {
   it('draws a single-premise implication as one edge without an AND node', async () => {
@@ -47,7 +65,7 @@ describe('layoutGraph', () => {
     const single = { id: 'a-to-c', premises: ['a'], conclusion: 'c', statement: 's', paper, model: 'random-oracle' as const }
     const joint = { ...single, id: 'a-and-b-to-c', premises: ['a', 'b'] }
     const { nodes, edges } = await layoutGraph({
-      concepts: ['a', 'b', 'c'].map(concept), implications: [single, joint], context: new Set(),
+      concepts: ['a', 'b', 'c'].map(concept), implications: [single, joint], separations: [], context: new Set(),
     }, 'LR')
 
     const result = edges.find(({ id }) => id === single.id)!
@@ -69,7 +87,7 @@ describe('layoutGraph', () => {
     const both = { ...checked, id: 'b-to-c', premises: ['b'], model: 'random-oracle' as const }
     const joint = { ...checked, id: 'a-and-b-to-c', premises: ['a', 'b'] }
     const { nodes, edges } = await layoutGraph({
-      concepts: ['a', 'b', 'c'].map(concept), implications: [checked, both, joint], context: new Set(),
+      concepts: ['a', 'b', 'c'].map(concept), implications: [checked, both, joint], separations: [], context: new Set(),
     }, 'LR')
     const byId = (id: string) => edges.find((edge) => edge.id === id)!
 
@@ -181,6 +199,91 @@ describe('layoutGraph', () => {
   })
 
   it('handles an empty view', async () => {
-    expect(await layoutGraph({ concepts: [], implications: [], context: new Set() }, 'TB')).toEqual({ nodes: [], edges: [] })
+    expect(await layoutGraph({ concepts: [], implications: [], separations: [], context: new Set() }, 'TB'))
+      .toEqual({ nodes: [], edges: [] })
+  })
+})
+
+describe('layoutGraph with separations', () => {
+  it.each([false, true])('draws a separation as a struck arrow on its route, with citation labels %s', async (labels) => {
+    const id = 'owf-not-to-crhf'
+    const { nodes, edges } = await layoutGraph(viewOf(id), 'LR', labels)
+    expect(nodes.map(({ id: nodeId }) => nodeId).sort()).toEqual(['crhf', 'owf'])
+    expect(edges).toHaveLength(1)
+    const [edge] = edges
+    const separation = viewOf(id).separations[0]
+    expect(edge).toMatchObject({
+      id,
+      source: 'owf',
+      target: 'crhf',
+      label: `${citationLabel(separation)} · Relativizing`,
+      className: 'is-separation',
+      data: { resultId: id, part: 'result', separation: true, randomOracle: false, machineChecked: false },
+    })
+    expect(edge.ariaLabel).toMatch(/^Separation shown by .*, ruling out relativizing reductions$/)
+    expect(edgeVariant(edge.data)).toBe('separation')
+    expect(showsStrike(edge)).toBe(true)
+    expect(showsSeal(edge)).toBe(false)
+    expect(displayedLabel(edge, false)).toBeUndefined()
+
+    // The bar sits on the route, crossing it, whether or not the label is beside it.
+    const strike = edge.data!.strike!
+    expect(distanceToPath(edge.data!.path, strike)).toBeLessThan(0.5)
+    const [start, end] = strikeEnds(strike)
+    expect(Math.hypot(end.x - start.x, end.y - start.y)).toBeCloseTo(strikeLength)
+    expect(distanceToPath(edge.data!.path, start)).toBeGreaterThan(strikeLength / 3)
+  })
+
+  it('routes the premises of a joint separation through an AND node marked as a separation', async () => {
+    const concept = (conceptId: string) => ({ id: conceptId, name: conceptId, kind: 'primitive' as const, description: conceptId })
+    const paper = { title: 'Paper', authors: ['Ada Lovelace'], year: 2000, url: 'https://example.org', locator: '§1' }
+    const joint: Separation = {
+      id: 'a-and-b-not-to-c', premises: ['a', 'b'], conclusion: 'c', statement: 's', reduction: 'relativizing', paper,
+    }
+    const { nodes, edges } = await layoutGraph({
+      concepts: ['a', 'b', 'c'].map(concept), implications: [], separations: [joint], context: new Set(),
+    }, 'LR')
+    expect(nodes.find(({ id }) => id === `and:${joint.id}`)?.data).toMatchObject({ resultId: joint.id, separation: true })
+    expect(edges.map(({ id, data }) => [id, data?.part, edgeVariant(data)]).sort()).toEqual([
+      ['a-and-b-not-to-c', 'result', 'separation'],
+      ['and:a-and-b-not-to-c:a', 'premise', 'premise'],
+      ['and:a-and-b-not-to-c:b', 'premise', 'premise'],
+    ])
+    expect(edges.find(({ id }) => id === joint.id)?.label).toBe('Lovelace 2000 · Relativizing')
+    expect(edges.filter(showsStrike).map(({ id }) => id)).toEqual([joint.id])
+  })
+
+  it('draws an implication and the separation in the opposite direction as distinct curves', async () => {
+    const pair = ['trapdoor-permutation-to-ind-cpa-pke', 'ind-cpa-pke-not-to-trapdoor-permutation']
+    const { edges } = await layoutGraph(viewOf(...pair), 'LR')
+    const [forward, backward] = pair.map((id) => edges.find((edge) => edge.id === id)!)
+    expect(forward.data?.path).toContain(' Q ')
+    expect(backward.data?.path).toContain(' Q ')
+    expect(forward.data?.path).not.toBe(backward.data?.path)
+    expect(distanceToPath(backward.data!.path, backward.data!.strike!)).toBeLessThan(0.5)
+  })
+
+  it.each(['LR', 'TB'] as const)('keeps the nodes apart and the crossings low in %s orientation', async (orientation) => {
+    for (const edgeLabels of [false, true]) {
+      const { nodes, edges } = await layoutGraph(separatedView, orientation, edgeLabels)
+      for (const [index, a] of nodes.entries()) {
+        for (const b of nodes.slice(index + 1)) {
+          expect(overlaps(nodeBox(a), nodeBox(b)), `${a.id} overlaps ${b.id}`).toBe(false)
+        }
+      }
+      expect(countCrossings(edges)).toBeLessThanOrEqual(8)
+    }
+  })
+
+  it.each(['LR', 'TB'] as const)('keeps every implication pointing the same way in %s orientation', async (orientation) => {
+    const axis = orientation === 'LR' ? 'x' : 'y'
+    const directions = ({ nodes, edges }: Layout) => new Map(edges
+      .filter(({ data }) => data?.part === 'result' && !data.separation)
+      .map(({ id, source, target }) => {
+        const [from, to] = [source, target].map((nodeId) => nodeCenter(nodes.find((node) => node.id === nodeId)!))
+        return [id, to[axis] > from[axis]]
+      }))
+    const layouts = await Promise.all([fullView, separatedView].map((view) => layoutGraph(view, orientation)))
+    expect(directions(layouts[1])).toEqual(directions(layouts[0]))
   })
 })

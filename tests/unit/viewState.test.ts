@@ -26,13 +26,25 @@ describe('view state in the URL', () => {
       depth: 3,
       randomOracle: false,
       quantumBroken: false,
+      separations: false,
       edgeLabels: true,
       orientation: 'TB',
       selection: { type: 'result', id: 'ddh-and-uowhf-to-ind-cca2' },
     }
     const search = serializeViewState(view).toString()
-    expect(search).toBe('focus=owf&result=ddh-and-uowhf-to-ind-cca2&dir=incoming&depth=3&show=primitive&rom=0&quantum=0&labels=1&layout=tb')
+    expect(search).toBe(
+      'focus=owf&result=ddh-and-uowhf-to-ind-cca2&dir=incoming&depth=3&show=primitive&rom=0&quantum=0&sep=0&labels=1&layout=tb',
+    )
     expect(parse(search)).toEqual(view)
+  })
+
+  it('round-trips a selected separation', () => {
+    const selection = { type: 'separation', id: 'owf-not-to-crhf' } as const
+    expect(serialize({ selection })).toBe('separation=owf-not-to-crhf')
+    expect(parse('separation=owf-not-to-crhf')).toEqual({ ...defaultViewState, selection })
+    // A separation ID is not an implication ID, and the other way round.
+    expect(parse('result=owf-not-to-crhf').selection).toBeNull()
+    expect(parse('separation=owf-to-prg').selection).toBeNull()
   })
 
   it('uses a selected concept as the focus concept without entering Focus', () => {
@@ -47,7 +59,7 @@ describe('view state in the URL', () => {
   })
 
   it('ignores unknown IDs and invalid values', () => {
-    expect(parse('focus=nope&concept=missing&result=unknown&dir=sideways&depth=7&show=all&rom=yes&quantum=no&labels=on&layout=xy'))
+    expect(parse('focus=nope&concept=missing&result=unknown&separation=none&dir=sideways&depth=7&show=all&rom=yes&quantum=no&sep=no&labels=on&layout=xy'))
       .toEqual(defaultViewState)
   })
 })

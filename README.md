@@ -28,7 +28,7 @@
 
 ## Overview
 
-ImpliCrypt is a static, client-side reference for how cryptographic assumptions and primitives imply one another. The catalog contains one JSON record per concept or implication. Each implication states its conditions and cites the paper and the theorem, section or page that proves it.
+ImpliCrypt is a static, client-side reference for how cryptographic assumptions and primitives imply one another, and for the separations that show where no construction of a given kind can lead. The catalog contains one JSON record per concept, implication or separation. Each result states its conditions and cites the paper and the theorem, section or page that proves it.
 
 ## Getting started
 
@@ -58,11 +58,11 @@ CI runs the build, the unit and component tests, and the end-to-end tests on eve
 
 ## Contributing
 
-Contributions are welcome, whether a new concept, a new implication, a correction to a condition or citation, or an improvement to the interface.
+Contributions are welcome, whether a new concept, a new implication or separation, a correction to a condition or citation, or an improvement to the interface.
 
 To add a result:
 
-1. Add a JSON record to `data/implications/` (or `data/concepts/` for a new concept). Name the file after its lowercase, hyphen-separated `id`.
+1. Add a JSON record to `data/implications/`, to `data/separations/` for a separation, or to `data/concepts/` for a new concept. Name the file after its lowercase, hyphen-separated `id`.
 2. Run `npm run validate:data`, or let CI validate the pull request.
 3. Open a pull request and say where the paper proves the result.
 
@@ -71,6 +71,7 @@ Reviewers check that:
 - every premise required jointly for the conclusion is listed in the same record;
 - each direction of an equivalence is a separate record with its own proof reference;
 - the paper is linked over HTTPS and `paper.locator` gives the theorem, section or page;
+- a separation names the class of reductions the paper rules out;
 - existing concept IDs are reused where the definitions agree.
 
 The [Suggest a result](https://implicrypt.github.io/#/suggest) form writes the record for you and opens it on GitHub, and **Suggest a correction** in the graph details does the same for an existing result. You can also submit a result entirely through GitHub’s web editor. See [CONTRIBUTING.md](CONTRIBUTING.md) for the step-by-step guide, JSON examples and full review criteria. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).

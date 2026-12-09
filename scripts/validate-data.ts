@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import Ajv2020 from 'ajv/dist/2020.js'
-import type { Concept, Implication, Paper } from '../src/catalog'
+import type { Concept, Implication, Mechanization, Paper, Result, Separation } from '../src/catalog'
 import { doiFromUrl } from '../src/doi.ts'
 import { isPaperUrl } from '../src/recordRules.ts'
 import { dataDirectory, linkFields } from './catalog-files.ts'
@@ -10,7 +10,7 @@ const data = dataDirectory(process.argv[2])
 const ajv = new Ajv2020({ allErrors: true })
 const errors: string[] = []
 
-async function readRecords<T extends Concept | Implication>(
+async function readRecords<T extends Concept | Result>(
   directory: string,
   schemaName: string,
 ): Promise<Map<string, T>> {
@@ -61,11 +61,13 @@ async function readRecords<T extends Concept | Implication>(
   return records
 }
 
-const [concepts, implications] = await Promise.all([
+const [concepts, implications, separations] = await Promise.all([
   readRecords<Concept>('concepts', 'concept'),
   readRecords<Implication>('implications', 'implication'),
+  readRecords<Separation>('separations', 'separation'),
 ])
 const conceptIds = new Set([...concepts.values()].map(({ id }) => id))
+const implicationIds = new Set([...implications.values()].map(({ id }) => id))
 const conceptNames = new Map<string, string>()
 
 // Concepts with the same name would be indistinguishable in the index and on the graph.
@@ -76,23 +78,24 @@ for (const [file, concept] of concepts) {
   else conceptNames.set(name, `data/${file}`)
 }
 
-for (const [file, implication] of implications) {
-  if (conceptIds.has(implication.id)) {
-    errors.push(`data/${file} /id — ID "${implication.id}" is already used by a concept`)
+/** Checks what the schema cannot: IDs across record types, concept references, links and DOIs. */
+function checkResult(file: string, result: Result & { mechanization?: Mechanization }) {
+  if (conceptIds.has(result.id)) {
+    errors.push(`data/${file} /id — ID "${result.id}" is already used by a concept`)
   }
-  if (!conceptIds.has(implication.conclusion)) {
-    errors.push(`data/${file} /conclusion — unknown concept "${implication.conclusion}"`)
+  if (!conceptIds.has(result.conclusion)) {
+    errors.push(`data/${file} /conclusion — unknown concept "${result.conclusion}"`)
   }
-  implication.premises.forEach((id, index) => {
+  result.premises.forEach((id, index) => {
     if (!conceptIds.has(id)) errors.push(`data/${file} /premises/${index} — unknown concept "${id}"`)
-    if (id === implication.conclusion) errors.push(`data/${file} /premises/${index} — must differ from the conclusion`)
+    if (id === result.conclusion) errors.push(`data/${file} /premises/${index} — must differ from the conclusion`)
   })
-  for (const [path, url] of linkFields(implication)) {
+  for (const [path, url] of linkFields(result)) {
     if (!isPaperUrl(url)) errors.push(`data/${file} ${path} — must be a valid HTTPS URL without credentials`)
   }
   const papers: [string, Paper | undefined][] = [
-    ['/paper', implication.paper],
-    ['/mechanization/paper', implication.mechanization?.paper],
+    ['/paper', result.paper],
+    ['/mechanization/paper', result.mechanization?.paper],
   ]
   for (const [path, paper] of papers) {
     const linked = paper && doiFromUrl(paper.url)
@@ -102,9 +105,18 @@ for (const [file, implication] of implications) {
   }
 }
 
+for (const [file, implication] of implications) checkResult(file, implication)
+for (const [file, separation] of separations) {
+  checkResult(file, separation)
+  // Links and corrections find a result by its ID alone, so a separation cannot share one with an implication.
+  if (implicationIds.has(separation.id)) {
+    errors.push(`data/${file} /id — ID "${separation.id}" is already used by an implication`)
+  }
+}
+
 if (errors.length) {
   console.error(errors.sort().join('\n'))
   process.exitCode = 1
 } else {
-  console.log(`Validated ${concepts.size} concepts and ${implications.size} implications.`)
+  console.log(`Validated ${concepts.size} concepts, ${implications.size} implications and ${separations.size} separations.`)
 }
