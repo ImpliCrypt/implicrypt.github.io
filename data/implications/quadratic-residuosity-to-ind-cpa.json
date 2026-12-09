@@ -18,22 +18,5 @@
     "venue": "Journal of Computer and System Sciences",
     "doi": "10.1016/0022-0000(84)90070-9",
     "pages": "270–299"
-  },
-  "mechanization": {
-    "tool": "Coq",
-    "paper": {
-      "title": "On Formal Verification of Arithmetic-Based Cryptographic Primitives",
-      "authors": [
-        "David Nowak"
-      ],
-      "year": 2008,
-      "url": "https://arxiv.org/abs/0904.1110",
-      "locator": "Section 5.2, Theorem 5.5",
-      "type": "inproceedings",
-      "venue": "Information Security and Cryptology — ICISC 2008",
-      "doi": "10.1007/978-3-642-00730-9_23",
-      "pages": "368–382"
-    },
-    "scope": "The formal proof covers Goldwasser–Micali encryption of a single bit. Fermat’s little theorem and the cyclicity of Z_p^* are assumed as axioms, and the running time of the reduction is not checked."
   }
 }
