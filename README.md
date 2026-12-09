@@ -89,12 +89,10 @@ ImpliCrypt is developed with the help of AI tools, which assist with writing the
 
 ## License
 
-ImpliCrypt is released under the [MIT License](LICENSE). This covers the source code and the catalog in `data/`.
+ImpliCrypt is released under the [MIT License](LICENSE).
 
-The built site bundles third-party packages, unmodified, under their own licenses:
+The built site bundles third-party packages, under their own licenses:
 
 - [elkjs](https://github.com/kieler/elkjs), which lays out the graph, is offered under EPL-2.0 or GPL-3.0-or-later. ImpliCrypt uses it under the [Eclipse Public License 2.0](https://www.eclipse.org/legal/epl-2.0/). Its source code is available from its repository.
 - The fonts from [Fontsource](https://fontsource.org/) (Fira Code, Fraunces, Lato and Roboto Flex) are under the [SIL Open Font License 1.1](https://openfontlicense.org/).
 - The other libraries, including React, React Flow, React Router and Lucide, are under the MIT, ISC or BSD-3-Clause licenses.
-
-`npm run build` writes the name, version, license, source repository and license text of every bundled package to `dist/third-party-licenses.txt`. The file is published with the site.
