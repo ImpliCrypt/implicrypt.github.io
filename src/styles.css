@@ -431,6 +431,7 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 .scope-controls button:hover:not(:disabled) { color: var(--ink); background: var(--surface-hover); }
 .scope-controls button:disabled { color: var(--text-disabled); }
 
+.bar-menus { display: flex; align-items: center; gap: 8px; }
 .view-menu { position: relative; align-self: center; }
 .view-toggle, .browse-button {
   align-items: center;
@@ -468,6 +469,32 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: none; }
 }
+/* The Export menu lists actions in groups headed like the Display legends. */
+.menu-popover { width: min(264px, calc(100vw - 48px)); padding-bottom: 12px; }
+.menu-popover [role="group"] + [role="group"] { margin-top: 8px; }
+.menu-heading { padding: 0 0 4px; color: var(--text-muted); font-size: .8125rem; font-weight: 500; }
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  margin-inline: -8px;
+  box-sizing: content-box;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  font-size: .875rem;
+}
+.menu-item svg { flex: none; color: var(--text-muted); }
+.menu-item small { margin-left: auto; color: var(--text-muted); font-size: .75rem; }
+.menu-item:hover:not(:disabled) { background: var(--surface-hover); }
+.menu-item:focus-visible { outline-offset: -2px; }
+.menu-item:disabled { color: var(--text-disabled); cursor: default; }
+.menu-item:disabled svg { color: var(--text-disabled); }
 .view-popover fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
 .view-popover fieldset + fieldset { margin-top: 12px; }
 .view-popover legend {
@@ -833,7 +860,7 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 .citation .paper-scope { margin-top: 8px; }
 .citation-links { display: flex; flex-wrap: wrap; column-gap: 16px; }
 .mechanization { margin-top: 12px; }
-.citation a {
+.citation a, .citation-copy {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -842,6 +869,8 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
   font-weight: 500;
   font-size: .8125rem;
 }
+.citation-copy { padding: 0; border: 0; background: transparent; color: var(--accent); }
+.citation-copy:hover { color: var(--accent-hover); text-decoration: underline; text-underline-offset: .22em; }
 
 /* About */
 .about {
@@ -1157,6 +1186,16 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 }
 
 @media (max-width: 520px) {
+  /* The graph bar keeps the scope buttons readable; the menus fall back to their icons. */
+  .menu-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .view-toggle { gap: 4px; padding-inline: 10px 6px; }
   /* The hero preview keeps the acronyms only. Gaps keep the premise centers where the curves meet them. */
   .hero-graph-canvas { padding: 24px 12px; }
   .hero-premises { gap: 8px; }

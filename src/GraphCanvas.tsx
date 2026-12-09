@@ -6,7 +6,8 @@ import {
 } from '@xyflow/react'
 import type { EdgeProps, NodeProps } from '@xyflow/react'
 import { Maximize, Minus, Plus } from 'lucide-react'
-import { displayedLabel, sealGap, sealSize } from './layout'
+import { conceptAcronym } from './catalog'
+import { displayedLabel, isLongName, sealGap, sealSize } from './layout'
 import { Seal } from './Seal'
 import type { GraphEdge, GraphNode } from './layout'
 
@@ -25,16 +26,14 @@ function NodeHandles({ sourcePosition, targetPosition }: NodeProps<GraphNode>) {
   )
 }
 
-// Names longer than this wrap to a third line at the default size, so they get a smaller font.
-const longName = 32
 
 function ConceptNode(props: NodeProps<GraphNode>) {
   const { data, selected } = props
   const concept = data.concept!
-  const acronym = concept.aliases?.find((alias) => /^[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(alias))
+  const acronym = conceptAcronym(concept)
   return (
     <div className={`concept-node ${concept.kind}${selected ? ' is-selected' : ''}${data.context ? ' is-context' : ''}`}
-      data-acronym={Boolean(acronym)} data-long={concept.name.length > longName}>
+      data-acronym={Boolean(acronym)} data-long={isLongName(concept.name)}>
       <NodeHandles {...props} />
       <div className="node-meta">
         <span aria-hidden="true" className={`kind-mark ${concept.kind}`} />

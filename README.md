@@ -26,6 +26,18 @@
 
 ImpliCrypt is a static, client-side reference for how cryptographic assumptions and primitives imply one another. The catalog contains one JSON record per concept or implication. Each implication states its conditions and cites the paper and the theorem, section or page that proves it.
 
+### Sharing, citing and exporting a view
+
+The address of the graph page records the current view: the focus concept, direction and depth, the Display settings and the selected concept or result, for example `#/graph?focus=owf&dir=outgoing&depth=2`. Copy it from the address bar or from **Export → Copy link to this view** to send someone the same view.
+
+The **Export** menu also provides:
+
+- **Copy BibTeX** and **Download .bib**, with one entry for each paper cited by the visible results, including papers with machine-checked proofs. A comment above each entry lists the results it supports and their locators. The details of a result offer **Copy BibTeX** for that result alone.
+- **Download SVG**, a standalone vector drawing for slides, editors and web pages.
+- **Download TikZ**, a LaTeX document that compiles with pdfLaTeX. Copy the `tikzpicture` between the marked lines into a paper that loads `tikz` with the `arrows.meta` library.
+
+Exports draw the graph as it is laid out on the canvas, with the light theme colors. Turn on **Citation labels** in **Display** to include the citations on the arrows.
+
 ## Getting started
 
 You need [Node.js](https://nodejs.org/) 24 or newer.

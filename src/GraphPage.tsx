@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import {
-  ArrowDown, ArrowRight, ChevronDown, ChevronRight, Crosshair, ExternalLink,
+  ArrowDown, ArrowRight, ChevronDown, ChevronRight, Copy, Crosshair, ExternalLink,
   GitFork, Search, SlidersHorizontal, X,
 } from 'lucide-react'
 import {
@@ -16,8 +16,11 @@ import { InPageLink } from './InPageLink'
 import { SealIcon } from './Seal'
 import { SiteHeader } from './SiteHeader'
 import type { Selection } from './GraphCanvas'
+import { shareUrl, useViewState } from './viewState'
+import { resultBibtex } from './bibtex'
+import { CopyButton, ExportMenu } from './ExportMenu'
+import type { ViewState } from './viewState'
 
-type ViewMode = 'all' | 'focus'
 type GraphLayout = Awaited<ReturnType<typeof layoutGraph>>
 
 const emptyLayout: GraphLayout = { nodes: [], edges: [] }
@@ -137,18 +140,14 @@ function RelationList({ title, results, onOpen }: {
 export function GraphPage() {
   const [query, setQuery] = useState('')
   const [indexOpen, setIndexOpen] = useState(false)
-  const [selection, setSelection] = useState<Selection | null>(null)
-  const [focusId, setFocusId] = useState<string>()
-  const [mode, setMode] = useState<ViewMode>('all')
-  const [kinds, setKinds] = useState<ReadonlySet<ConceptKind>>(() => new Set(kindOptions))
-  const [direction, setDirection] = useState<Direction>('both')
-  const [depth, setDepth] = useState<Depth>(Infinity)
-  const [randomOracle, setRandomOracle] = useState(true)
-  const [orientation, setOrientation] = useState<Orientation>(
+  const [view, updateView] = useViewState()
+  const { selection, focusId, mode, kinds, direction, depth, randomOracle, edgeLabels } = view
+  const [automaticOrientation] = useState<Orientation>(
     () => window.matchMedia('(max-width: 700px)').matches ? 'TB' : 'LR',
   )
-  const [edgeLabels, setEdgeLabels] = useState(false)
+  const orientation = view.orientation ?? automaticOrientation
   const viewMenu = useRef<HTMLDetailsElement>(null)
+  const exportMenu = useRef<HTMLDetailsElement>(null)
   const conceptSearch = useRef<HTMLInputElement>(null)
   const browseButton = useRef<HTMLButtonElement>(null)
   const detailsHeading = useRef<HTMLHeadingElement>(null)
@@ -178,12 +177,13 @@ export function GraphPage() {
   }, [selection])
 
   useEffect(() => {
-    function dismissDisplay(event: PointerEvent) {
-      const menu = viewMenu.current
-      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false
+    function dismissMenus(event: PointerEvent) {
+      for (const menu of [viewMenu.current, exportMenu.current]) {
+        if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false
+      }
     }
-    document.addEventListener('pointerdown', dismissDisplay)
-    return () => document.removeEventListener('pointerdown', dismissDisplay)
+    document.addEventListener('pointerdown', dismissMenus)
+    return () => document.removeEventListener('pointerdown', dismissMenus)
   }, [])
 
   useEffect(() => {
@@ -198,36 +198,37 @@ export function GraphPage() {
     const visible = selection.type === 'result'
       ? graph.implications.some(({ id }) => id === selection.id)
       : graph.concepts.some(({ id }) => id === selection.id)
-    if (!visible) setSelection(null)
-  }, [graph, selection])
+    if (!visible) updateView({ selection: null })
+  }, [graph, selection, updateView])
 
   /** Selects a concept or result and adjusts the display settings so the graph shows it. */
   function select(next: Selection, moveFocusToDetails = false) {
     focusDetails.current = moveFocusToDetails
-    setSelection(next)
     if (next.type === 'concept') {
-      setFocusId(next.id)
       const { kind } = conceptById.get(next.id)!
-      if (!kinds.has(kind)) setKinds(new Set([...kinds, kind]))
+      updateView({ selection: next, focusId: next.id, kinds: kinds.has(kind) ? kinds : new Set([...kinds, kind]) })
       return
     }
 
     const result = implicationById.get(next.id)!
     const nextKinds = new Set(kinds)
     for (const id of [...result.premises, result.conclusion]) nextKinds.add(conceptById.get(id)!.kind)
-    if (nextKinds.size !== kinds.size) setKinds(nextKinds)
-    const nextRandomOracle = randomOracle || isRandomOracle(result)
-    if (nextRandomOracle !== randomOracle) setRandomOracle(nextRandomOracle)
+    const changes: Partial<ViewState> = {
+      selection: next,
+      kinds: nextKinds.size === kinds.size ? kinds : nextKinds,
+      randomOracle: randomOracle || isRandomOracle(result),
+    }
 
     if (activeFocus) {
       const shows = (nextDirection: Direction) => visibleGraph(concepts, implications, {
-        kinds: nextKinds, focusId: activeFocus, direction: nextDirection, depth, randomOracle: nextRandomOracle,
+        kinds: nextKinds, focusId: activeFocus, direction: nextDirection, depth, randomOracle: changes.randomOracle,
       }).implications.some(({ id }) => id === result.id)
       if (!shows(direction)) {
-        if (shows('both')) setDirection('both')
-        else setMode('all')
+        if (shows('both')) changes.direction = 'both'
+        else changes.mode = 'all'
       }
     }
+    updateView(changes)
   }
 
   function selectFromIndex(id: string) {
@@ -242,19 +243,17 @@ export function GraphPage() {
     const next = new Set(kinds)
     if (next.has(kind)) next.delete(kind)
     else next.add(kind)
-    setKinds(next)
-
-    if (focusedConcept && !next.has(focusedConcept.kind)) {
-      setFocusId(undefined)
-      setMode('all')
-    }
+    updateView(focusedConcept && !next.has(focusedConcept.kind)
+      ? { kinds: next, focusId: undefined, mode: 'all' }
+      : { kinds: next })
   }
 
   function closeMenu(event: KeyboardEvent<HTMLDetailsElement>) {
-    if (event.key === 'Escape' && viewMenu.current) {
+    const menu = event.currentTarget
+    if (event.key === 'Escape' && menu.open) {
       event.stopPropagation()
-      viewMenu.current.open = false
-      viewMenu.current.querySelector('summary')?.focus()
+      menu.open = false
+      menu.querySelector('summary')?.focus()
     }
   }
 
@@ -342,42 +341,48 @@ export function GraphPage() {
           <section className="graph-panel" aria-label="Implication graph">
             <div className="graph-bar">
               <div className="scope-controls" role="group" aria-label="Graph scope">
-                <button type="button" aria-pressed={mode === 'all'} onClick={() => setMode('all')}>Full graph</button>
+                <button type="button" aria-pressed={mode === 'all'} onClick={() => updateView({ mode: 'all' })}>Full graph</button>
                 <button type="button" aria-pressed={mode === 'focus'} disabled={!focusedConcept}
                   title={focusedConcept ? undefined : 'Select a concept to enable Focus'}
-                  onClick={() => setMode('focus')}><Crosshair size={16} aria-hidden="true" /> Focus</button>
+                  onClick={() => updateView({ mode: 'focus' })}><Crosshair size={16} aria-hidden="true" /> Focus</button>
               </div>
 
-              <details className="view-menu" ref={viewMenu} onKeyDown={closeMenu}>
-                <summary className="view-toggle"><SlidersHorizontal size={16} aria-hidden="true" /> Display <ChevronDown size={16} aria-hidden="true" /></summary>
-                <div className="view-popover">
-                  <fieldset>
-                    <legend>Show</legend>
-                    {kindOptions.map((kind) => (
-                      <label className="check-field" key={kind}>
-                        <input type="checkbox" checked={kinds.has(kind)} onChange={() => toggleKind(kind)} />
-                        {kind === 'primitive' ? 'Primitives' : 'Assumptions'}
+              <div className="bar-menus">
+                <ExportMenu menuRef={exportMenu} onKeyDown={closeMenu} layout={layout} pending={layoutPending}
+                  implications={graph.implications} edgeLabels={edgeLabels} focusId={activeFocus} shareUrl={shareUrl(view)} />
+                <details className="view-menu" ref={viewMenu} onKeyDown={closeMenu}>
+                  <summary className="view-toggle">
+                    <SlidersHorizontal size={16} aria-hidden="true" /> <span className="menu-label">Display</span> <ChevronDown size={16} aria-hidden="true" />
+                  </summary>
+                  <div className="view-popover display-popover">
+                    <fieldset>
+                      <legend>Show</legend>
+                      {kindOptions.map((kind) => (
+                        <label className="check-field" key={kind}>
+                          <input type="checkbox" checked={kinds.has(kind)} onChange={() => toggleKind(kind)} />
+                          {kind === 'primitive' ? 'Primitives' : 'Assumptions'}
+                        </label>
+                      ))}
+                      <label className="check-field">
+                        <input type="checkbox" checked={randomOracle}
+                          onChange={(event) => updateView({ randomOracle: event.target.checked })} />
+                        Random oracle results
                       </label>
-                    ))}
-                    <label className="check-field">
-                      <input type="checkbox" checked={randomOracle}
-                        onChange={(event) => setRandomOracle(event.target.checked)} />
-                      Random oracle results
-                    </label>
-                    <label className="check-field">
-                      <input type="checkbox" checked={edgeLabels} onChange={(event) => setEdgeLabels(event.target.checked)} />
-                      Citation labels
-                    </label>
-                  </fieldset>
-                  <fieldset>
-                    <legend>Layout</legend>
-                    <div className="segmented">
-                      <button type="button" aria-pressed={orientation === 'LR'} onClick={() => setOrientation('LR')}>Horizontal</button>
-                      <button type="button" aria-pressed={orientation === 'TB'} onClick={() => setOrientation('TB')}>Vertical</button>
-                    </div>
-                  </fieldset>
-                </div>
-              </details>
+                      <label className="check-field">
+                        <input type="checkbox" checked={edgeLabels} onChange={(event) => updateView({ edgeLabels: event.target.checked })} />
+                        Citation labels
+                      </label>
+                    </fieldset>
+                    <fieldset>
+                      <legend>Layout</legend>
+                      <div className="segmented">
+                        <button type="button" aria-pressed={orientation === 'LR'} onClick={() => updateView({ orientation: 'LR' })}>Horizontal</button>
+                        <button type="button" aria-pressed={orientation === 'TB'} onClick={() => updateView({ orientation: 'TB' })}>Vertical</button>
+                      </div>
+                    </fieldset>
+                  </div>
+                </details>
+              </div>
             </div>
 
             {activeFocus && (
@@ -386,13 +391,13 @@ export function GraphPage() {
                 <div className="path-controls">
                   <label>
                     <span className="sr-only">Direction</span>
-                    <select value={direction} onChange={(event) => setDirection(event.target.value as Direction)}>
+                    <select value={direction} onChange={(event) => updateView({ direction: event.target.value as Direction })}>
                       {directionOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
                     </select>
                   </label>
                   <label>
                     <span className="sr-only">Depth</span>
-                    <select value={depth} onChange={(event) => setDepth(Number(event.target.value) as Depth)}>
+                    <select value={depth} onChange={(event) => updateView({ depth: Number(event.target.value) as Depth })}>
                       {depthOptions.map((option) => (
                         <option key={option} value={option}>
                           {option === Infinity ? 'All steps' : `${option} ${option === 1 ? 'step' : 'steps'}`}
@@ -427,7 +432,7 @@ export function GraphPage() {
               <h2 id="details-title" ref={detailsHeading} tabIndex={-1}>Details</h2>
               {selection && (
                 <button type="button" className="icon-button" aria-label="Clear selection" onClick={() => {
-                  setSelection(null)
+                  updateView({ selection: null })
                   detailsHeading.current?.focus({ preventScroll: true })
                 }}>
                   <X size={16} aria-hidden="true" />
@@ -441,7 +446,7 @@ export function GraphPage() {
                   <h3 className="detail-title" ref={detailTitle} tabIndex={-1}>{selectedConcept.name}</h3>
                   <p>{selectedConcept.description}</p>
                   <button className="focus-button" type="button" aria-pressed={mode === 'focus'}
-                    onClick={() => setMode(mode === 'focus' ? 'all' : 'focus')}>
+                    onClick={() => updateView({ mode: mode === 'focus' ? 'all' : 'focus' })}>
                     <Crosshair size={16} aria-hidden="true" /> {mode === 'focus' ? 'Show full graph' : 'Focus on this concept'}
                   </button>
                   <RelationList title="Incoming"
@@ -482,9 +487,14 @@ export function GraphPage() {
                     <p className="paper-title">{selectedResult.paper.title}</p>
                     <p>{selectedResult.paper.authors.join(', ')} · {selectedResult.paper.year}</p>
                     <p className="paper-locator">{selectedResult.paper.locator}</p>
-                    <a href={selectedResult.paper.url} target="_blank" rel="noopener noreferrer">
-                      Open paper <ExternalLink size={16} aria-hidden="true" />
-                    </a>
+                    <div className="citation-links">
+                      <a href={selectedResult.paper.url} target="_blank" rel="noopener noreferrer">
+                        Open paper <ExternalLink size={16} aria-hidden="true" />
+                      </a>
+                      <CopyButton className="citation-copy" text={() => resultBibtex(selectedResult)} copiedLabel="BibTeX copied">
+                        <Copy size={16} aria-hidden="true" /> Copy BibTeX
+                      </CopyButton>
+                    </div>
                   </section>
                   {selectedResult.mechanization && (
                     <MechanizationReference mechanization={selectedResult.mechanization} />

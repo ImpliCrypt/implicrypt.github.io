@@ -1,19 +1,34 @@
 import { ReactFlowProvider } from '@xyflow/react'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { MemoryRouter, useLocation } from 'react-router'
+import type { Location } from 'react-router'
+import { describe, expect, it, vi } from 'vitest'
 import { GraphPage } from '../../src/GraphPage'
 import { concepts, implications } from '../../src/catalog'
 import type { ConceptKind } from '../../src/catalog'
 import { visibleGraph } from '../../src/graph'
 import type { ViewSettings } from '../../src/graph'
 
-function renderGraphPage() {
+let currentLocation: Location | undefined
+
+function LocationProbe() {
+  currentLocation = useLocation()
+  return null
+}
+
+function renderGraphPage(url = '/graph') {
   const user = userEvent.setup()
-  render(<MemoryRouter><ReactFlowProvider><GraphPage /></ReactFlowProvider></MemoryRouter>)
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <ReactFlowProvider><GraphPage /></ReactFlowProvider>
+      <LocationProbe />
+    </MemoryRouter>,
+  )
   return user
 }
+
+const currentSearch = () => currentLocation?.search
 
 const index = () => within(document.getElementById('concept-results')!)
 const details = () => within(document.getElementById('details')!)
@@ -299,5 +314,53 @@ describe('Graph display settings', () => {
     expect(screen.getByRole('button', { name: 'Horizontal' })).toHaveAttribute('aria-pressed', 'true')
     await user.click(vertical)
     expect(vertical).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+describe('Shareable views', () => {
+  it('opens the view a link describes', async () => {
+    renderGraphPage('/graph?focus=owf&dir=outgoing&depth=2&result=owf-to-prg')
+    expect(counts()).toBe(countsFor({ focusId: 'owf', direction: 'outgoing', depth: 2 }))
+    expect(screen.getByRole('combobox', { name: 'Direction' })).toHaveValue('outgoing')
+    expect(screen.getByRole('combobox', { name: 'Depth' })).toHaveValue('2')
+    expect(details().getByRole('heading', { level: 3, name: 'Pseudorandom generators' })).toBeInTheDocument()
+  })
+
+  it('keeps the URL in step with the view', async () => {
+    const user = renderGraphPage()
+    expect(currentSearch()).toBe('')
+
+    await selectConcept(user, 'One-way functions')
+    await waitFor(() => expect(currentSearch()).toBe('?concept=owf'))
+    await user.click(screen.getByRole('button', { name: 'Focus', pressed: false }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Direction' }), 'incoming')
+    await waitFor(() => expect(currentSearch()).toBe('?focus=owf&concept=owf&dir=incoming'))
+
+    await openDisplay(user)
+    await user.click(screen.getByRole('checkbox', { name: 'Random oracle results' }))
+    await waitFor(() => expect(currentSearch()).toBe('?focus=owf&concept=owf&dir=incoming&rom=0'))
+  })
+
+  it('ignores unknown concepts in a link', () => {
+    renderGraphPage('/graph?focus=unknown&concept=missing')
+    expect(counts()).toBe(`${concepts.length} concepts${implications.length} results`)
+    expect(details().getByRole('heading', { name: 'Reading the graph' })).toBeInTheDocument()
+  })
+
+  it('copies the BibTeX of a result and of the view', async () => {
+    const user = renderGraphPage('/graph?result=ddh-and-uowhf-to-ind-cca2')
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+
+    await user.click(details().getByRole('button', { name: 'Copy BibTeX' }))
+    expect(writeText).toHaveBeenLastCalledWith(expect.stringMatching(/^% .*Theorem 1\n@inproceedings\{cramer1998practical,/))
+    expect(details().getByRole('button', { name: 'BibTeX copied' })).toBeInTheDocument()
+
+    await user.click(screen.getByText('Export'))
+    await user.click(screen.getByRole('button', { name: /^Copy BibTeX \d+ references$/ }))
+    expect(writeText).toHaveBeenLastCalledWith(expect.stringContaining(`% ImpliCrypt view with ${implications.length} results`))
+    expect(writeText.mock.lastCall![0]).toContain('result=ddh-and-uowhf-to-ind-cca2')
+
+    await user.click(screen.getByRole('button', { name: 'Copy link to this view' }))
+    expect(writeText).toHaveBeenLastCalledWith(expect.stringMatching(/#\/graph\?result=ddh-and-uowhf-to-ind-cca2$/))
   })
 })

@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest'
+import { defaultViewState, parseViewState, serializeViewState } from '../../src/viewState'
+import type { ViewState } from '../../src/viewState'
+
+const parse = (search: string) => parseViewState(new URLSearchParams(search))
+const serialize = (changes: Partial<ViewState>) => serializeViewState({ ...defaultViewState, ...changes }).toString()
+
+describe('view state in the URL', () => {
+  it('keeps the default view out of the URL', () => {
+    expect(serialize({})).toBe('')
+    expect(parse('')).toEqual(defaultViewState)
+  })
+
+  it('reads a focused view with direction and depth', () => {
+    expect(parse('focus=owf&dir=outgoing&depth=2')).toMatchObject({
+      focusId: 'owf', mode: 'focus', direction: 'outgoing', depth: 2, selection: null,
+    })
+  })
+
+  it('round-trips every setting', () => {
+    const view: ViewState = {
+      focusId: 'owf',
+      mode: 'focus',
+      kinds: new Set(['primitive']),
+      direction: 'incoming',
+      depth: 3,
+      randomOracle: false,
+      edgeLabels: true,
+      orientation: 'TB',
+      selection: { type: 'result', id: 'ddh-and-uowhf-to-ind-cca2' },
+    }
+    const search = serializeViewState(view).toString()
+    expect(search).toBe('focus=owf&result=ddh-and-uowhf-to-ind-cca2&dir=incoming&depth=3&show=primitive&rom=0&labels=1&layout=tb')
+    expect(parse(search)).toEqual(view)
+  })
+
+  it('uses a selected concept as the focus concept without entering Focus', () => {
+    expect(parse('concept=prg')).toMatchObject({ focusId: 'prg', mode: 'all', selection: { type: 'concept', id: 'prg' } })
+    expect(serialize({ focusId: 'prg', selection: { type: 'concept', id: 'prg' } })).toBe('concept=prg')
+  })
+
+  it('records hidden concept types, including none', () => {
+    expect(parse('show=assumption').kinds).toEqual(new Set(['assumption']))
+    expect(parse('show=none').kinds).toEqual(new Set())
+    expect(serialize({ kinds: new Set() })).toBe('show=none')
+  })
+
+  it('ignores unknown IDs and invalid values', () => {
+    expect(parse('focus=nope&concept=missing&result=unknown&dir=sideways&depth=7&show=all&rom=yes&labels=on&layout=xy'))
+      .toEqual(defaultViewState)
+  })
+})

@@ -37,7 +37,7 @@ export async function search(page: Page, query: string) {
 
 export async function openDisplay(page: Page): Promise<Locator> {
   await page.locator('summary', { hasText: 'Display' }).click()
-  return page.locator('.view-popover')
+  return page.locator('.display-popover')
 }
 
 // Fails a test when the page throws or logs an error.

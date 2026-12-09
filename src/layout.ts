@@ -5,17 +5,21 @@ import { citationLabel, isMachineChecked, isRandomOracle } from './catalog'
 import type { Concept } from './catalog'
 import type { GraphView, Orientation } from './graph'
 
-type Point = { x: number; y: number }
+export type Point = { x: number; y: number }
 /** A laid-out box measured from its center. */
 type Box = Point & { width: number; height: number }
-type EdgeRoute = { path: string; labelPoint?: Point }
+/** A drawing command of an edge route. Only straight lines and quadratic curves occur. */
+export type PathCommand =
+  | { type: 'M' | 'L'; to: Point }
+  | { type: 'Q'; control: Point; to: Point }
+type EdgeRoute = { path: string; commands: PathCommand[]; labelPoint?: Point }
 
 const rankSeparation = 100
 const labelledLayerSeparation = 36
 
 // Edge labels render at 12px with 6px × 4px padding (see `ImplicationEdge` in GraphCanvas).
-const labelCharacterWidth = 7
-const labelHeight = 22
+export const labelCharacterWidth = 7
+export const labelHeight = 22
 
 export type GraphNode = Node<
   { concept?: Concept; resultId?: string; context?: boolean; randomOracle?: boolean; machineChecked?: boolean },
@@ -26,6 +30,17 @@ export type GraphEdge = Edge<
   EdgeRoute & { resultId: string; part: 'premise' | 'result'; randomOracle: boolean; machineChecked: boolean },
   'implication'
 >
+
+// Names longer than this wrap to a third line at the default size, so they get a smaller font.
+const longName = 32
+
+export function isLongName(name: string) {
+  return name.length > longName
+}
+
+/** Size of a concept node and of an AND node. */
+export const conceptSize = { width: 204, height: 70 }
+export const andSize = { width: 66, height: 38 }
 
 /** Diameter of the seal that marks a machine-checked result, and its gap to the label text. */
 export const sealSize = 14
@@ -61,10 +76,17 @@ function svgPoint({ x, y }: Point) {
   return `${x} ${y}`
 }
 
+/** The SVG path data of a route, as drawn on the canvas and in the SVG export. */
+export function toSvgPath(commands: PathCommand[]) {
+  return commands.map((command) => command.type === 'Q'
+    ? `Q ${svgPoint(command.control)} ${svgPoint(command.to)}`
+    : `${command.type} ${svgPoint(command.to)}`).join(' ')
+}
+
 function roundedRoute(points: Point[]): EdgeRoute {
   const middle = (points.length - 1) / 2
   let labelPoint = interpolate(points[Math.floor(middle)], points[Math.ceil(middle)], 0.5)
-  let path = `M ${svgPoint(points[0])}`
+  const commands: PathCommand[] = [{ type: 'M', to: points[0] }]
 
   for (let index = 1; index < points.length - 1; index++) {
     const [previous, corner, next] = [points[index - 1], points[index], points[index + 1]]
@@ -75,12 +97,12 @@ function roundedRoute(points: Point[]): EdgeRoute {
 
     const entry = interpolate(corner, previous, trim / incoming)
     const exit = interpolate(corner, next, trim / outgoing)
-    path += ` L ${svgPoint(entry)} Q ${svgPoint(corner)} ${svgPoint(exit)}`
+    commands.push({ type: 'L', to: entry }, { type: 'Q', control: corner, to: exit })
     if (index === middle) labelPoint = interpolate(interpolate(entry, exit, 0.5), corner, 0.5)
   }
 
-  path += ` L ${svgPoint(points[points.length - 1])}`
-  return { path, labelPoint }
+  commands.push({ type: 'L', to: points[points.length - 1] })
+  return { path: toSvgPath(commands), commands, labelPoint }
 }
 
 function reciprocalRoute(source: Box, target: Box, horizontal: boolean): EdgeRoute | undefined {
@@ -108,10 +130,10 @@ function reciprocalRoute(source: Box, target: Box, horizontal: boolean): EdgeRou
   }
 
   const control = point(0.5, port + 2 * rise)
-  const path = `M ${svgPoint(point(0, port))} Q ${svgPoint(control)} ${svgPoint(point(1, port))}`
+  const commands: PathCommand[] = [{ type: 'M', to: point(0, port) }, { type: 'Q', control, to: point(1, port) }]
   // Place citations outside the arc so the curve remains visible with labels on.
   const labelPoint = point(0.5, port + rise + (horizontal ? 23 : 64))
-  return { path, labelPoint }
+  return { path: toSvgPath(commands), commands, labelPoint }
 }
 
 let engine: Promise<ELK> | undefined
@@ -163,8 +185,7 @@ export async function layoutGraph(view: GraphView, orientation: Orientation, edg
     id: concept.id,
     type: 'concept',
     position: { x: 0, y: 0 },
-    width: 204,
-    height: 70,
+    ...conceptSize,
     ariaLabel: `${concept.name}, ${concept.kind}${view.context.has(concept.id) ? ', additional prerequisite' : ''}`,
     data: { concept, context: view.context.has(concept.id) },
   }))
@@ -183,8 +204,7 @@ export async function layoutGraph(view: GraphView, orientation: Orientation, edg
         id: jointId,
         type: 'and',
         position: { x: 0, y: 0 },
-        width: 66,
-        height: 38,
+        ...andSize,
         ariaLabel: `All ${result.premises.length} premises required for ${proof}`,
         data: { resultId: result.id, randomOracle, machineChecked },
       })
@@ -195,7 +215,7 @@ export async function layoutGraph(view: GraphView, orientation: Orientation, edg
           target: jointId,
           type: 'implication',
           ariaLabel: `Required premise for ${proof}`,
-          data: { path: '', resultId: result.id, part: 'premise', randomOracle, machineChecked },
+          data: { path: '', commands: [], resultId: result.id, part: 'premise', randomOracle, machineChecked },
         })
       }
     }
@@ -209,7 +229,7 @@ export async function layoutGraph(view: GraphView, orientation: Orientation, edg
       className: randomOracle ? 'is-random-oracle' : undefined,
       ariaLabel: `Implication proved ${randomOracle ? 'in the random oracle model ' : ''}by ${label}`
         + (machineChecked ? ', with a machine-checked proof' : ''),
-      data: { path: '', resultId: result.id, part: 'result', randomOracle, machineChecked },
+      data: { path: '', commands: [], resultId: result.id, part: 'result', randomOracle, machineChecked },
     })
   }
 
