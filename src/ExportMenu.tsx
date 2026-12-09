@@ -134,8 +134,7 @@ export function ExportMenu({ menuRef, onKeyDown, layout, pending, implications, 
             <FileImage size={16} aria-hidden="true" /> Download SVG
           </button>
           <button type="button" className="menu-item" disabled={!figureReady} onClick={(event) => void exportFigure(event, 'tikz')}>
-            <FileCode size={16} aria-hidden="true" /> Download TikZ{' '}
-            <small>.tex</small>
+            <FileCode size={16} aria-hidden="true" /> Download TikZ
           </button>
         </div>
       </div>

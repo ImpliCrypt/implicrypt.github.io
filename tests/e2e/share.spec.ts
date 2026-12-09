@@ -52,7 +52,7 @@ test('downloads the view as SVG, TikZ and BibTeX', async ({ page }) => {
   expect(svg.text).toContain('<svg xmlns="http://www.w3.org/2000/svg"')
   expect(svg.text).toContain('data-id="owf-to-prg"')
 
-  const tex = await download(page, /Download TikZ/)
+  const tex = await download(page, 'Download TikZ')
   expect(tex.name).toBe('implicrypt-owf.tex')
   expect(tex.text).toContain('\\begin{tikzpicture}')
   expect(tex.text).toContain('focus=owf&dir=outgoing&depth=2')
