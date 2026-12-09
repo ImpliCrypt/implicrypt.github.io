@@ -1,10 +1,11 @@
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { Link } from 'react-router'
 import type { LucideIcon } from 'lucide-react'
+import { repositoryUrl } from './repository'
 import { useThemePreference } from './theme'
 import type { ThemePreference } from './theme'
 
-export const repositoryUrl = 'https://github.com/ImpliCrypt/implicrypt.github.io'
+export { repositoryUrl }
 
 const themeOptions: { value: ThemePreference; label: string; Icon: LucideIcon }[] = [
   { value: 'system', label: 'System theme', Icon: Monitor },

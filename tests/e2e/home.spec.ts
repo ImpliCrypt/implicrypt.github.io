@@ -1,3 +1,4 @@
+import { repositoryUrl } from '../../src/repository'
 import { expect, test } from './fixtures'
 
 test('navigates between the home page and the graph', async ({ page }) => {
@@ -54,4 +55,14 @@ test('publishes the third-party licenses with the site', async ({ page, request 
   const text = await response.text()
   expect(text).toContain('License: EPL-2.0 OR GPL-3.0-or-later')
   expect(text).toContain('Source: https://github.com/kieler/elkjs')
+})
+
+test('summarizes the contributors and links to the full list', async ({ page }) => {
+  await page.goto('./')
+  const section = page.getByRole('region', { name: 'Contribute' })
+  // The contributor count depends on the GitHub API at build time, so the build may leave it out.
+  await expect(section.locator('figcaption')).toHaveText(
+    /^(\d[\d,]* contributors?|Contributors) and \d[\d,]* papers? cited together imply ImpliCrypt$/)
+  await expect(section.getByRole('link', { name: /^All contributors on GitHub/ }))
+    .toHaveAttribute('href', `${repositoryUrl}/graphs/contributors`)
 })

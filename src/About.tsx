@@ -1,11 +1,16 @@
 import type { ReactNode } from 'react'
 import { ArrowRight, BookOpen, Code, Crosshair } from 'lucide-react'
 import { Link } from 'react-router'
-import { citationLabel, conceptAcronym, conceptById, implicationById } from './catalog'
+import contributorSummary from 'virtual:contributors'
+import { referenceCount } from './bibtex'
+import { citationLabel, conceptAcronym, conceptById, implicationById, implications } from './catalog'
 import type { Concept, ConceptKind } from './catalog'
 import { ConceptCard } from './ConceptCard'
+import { Contributors } from './Contributors'
 import { ExternalAnchor } from './ExternalAnchor'
 import { InPageLink } from './InPageLink'
+import { JointResult, SampleEdge } from './JointResult'
+import type { JointNode } from './JointResult'
 import { SiteHeader, repositoryUrl } from './SiteHeader'
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -31,15 +36,6 @@ function SampleNode({ kind, acronym, name, context }: {
   )
 }
 
-function SampleEdge({ dashed, arrow = true }: { dashed?: boolean; arrow?: boolean }) {
-  return (
-    <svg className={`sample-edge${dashed ? ' dashed' : ''}`} viewBox="0 0 44 12" width={44} height={12}>
-      <path d={arrow ? 'M1 6 H40' : 'M1 6 H43'} />
-      {arrow && <path className="arrow-head" d="M34 1.5 L41 6 L34 10.5" />}
-    </svg>
-  )
-}
-
 /* A static replica of one joint-premise result from the catalog, drawn with the graph classes. */
 const heroResultId = 'ddh-and-uowhf-to-ind-cca2'
 
@@ -48,36 +44,20 @@ function shortName(concept: Concept) {
   return conceptAcronym(concept) ?? concept.name
 }
 
-function HeroNode({ concept }: { concept: Concept }) {
-  return (
-    <div className="hero-node">
-      <ConceptCard kind={concept.kind} acronym={shortName(concept)} name={concept.name} />
-    </div>
-  )
+function heroNode(concept: Concept): JointNode {
+  return { key: concept.id, kind: concept.kind, acronym: shortName(concept), name: concept.name }
 }
 
 function HeroGraph() {
   const result = implicationById.get(heroResultId)
   const premises = result?.premises.map((id) => conceptById.get(id))
   const conclusion = result && conceptById.get(result.conclusion)
-  if (!result || !conclusion || !premises?.every((premise) => premise !== undefined)) return null
+  if (!result || !conclusion || premises?.length !== 2 || !premises.every((premise) => premise !== undefined)) return null
+  const [first, second] = premises
 
   return (
     <figure className="hero-graph">
-      <div className="hero-graph-canvas" aria-hidden="true">
-        <div className="hero-premises">
-          {premises.map((premise) => <HeroNode key={premise.id} concept={premise} />)}
-        </div>
-        <span className="hero-join">
-          <svg viewBox="0 0 32 160" preserveAspectRatio="none">
-            <path d="M0 36 C18 36 14 80 32 80" vectorEffect="non-scaling-stroke" />
-            <path d="M0 124 C18 124 14 80 32 80" vectorEffect="non-scaling-stroke" />
-          </svg>
-        </span>
-        <span className="and-node hero-and">AND</span>
-        <SampleEdge />
-        <div className="hero-conclusion"><HeroNode concept={conclusion} /></div>
-      </div>
+      <JointResult premises={[heroNode(first), heroNode(second)]} conclusion={heroNode(conclusion)} />
       <figcaption>
         <span className="hero-graph-claim">
           {premises.map(shortName).join(' and ')} together imply {conclusion.name}
@@ -155,13 +135,16 @@ export function About() {
         </Section>
 
         <Section id="contribute-title" title="Contribute">
-          <p>
-            ImpliCrypt is open source under the{' '}
-            <ExternalAnchor href={`${repositoryUrl}/blob/main/LICENSE`}>MIT License</ExternalAnchor> and grows through
-            contributions on GitHub. The site includes software from other projects under{' '}
-            <a href="third-party-licenses.txt">their own licenses</a>. There are two ways to help, depending on your
-            background.
-          </p>
+          <Contributors summary={contributorSummary} papers={referenceCount(implications)}>
+            <p>
+              ImpliCrypt rests on two assumptions: the people who add, check and build its results, and the
+              papers that prove them. It is open source under the{' '}
+              <ExternalAnchor href={`${repositoryUrl}/blob/main/LICENSE`}>MIT License</ExternalAnchor>, and the
+              site includes software from other projects under <a href="third-party-licenses.txt">their own
+              licenses</a>.
+            </p>
+          </Contributors>
+          <p className="contribute-lead">Join them in one of two ways, depending on your background.</p>
           <div className="contribute-grid">
             <article className="contribute-card">
               <p className="contribute-audience"><BookOpen size={16} aria-hidden="true" /> For researchers and students</p>

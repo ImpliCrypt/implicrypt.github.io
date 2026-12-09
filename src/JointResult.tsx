@@ -1,0 +1,48 @@
+import type { ConceptKind } from './model'
+import { ConceptCard } from './ConceptCard'
+
+// Static replicas of graph elements for the home page. They reuse the graph classes so they match the graph.
+
+export function SampleEdge({ dashed, arrow = true }: { dashed?: boolean; arrow?: boolean }) {
+  return (
+    <svg className={`sample-edge${dashed ? ' dashed' : ''}`} viewBox="0 0 44 12" width={44} height={12}>
+      <path d={arrow ? 'M1 6 H40' : 'M1 6 H43'} />
+      {arrow && <path className="arrow-head" d="M34 1.5 L41 6 L34 10.5" />}
+    </svg>
+  )
+}
+
+export interface JointNode {
+  key: string
+  kind: ConceptKind
+  acronym?: string
+  name?: string
+}
+
+function HeroNode({ kind, acronym, name }: JointNode) {
+  return (
+    <div className="hero-node">
+      <ConceptCard kind={kind} acronym={acronym} name={name} />
+    </div>
+  )
+}
+
+/** Two premises joined by an AND node into one conclusion. The curves that join them assume two premises. */
+export function JointResult({ premises, conclusion }: { premises: [JointNode, JointNode]; conclusion: JointNode }) {
+  return (
+    <div className="hero-graph-canvas" aria-hidden="true">
+      <div className="hero-premises">
+        {premises.map((premise) => <HeroNode {...premise} key={premise.key} />)}
+      </div>
+      <span className="hero-join">
+        <svg viewBox="0 0 32 160" preserveAspectRatio="none">
+          <path d="M0 36 C18 36 14 80 32 80" vectorEffect="non-scaling-stroke" />
+          <path d="M0 124 C18 124 14 80 32 80" vectorEffect="non-scaling-stroke" />
+        </svg>
+      </span>
+      <span className="and-node hero-and">AND</span>
+      <SampleEdge />
+      <div className="hero-conclusion"><HeroNode {...conclusion} /></div>
+    </div>
+  )
+}
