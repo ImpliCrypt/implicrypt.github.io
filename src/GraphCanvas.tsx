@@ -244,23 +244,21 @@ export function GraphCanvas({ layout, layoutStatus, selection, edgeLabels, onSel
   }
 
   useEffect(() => {
-    if (!viewportReady) return
+    if (!viewportReady || layoutStatus !== 'ready' || !layout.nodes.length) return
 
     const previous = lastView.current
     lastView.current = { layout, width, height, selection }
     const resized = previous !== null && (previous.width !== width || previous.height !== height)
     if (previous?.layout !== layout || (resized && !userMoved.current)) {
       userMoved.current = false
-      if (layout.nodes.length) {
-        const bounds = getNodesBounds(layout.nodes)
-        const readingZoom = Math.min(0.52, height / (bounds.height * 1.08))
-        if (!previous && width < 480 && bounds.width * readingZoom > width) {
-          // Keep this readable view when the toolbar resizes the canvas; a full fit would be too small to read.
-          userMoved.current = true
-          void flow.setCenter(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { zoom: readingZoom })
-        } else {
-          void flow.fitBounds(bounds, { padding: 0.1, duration: previous ? animationDuration() : 0 })
-        }
+      const bounds = getNodesBounds(layout.nodes)
+      const readingZoom = Math.min(0.52, height / (bounds.height * 1.08))
+      if (!previous && width < 480 && bounds.width * readingZoom > width) {
+        // Keep this readable view when the toolbar resizes the canvas; a full fit would be too small to read.
+        userMoved.current = true
+        void flow.setCenter(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { zoom: readingZoom })
+      } else {
+        void flow.fitBounds(bounds, { padding: 0.1, duration: previous ? animationDuration() : 0 })
       }
     } else if (selection?.type === 'concept' && selection !== previous?.selection) {
       const node = layout.nodes.find(({ id }) => id === selection.id)
@@ -270,7 +268,7 @@ export function GraphCanvas({ layout, layoutStatus, selection, edgeLabels, onSel
         void flow.setCenter(x, y, { zoom: Math.max(flow.getZoom(), 0.85), duration: animationDuration() })
       }
     }
-  }, [flow, layout, selection, viewportReady, width, height])
+  }, [flow, layout, layoutStatus, selection, viewportReady, width, height])
 
   function selectNode(node: GraphNode, moveFocusToDetails = false) {
     onSelect(node.data.resultId

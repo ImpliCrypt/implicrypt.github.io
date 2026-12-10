@@ -27,7 +27,7 @@ function paperUrl(paper: Paper) {
 }
 
 export function paperDoi(paper: Paper) {
-  return paper.doi ?? doiFromUrl(paper.url)
+  return paper.doi ?? doiFromUrl(paper.url) ?? undefined
 }
 
 /** A BibTeX entry for a paper. Papers without a `type` become `@misc` entries. */

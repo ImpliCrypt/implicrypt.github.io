@@ -52,6 +52,16 @@ describe('view state in the URL', () => {
     expect(serialize({ focusId: 'prg', selection: { type: 'concept', id: 'prg' } })).toBe('concept=prg')
   })
 
+  it('remembers the last visible concept alongside a selected result in the full graph', () => {
+    const view = { ...defaultViewState, focusId: 'owf', selection: { type: 'result' as const, id: 'owf-to-prg' } }
+    expect(parse(serialize(view))).toEqual(view)
+    const otherSelection = { ...view, selection: { type: 'concept' as const, id: 'prg' } }
+    expect(parse(serialize(otherSelection))).toEqual(otherSelection)
+    expect(parse('lastConcept=missing')).toEqual(defaultViewState)
+    expect(parse('lastConcept=ddh&quantum=0').focusId).toBeUndefined()
+    expect(parse('lastConcept=owf&show=assumption').focusId).toBeUndefined()
+  })
+
   it('records hidden concept types, including none', () => {
     expect(parse('show=assumption').kinds).toEqual(new Set(['assumption']))
     expect(parse('show=none').kinds).toEqual(new Set())

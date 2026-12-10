@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -186,6 +186,33 @@ describe('SuggestPage', () => {
     expect(status()).toHaveTextContent('The JSON is on your clipboard.')
     expect(within(status() as HTMLElement).getByRole('link', { name: /^Open data\/implications\/owf-to-prg\.json on GitHub/ }))
       .toHaveAttribute('href', editResultUrl('owf-to-prg'))
+  })
+
+  it.each(['resolve', 'reject'] as const)('ignores a stale clipboard %s after an edit', async (settlement) => {
+    const user = renderSuggestPage('/suggest?edit=owf-to-prg')
+    let finishCopy!: () => void
+    vi.spyOn(navigator.clipboard, 'writeText').mockImplementationOnce(() => new Promise<void>((resolve, reject) => {
+      finishCopy = settlement === 'resolve' ? resolve : () => reject(new Error('Clipboard blocked'))
+    }))
+    await user.type(field('Statement'), ' First edit.')
+    await user.click(submitButton())
+    await user.type(field('Statement'), ' Second edit.')
+    await act(async () => finishCopy())
+    expect(status()).toBeEmptyDOMElement()
+  })
+
+  it('keeps the confirmation from the latest submission when a previous copy fails later', async () => {
+    const user = renderSuggestPage('/suggest?edit=owf-to-prg')
+    let failFirst!: () => void
+    vi.spyOn(navigator.clipboard, 'writeText').mockImplementationOnce(() => new Promise<void>((_, reject) => {
+      failFirst = () => reject(new Error('Clipboard blocked'))
+    })).mockResolvedValueOnce(undefined)
+    await user.type(field('Statement'), ' Correction.')
+    await user.click(submitButton())
+    await user.click(submitButton())
+    expect(status()).toHaveTextContent('The JSON is on your clipboard.')
+    await act(async () => failFirst())
+    expect(status()).toHaveTextContent('The JSON is on your clipboard.')
   })
 
   it('writes a separation with its ruled-out reductions in its own directory', async () => {

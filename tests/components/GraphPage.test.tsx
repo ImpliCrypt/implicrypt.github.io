@@ -156,7 +156,7 @@ describe('Graph details', () => {
     await user.click(owf)
     expect(details().getByRole('heading', { level: 3, name: 'Collision-resistant hash functions' })).toHaveFocus()
     expect(details().getByText('Separation')).toBeInTheDocument()
-    await waitFor(() => expect(currentSearch()).toBe('?separation=owf-not-to-crhf'))
+    await waitFor(() => expect(currentSearch()).toBe('?lastConcept=crhf&separation=owf-not-to-crhf'))
   })
 
   it('labels a single premise and clears the selection', async () => {

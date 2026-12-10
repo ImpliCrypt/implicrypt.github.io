@@ -211,6 +211,16 @@ describe('draftIssues', () => {
     expect(fields(withPaper({ pages: '13 to 25' }))).toEqual(['paper.pages'])
   })
 
+  it('accepts only safe positive integer years for both papers', () => {
+    for (const year of ['9007199254740993', '9'.repeat(310)]) {
+      const value = withPaper({ year })
+      value.machineChecked = true
+      value.mechanization = { ...value.mechanization, tool: 'Coq', paper: value.paper }
+      expect(fields(value)).toEqual(['paper.year', 'mechanization.paper.year'])
+    }
+    expect(fields(withPaper({ year: String(Number.MAX_SAFE_INTEGER) }))).toEqual([])
+  })
+
   it('checks the mechanization only when it is switched on', () => {
     const off = draft({ mechanization: { ...emptyDraft().mechanization, artifact: 'not a link' } })
     expect(fields(off)).toEqual([])

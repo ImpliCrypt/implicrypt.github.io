@@ -167,11 +167,13 @@ function authorList(text: string) {
 
 /** A DOI without a resolver prefix, so a pasted `https://doi.org/…` link works too. */
 function bareDoi(text: string) {
-  return text.trim().replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i, '')
+  const value = text.trim()
+  return doiFromUrl(value.replace(/^http:/i, 'https:')) ?? value.replace(/^doi:\s*/i, '')
 }
 
 function wholeNumber(text: string) {
-  return /^\d+$/.test(text.trim()) ? Number(text.trim()) : undefined
+  const value = Number(text)
+  return /^\d+$/.test(text.trim()) && Number.isSafeInteger(value) && value > 0 ? value : undefined
 }
 
 function buildPaper(draft: PaperDraft): Paper {
@@ -235,14 +237,15 @@ function paperIssues(draft: PaperDraft, path: string, noun: string): DraftIssue[
   if (!authorList(draft.authors).length) add('authors', `List the authors of the ${noun}.`)
   const year = wholeNumber(draft.year)
   if (!draft.year.trim()) add('year', `Enter the year of the ${noun}.`)
-  else if (year === undefined || year < 1) add('year', `Enter the year of the ${noun} as a whole number, such as 1999.`)
+  else if (year === undefined) add('year', `Enter the year of the ${noun} as a whole number, such as 1999.`)
   const url = draft.url.trim()
+  const linked = doiFromUrl(url)
   if (!url) add('url', `Enter a link to the ${noun}.`)
   else if (!isPaperUrl(url)) add('url', `Link to the ${noun} over HTTPS, without spaces or a username.`)
+  else if (linked === null) add('url', `Fix the percent encoding in the DOI link to the ${noun}.`)
   if (!oneLine(draft.locator)) add('locator', `Give the theorem, section or page in the ${noun}.`)
   if (draft.type && !(paperTypes as readonly string[]).includes(draft.type)) add('type', 'Choose an entry type from the list.')
   const doi = bareDoi(draft.doi)
-  const linked = url ? doiFromUrl(url) : undefined
   if (doi && !doiPattern.test(doi)) add('doi', 'Enter the DOI on its own, such as 10.1007/BFb0055717.')
   else if (doi && linked && linked.toLowerCase() !== doi.toLowerCase()) {
     add('doi', `The DOI differs from the one in the link, ${linked}.`)

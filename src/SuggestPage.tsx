@@ -192,6 +192,7 @@ function SuggestForm({ original }: { original?: Result }) {
     paper: hasBibliography(draft.paper),
     mechanization: hasBibliography(draft.mechanization.paper),
   }))
+  const submissionVersion = useRef(0)
   const summary = useRef<HTMLDivElement>(null)
 
   const record = useMemo(() => buildRecord(draft), [draft])
@@ -216,6 +217,7 @@ function SuggestForm({ original }: { original?: Result }) {
   })
 
   function update(change: (current: ResultDraft) => ResultDraft) {
+    submissionVersion.current++
     setDraft(change)
     setOutcome(null)
   }
@@ -251,6 +253,8 @@ function SuggestForm({ original }: { original?: Result }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const version = ++submissionVersion.current
+    setOutcome(null)
     setSubmitted(true)
     if (issues.length) {
       const hidden = (prefix: string) => issues.some(({ field: path }) =>
@@ -275,9 +279,9 @@ function SuggestForm({ original }: { original?: Result }) {
     const url = original ? editResultUrl(original.id, relationOf(original)) : link.url
     try {
       await navigator.clipboard.writeText(json)
-      setOutcome({ type: 'copied', url })
+      if (version === submissionVersion.current) setOutcome({ type: 'copied', url })
     } catch {
-      setOutcome({ type: 'copy-failed', url })
+      if (version === submissionVersion.current) setOutcome({ type: 'copy-failed', url })
     }
   }
 

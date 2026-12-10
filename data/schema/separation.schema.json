@@ -27,7 +27,7 @@
       "properties": {
         "title": { "$ref": "#/$defs/text" },
         "authors": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
-        "year": { "type": "integer", "minimum": 1 },
+        "year": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
         "url": { "$ref": "#/$defs/url" },
         "locator": { "$ref": "#/$defs/text" },
         "type": { "enum": ["article", "inproceedings", "book", "techreport", "misc"] },

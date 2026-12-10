@@ -61,7 +61,7 @@ export function parseViewState(params: URLSearchParams): ViewState {
   const layout = params.get('layout')
 
   return {
-    focusId: focus ?? concept,
+    focusId: focus ?? visibleConceptId('lastConcept') ?? concept,
     mode: focus ? 'focus' : 'all',
     kinds,
     direction: dir === 'outgoing' || dir === 'incoming' ? dir : 'both',
@@ -81,6 +81,10 @@ export function parseViewState(params: URLSearchParams): ViewState {
 export function serializeViewState(view: ViewState): URLSearchParams {
   const params = new URLSearchParams()
   if (view.mode === 'focus' && view.focusId) params.set('focus', view.focusId)
+  const selectedConcept = view.selection?.type === 'concept' ? view.selection.id : undefined
+  if (view.mode === 'all' && view.focusId && view.focusId !== selectedConcept) {
+    params.set('lastConcept', view.focusId)
+  }
   if (view.selection) params.set(view.selection.type, view.selection.id)
   if (view.direction !== 'both') params.set('dir', view.direction)
   if (view.depth !== Infinity) params.set('depth', String(view.depth))

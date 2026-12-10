@@ -28,6 +28,22 @@ test('restores a shared view after a reload', async ({ page }) => {
   await expect(graphCounts(page)).toHaveText(countsFor({ focusId: 'prg', direction: 'outgoing', depth: 2 }))
 })
 
+test('keeps Focus available after clearing a concept and reopening the full graph', async ({ page, context }) => {
+  await page.goto('./#/graph?concept=owf')
+  await page.getByRole('button', { name: 'Clear selection' }).click()
+  await expect(page).toHaveURL(/#\/graph\?lastConcept=owf$/)
+  const shared = await context.newPage()
+  await shared.goto(page.url())
+  await page.reload()
+  for (const restored of [page, shared]) {
+    await expect(restored.getByRole('button', { name: 'Full graph' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(detailTitle(restored)).toHaveCount(0)
+    await restored.getByRole('button', { name: 'Focus', exact: true }).click()
+    await expect(restored).toHaveURL(/#\/graph\?focus=owf$/)
+    await expect(graphCounts(restored)).toHaveText(countsFor({ focusId: 'owf' }))
+  }
+})
+
 test('restores hidden quantum-vulnerable assumptions after a reload', async ({ page }) => {
   await page.goto('./#/graph?quantum=0')
   await expect(graphCounts(page)).toHaveText(countsFor({ quantumBroken: false }))

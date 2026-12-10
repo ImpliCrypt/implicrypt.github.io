@@ -71,6 +71,14 @@ describe('BibTeX', () => {
     expect(bib).not.toContain('#page=')
   })
 
+  it('deduplicates DOI links with query strings, page fragments and encoded slashes', () => {
+    const urls = ['https://doi.org/10.1007/abc%2Fdef#page=5', 'https://dx.doi.org/10.1007/abc/def?source=index']
+    const results = urls.map((url) => ({ ...implicationById.get('owf-to-prg')!, paper: { ...paper, url } }))
+    const bib = viewBibtex(results, 'https://example.org')
+    expect(bib.match(/^@/gm)).toHaveLength(1)
+    expect(bib).toMatch(/doi\s*= \{10\.1007\/abc\/def\}/)
+  })
+
   it('cites a separation with a struck arrow in its comment', () => {
     const separation = separationById.get('owf-not-to-crhf')!
     const bib = resultBibtex(separation)

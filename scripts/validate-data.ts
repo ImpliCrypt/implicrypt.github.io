@@ -99,7 +99,9 @@ function checkResult(file: string, result: Result & { mechanization?: Mechanizat
   ]
   for (const [path, paper] of papers) {
     const linked = paper && doiFromUrl(paper.url)
-    if (paper?.doi && linked && linked.toLowerCase() !== paper.doi.toLowerCase()) {
+    if (linked === null) {
+      errors.push(`data/${file} ${path}/url — invalid percent encoding in the DOI link`)
+    } else if (paper?.doi && linked && linked.toLowerCase() !== paper.doi.toLowerCase()) {
       errors.push(`data/${file} ${path}/doi — differs from the DOI in the URL "${linked}"`)
     }
   }

@@ -82,6 +82,30 @@ test('suggests a correction to a joint result from the graph', async ({ page }) 
   await expect(detailTitle(page)).toHaveText(title!)
 })
 
+test('keeps the draft editable through an incomplete DOI escape and an out-of-range year', async ({ page }) => {
+  await page.goto('./#/suggest?edit=owf-to-prg')
+  const paper = page.getByRole('region', { name: 'Proof reference' })
+  const link = paper.getByLabel('Link', { exact: true })
+  const doi = '10.1137/abc/def'
+  await paper.getByLabel('DOI', { exact: true }).fill(doi)
+  await link.focus()
+  await link.press('Tab')
+  await link.fill('')
+  await link.pressSequentially('https://doi.org/10.1137/abc%')
+  await expect(link).toHaveAttribute('aria-invalid', 'true')
+  await link.pressSequentially('2Fdef#page=5')
+  await expect(link).not.toHaveAttribute('aria-invalid')
+  await expect(paper.getByLabel('DOI', { exact: true })).not.toHaveAttribute('aria-invalid')
+  await expect(page.getByLabel('JSON record')).toContainText('https://doi.org/10.1137/abc%2Fdef#page=5')
+
+  const year = paper.getByLabel('Year')
+  await year.fill('9'.repeat(310))
+  await page.getByRole('button', { name: 'Copy JSON for GitHub' }).click()
+  await expect(year).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.locator('.error-summary')).toBeFocused()
+  await expect(page.locator('.suggest-outcome')).toBeEmpty()
+})
+
 test('works from the keyboard', async ({ page }) => {
   await page.goto('./#/suggest')
   await page.getByRole('button', { name: 'Add another premise' }).focus()
