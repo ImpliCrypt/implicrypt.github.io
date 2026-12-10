@@ -23,15 +23,10 @@ function Section({ id, title, children }: { id: string; title: string; children:
 }
 
 /* Static replicas of the graph elements. They reuse the graph classes so the legend matches the graph. */
-function SampleNode({ kind, acronym, name, context }: {
-  kind: ConceptKind
-  acronym?: string
-  name?: string
-  context?: boolean
-}) {
+function SampleNode({ kind, acronym, name }: { kind: ConceptKind; acronym?: string; name?: string }) {
   return (
     <div className={`sample-node${name ? '' : ' compact'}`}>
-      <ConceptCard kind={kind} acronym={acronym} name={name} context={context} />
+      <ConceptCard kind={kind} acronym={acronym} name={name} />
     </div>
   )
 }
@@ -134,9 +129,6 @@ export function About() {
             <LegendTile title="Focus" sample={<span className="sample-pill"><Crosshair size={16} aria-hidden="true" /> Focus</span>}>
               Select a concept and use Focus to follow incoming or outgoing paths, with a chosen direction
               and number of steps.
-            </LegendTile>
-            <LegendTile title="Also required" sample={<SampleNode kind="assumption" name="Decisional Diffie–Hellman" context />}>
-              When following outgoing paths, a dashed node marks a premise displayed only for context.
             </LegendTile>
           </ul>
         </Section>
