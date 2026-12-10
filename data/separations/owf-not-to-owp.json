@@ -1,0 +1,19 @@
+{
+  "id": "owf-not-to-owp",
+  "premises": [
+    "owf"
+  ],
+  "conclusion": "owp",
+  "statement": "There exists an oracle relative to which one-way functions exist, but one-way permutations do not.",
+  "reduction": "fully-black-box",
+  "paper": {
+    "title": "Limits on the provable consequences of one-way functions",
+    "authors": [
+      "Steven Rudich"
+    ],
+    "year": 1988,
+    "url": "https://www2.eecs.berkeley.edu/Pubs/TechRpts/1988/6060.html",
+    "locator": "Corollary 9.3",
+    "type": "phdthesis"
+  }
+}
