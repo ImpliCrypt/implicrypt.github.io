@@ -2,7 +2,7 @@
   "id": "owp",
   "name": "One-way permutations",
   "kind": "primitive",
-  "description": "A family of efficiently computable permutations that is hard to invert on a uniformly sampled input, even when any preimage counts as a successful inversion.",
+  "description": "A family of efficiently computable permutations that is hard to invert on a uniformly sampled input.",
   "aliases": [
     "OWP"
   ]

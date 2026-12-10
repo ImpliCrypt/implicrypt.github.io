@@ -19,7 +19,8 @@ test('restores a shared view after a reload', async ({ page }) => {
   await page.goto(focusedView)
   await expect(graphCounts(page)).toHaveText(countsFor({ focusId: 'owf', direction: 'outgoing', depth: 2 }))
 
-  await node(page, 'prg').click()
+  // The narrow layout shows only part of the graph, so select the node from the keyboard wherever it lies.
+  await node(page, 'prg').press('Enter')
   await expect(detailTitle(page)).toHaveText('Pseudorandom generators')
   await expect(page).toHaveURL(/#\/graph\?focus=prg&concept=prg&dir=outgoing&depth=2$/)
 
