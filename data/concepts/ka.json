@@ -1,0 +1,7 @@
+{
+  "id": "ka",
+  "name": "Key Agreement",
+  "kind": "primitive",
+  "description": "An efficient protocol between N parties that allows to agree on a key, for which no PPT adversary can distinguish the produced key from a random one.",
+  "aliases": ["KA"]
+}
