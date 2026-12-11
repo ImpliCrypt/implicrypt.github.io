@@ -32,7 +32,7 @@ function SampleNode({ kind, acronym, name }: { kind: ConceptKind; acronym?: stri
 }
 
 /* A static replica of one joint-premise result from the catalog, drawn with the graph classes. */
-const heroResultId = 'ddh-and-uowhf-to-ind-cca2'
+const heroResultId = 'ddh-and-uowhf-to-ind-cca2-pke-cramer-1998'
 
 /** The acronym a hero concept is labelled with, or its name if it has none. */
 function shortName(concept: Concept) {

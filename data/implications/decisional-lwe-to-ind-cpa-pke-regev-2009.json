@@ -1,0 +1,20 @@
+{
+  "id": "decisional-lwe-to-ind-cpa-pke-regev-2009",
+  "premises": [
+    "decisional-lwe"
+  ],
+  "conclusion": "ind-cpa-pke",
+  "statement": "Decisional LWE with Regev’s prime modulus, error distribution and sample parameters yields IND-CPA public-key encryption.",
+  "paper": {
+    "title": "On Lattices, Learning with Errors, Random Linear Codes, and Cryptography",
+    "authors": [
+      "Oded Regev"
+    ],
+    "year": 2009,
+    "url": "https://arxiv.org/abs/2401.03703",
+    "locator": "Section 5, in particular Lemma 5.4",
+    "type": "article",
+    "venue": "Journal of the ACM",
+    "doi": "10.1145/1568318.1568324"
+  }
+}

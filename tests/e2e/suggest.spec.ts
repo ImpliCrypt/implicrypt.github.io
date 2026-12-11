@@ -28,7 +28,8 @@ test('opens GitHub with the new record filled in', async ({ page, context }) => 
   await context.route('https://github.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<title>GitHub</title>' }))
   await page.goto('./#/suggest')
   await fillNewResult(page)
-  await expect(page.getByLabel('Record ID')).toHaveValue('owf-to-crhf')
+  await expect(page.getByLabel('Record ID')).toHaveValue('owf-to-crhf-lovelace-1999')
+  await expect(page.getByLabel('Record ID')).not.toBeEditable()
 
   const opened = context.waitForEvent('page')
   await page.getByRole('button', { name: /^Open on GitHub/ }).click()
@@ -36,9 +37,9 @@ test('opens GitHub with the new record filled in', async ({ page, context }) => 
   await github.waitForLoadState()
   const url = new URL(github.url())
   expect(`${url.origin}${url.pathname}`).toBe(`${repositoryUrl}/new/main/data/implications`)
-  expect(url.searchParams.get('filename')).toBe('owf-to-crhf.json')
+  expect(url.searchParams.get('filename')).toBe('owf-to-crhf-lovelace-1999.json')
   expect(JSON.parse(url.searchParams.get('value')!)).toMatchObject({
-    id: 'owf-to-crhf',
+    id: 'owf-to-crhf-lovelace-1999',
     premises: ['owf'],
     conclusion: 'crhf',
     paper: { authors: ['Ada Lovelace', 'Alan Turing'], year: 1999 },
@@ -51,9 +52,7 @@ test('opens GitHub with a new separation in its own directory', async ({ page, c
   await page.goto('./#/suggest')
   await page.getByRole('radio', { name: 'Separation' }).check()
   await fillNewResult(page)
-  await expect(page.getByLabel('Record ID')).toHaveValue('owf-not-to-crhf')
-  // That ID is taken, so the reader names the record.
-  await page.getByLabel('Record ID').fill('owf-not-to-crhf-example')
+  await expect(page.getByLabel('Record ID')).toHaveValue('owf-not-to-crhf-lovelace-1999')
   await page.getByLabel('Ruled-out reductions').selectOption('relativizing')
 
   const opened = context.waitForEvent('page')
@@ -62,20 +61,20 @@ test('opens GitHub with a new separation in its own directory', async ({ page, c
   await github.waitForLoadState()
   const url = new URL(github.url())
   expect(`${url.origin}${url.pathname}`).toBe(`${repositoryUrl}/new/main/data/separations`)
-  expect(JSON.parse(url.searchParams.get('value')!)).toMatchObject({ id: 'owf-not-to-crhf-example', reduction: 'relativizing' })
+  expect(JSON.parse(url.searchParams.get('value')!)).toMatchObject({ id: 'owf-not-to-crhf-lovelace-1999', reduction: 'relativizing' })
 })
 
 test('suggests a correction to a joint result from the graph', async ({ page }) => {
-  await page.goto('./#/graph?result=ddh-and-uowhf-to-ind-cca2')
+  await page.goto('./#/graph?result=ddh-and-uowhf-to-ind-cca2-pke-cramer-1998')
   const title = await detailTitle(page).textContent()
   await details(page).getByRole('link', { name: 'Suggest a correction' }).click()
 
-  await expect(page).toHaveURL(/#\/suggest\?edit=ddh-and-uowhf-to-ind-cca2$/)
+  await expect(page).toHaveURL(/#\/suggest\?edit=ddh-and-uowhf-to-ind-cca2-pke-cramer-1998$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Suggest a correction')
   await expect(page.getByLabel('Premise 1', { exact: true })).toHaveValue('ddh')
   await expect(page.getByLabel('Premise 2', { exact: true })).toHaveValue('uowhf')
   await expect(page.getByLabel('Conclusion')).toHaveValue('ind-cca2-pke')
-  await expect(page.getByLabel('Record ID')).toHaveValue('ddh-and-uowhf-to-ind-cca2')
+  await expect(page.getByLabel('Record ID')).toHaveValue('ddh-and-uowhf-to-ind-cca2-pke-cramer-1998')
   await expect(page.getByLabel('Record ID')).not.toBeEditable()
   await expect(page.getByRole('region', { name: /^Machine-checked proof/ }).getByLabel('Proof assistant', { exact: true })).toHaveValue('EasyCrypt')
 
@@ -84,7 +83,7 @@ test('suggests a correction to a joint result from the graph', async ({ page }) 
 })
 
 test('keeps the draft editable through an incomplete DOI escape and an out-of-range year', async ({ page }) => {
-  await page.goto('./#/suggest?edit=owf-to-prg')
+  await page.goto('./#/suggest?edit=owf-to-prg-hastad-1999')
   const paper = page.getByRole('region', { name: 'Proof reference' })
   const link = paper.getByLabel('Link', { exact: true })
   const bibtex = paper.getByLabel('BibTeX entry')
@@ -128,8 +127,8 @@ test('works from the keyboard', async ({ page }) => {
 
 test('fits a narrow viewport without horizontal scrolling', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Narrow viewport behavior')
-  await page.goto('./#/suggest?edit=rsa-to-euf-cma-signature')
-  await expect(page.getByLabel('Record ID')).toHaveValue('rsa-to-euf-cma-signature')
+  await page.goto('./#/suggest?edit=rsa-to-euf-cma-signature-bellare-1996')
+  await expect(page.getByLabel('Record ID')).toHaveValue('rsa-to-euf-cma-signature-bellare-1996')
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
 })

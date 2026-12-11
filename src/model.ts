@@ -1,5 +1,8 @@
 // The catalog's record types and the helpers that read them. This module does not load the catalog, so
 // Node code such as the end-to-end fixtures can use it alongside `graph.ts`.
+import { firstAuthorSurname } from './recordRules'
+
+export { firstAuthorSurname }
 
 export type ConceptKind = 'primitive' | 'assumption'
 
@@ -87,10 +90,6 @@ export function kindLabel(kind: ConceptKind, plural = false) {
   return plural ? `${label}s` : label
 }
 
-/** The last word of the first author's name, as used in citation labels and keys. */
-export function firstAuthorSurname(paper: Paper) {
-  return paper.authors[0].trim().split(/\s+/).at(-1)!
-}
 
 export function citationLabel({ paper }: { paper: Paper }) {
   return `${firstAuthorSurname(paper)}${paper.authors.length > 1 ? ' et al.' : ''} ${paper.year}`

@@ -1,0 +1,23 @@
+{
+  "id": "dlog-to-crhf-chaum-1991",
+  "premises": [
+    "dlog"
+  ],
+  "conclusion": "crhf",
+  "statement": "If discrete logarithms are hard in a family of prime-order groups, the map from (x_1, …, x_n) to g_1^{x_1}⋯g_n^{x_n}, keyed by random generators, is collision-resistant and compresses for n ≥ 2. Iteration extends it to inputs of arbitrary length.",
+  "paper": {
+    "title": "Cryptographically Strong Undeniable Signatures, Unconditionally Secure for the Signer",
+    "authors": [
+      "David Chaum",
+      "Eugène van Heijst",
+      "Birgit Pfitzmann"
+    ],
+    "year": 1991,
+    "url": "https://link.springer.com/content/pdf/10.1007/3-540-46766-1_38.pdf#page=8",
+    "locator": "Section 3.5, Lemma 2, p. 477; Section 6 for arbitrary-length hashing",
+    "type": "inproceedings",
+    "venue": "Advances in Cryptology — CRYPTO ’91",
+    "doi": "10.1007/3-540-46766-1_38",
+    "pages": "470–484"
+  }
+}

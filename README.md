@@ -65,7 +65,7 @@ Contributions are welcome, whether a new concept, a new implication or separatio
 
 To add a result:
 
-1. Add a JSON record to `data/implications/`, to `data/separations/` for a separation, or to `data/concepts/` for a new concept. Name the file after its lowercase, hyphen-separated `id`.
+1. Add a JSON record to `data/implications/`, to `data/separations/` for a separation, or to `data/concepts/` for a new concept. Name the file after its lowercase, hyphen-separated `id`. Results take the ID described in [CONTRIBUTING.md](CONTRIBUTING.md#record-ids).
 2. Run `npm run validate:data`, or let CI validate the pull request.
 3. Open a pull request and say where the paper proves the result.
 

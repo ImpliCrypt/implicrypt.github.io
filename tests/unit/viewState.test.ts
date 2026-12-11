@@ -29,22 +29,22 @@ describe('view state in the URL', () => {
       separations: false,
       edgeLabels: true,
       orientation: 'TB',
-      selection: { type: 'result', id: 'ddh-and-uowhf-to-ind-cca2' },
+      selection: { type: 'result', id: 'ddh-and-uowhf-to-ind-cca2-pke-cramer-1998' },
     }
     const search = serializeViewState(view).toString()
     expect(search).toBe(
-      'focus=owf&result=ddh-and-uowhf-to-ind-cca2&dir=incoming&depth=3&show=primitive&rom=0&quantum=0&sep=0&labels=1&layout=tb',
+      'focus=owf&result=ddh-and-uowhf-to-ind-cca2-pke-cramer-1998&dir=incoming&depth=3&show=primitive&rom=0&quantum=0&sep=0&labels=1&layout=tb',
     )
     expect(parse(search)).toEqual(view)
   })
 
   it('round-trips a selected separation', () => {
-    const selection = { type: 'separation', id: 'owf-not-to-crhf' } as const
-    expect(serialize({ selection })).toBe('separation=owf-not-to-crhf')
-    expect(parse('separation=owf-not-to-crhf')).toEqual({ ...defaultViewState, selection })
+    const selection = { type: 'separation', id: 'owf-not-to-crhf-simon-1998' } as const
+    expect(serialize({ selection })).toBe('separation=owf-not-to-crhf-simon-1998')
+    expect(parse('separation=owf-not-to-crhf-simon-1998')).toEqual({ ...defaultViewState, selection })
     // A separation ID is not an implication ID, and the other way round.
-    expect(parse('result=owf-not-to-crhf').selection).toBeNull()
-    expect(parse('separation=owf-to-prg').selection).toBeNull()
+    expect(parse('result=owf-not-to-crhf-simon-1998').selection).toBeNull()
+    expect(parse('separation=owf-to-prg-hastad-1999').selection).toBeNull()
   })
 
   it('uses a selected concept as the focus concept without entering Focus', () => {
@@ -53,7 +53,7 @@ describe('view state in the URL', () => {
   })
 
   it('remembers the last visible concept alongside a selected result in the full graph', () => {
-    const view = { ...defaultViewState, focusId: 'owf', selection: { type: 'result' as const, id: 'owf-to-prg' } }
+    const view = { ...defaultViewState, focusId: 'owf', selection: { type: 'result' as const, id: 'owf-to-prg-hastad-1999' } }
     expect(parse(serialize(view))).toEqual(view)
     const otherSelection = { ...view, selection: { type: 'concept' as const, id: 'prg' } }
     expect(parse(serialize(otherSelection))).toEqual(otherSelection)

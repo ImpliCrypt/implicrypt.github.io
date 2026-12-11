@@ -14,8 +14,8 @@ import { InPageLink } from './InPageLink'
 import { proofTools, reductionClasses } from './recordRules'
 import { SiteHeader, repositoryUrl } from './SiteHeader'
 import {
-  buildRecord, changedFields, draftFromResult, draftIssues, editResultUrl, emptyDraft, newResultUrl, recordJson,
-  recordPath, relationOf, suggestedId,
+  buildRecord, changedFields, draftFromResult, draftId, draftIssues, editResultUrl, emptyDraft, newResultUrl,
+  recordJson, recordPath, relationOf,
 } from './suggestion'
 import type { PaperDraft, Relation, ResultDraft } from './suggestion'
 
@@ -138,7 +138,6 @@ const catalogIds = { concepts: conceptById, implications: implicationById, separ
 /** The form for a new result, or for a correction of `original`. */
 function SuggestForm({ original }: { original?: Result }) {
   const [draft, setDraft] = useState<ResultDraft>(() => original ? draftFromResult(original) : emptyDraft())
-  const [autoId, setAutoId] = useState(!original)
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set())
   const [submitted, setSubmitted] = useState(false)
   const [summaryRequest, setSummaryRequest] = useState(0)
@@ -146,9 +145,11 @@ function SuggestForm({ original }: { original?: Result }) {
   const submissionVersion = useRef(0)
   const summary = useRef<HTMLDivElement>(null)
 
-  const record = useMemo(() => buildRecord(draft), [draft])
+  const catalog = useMemo(() => ({ ...catalogIds, editing: original?.id }), [original])
+  const id = useMemo(() => draftId(draft, catalog), [draft, catalog])
+  const record = useMemo(() => buildRecord(draft, id), [draft, id])
   const json = recordJson(record)
-  const issues = useMemo(() => draftIssues(draft, { ...catalogIds, editing: original?.id }), [draft, original])
+  const issues = useMemo(() => draftIssues(draft, catalog), [draft, catalog])
   const issueByField = new Map(issues.map(({ field, message }) => [field, message]))
   const link = newResultUrl(record)
   const changes = original ? changedFields(original, record) : []
@@ -173,17 +174,12 @@ function SuggestForm({ original }: { original?: Result }) {
     setOutcome(null)
   }
 
-  /** Keeps the ID in step with the premises, conclusion and kind of result until the reader edits it. */
-  function withId(next: ResultDraft) {
-    return autoId ? { ...next, id: suggestedId(next.premises, next.conclusion, next.relation) } : next
-  }
-
   function focusField(path: string) {
     document.getElementById(fieldId(path))?.focus()
   }
 
   function setPremise(index: number, id: string) {
-    update((current) => withId({ ...current, premises: current.premises.map((premise, i) => i === index ? id : premise) }))
+    update((current) => ({ ...current, premises: current.premises.map((premise, i) => i === index ? id : premise) }))
   }
 
   function addPremise() {
@@ -192,7 +188,7 @@ function SuggestForm({ original }: { original?: Result }) {
   }
 
   function removePremise(index: number) {
-    flushSync(() => update((current) => withId({ ...current, premises: current.premises.filter((_, i) => i !== index) })))
+    flushSync(() => update((current) => ({ ...current, premises: current.premises.filter((_, i) => i !== index) })))
     focusField(`premises.${Math.max(0, index - 1)}`)
   }
 
@@ -233,6 +229,9 @@ function SuggestForm({ original }: { original?: Result }) {
   const single = draft.premises.length === 1
   const separation = draft.relation === 'separation'
   const path = recordPath(record.id, draft.relation)
+  // A correction edits the original file, and renames it when its ID changes.
+  const originalPath = original ? recordPath(original.id, relationOf(original)) : path
+  const renamed = Boolean(original && record.id && record.id !== original.id)
 
   return (
     <div className="suggest-layout">
@@ -262,7 +261,7 @@ function SuggestForm({ original }: { original?: Result }) {
                 {relationOptions.map(([value, label]) => (
                   <label key={value} className="check-field">
                     <input type="radio" name="suggest-relation" value={value} checked={draft.relation === value}
-                      onChange={() => update((current) => withId({ ...current, relation: value }))} />
+                      onChange={() => update((current) => ({ ...current, relation: value }))} />
                     {label}
                   </label>
                 ))}
@@ -308,7 +307,7 @@ function SuggestForm({ original }: { original?: Result }) {
             hint={separation ? 'What the premises do not imply.' : 'What the premises imply.'}>
             {(control) => (
               <ConceptSelect {...control} value={draft.conclusion}
-                onChange={(id) => update((current) => withId({ ...current, conclusion: id }))} />
+                onChange={(id) => update((current) => ({ ...current, conclusion: id }))} />
             )}
           </Field>
           <p className="field-hint concept-missing">
@@ -350,16 +349,12 @@ function SuggestForm({ original }: { original?: Result }) {
             </div>
           )}
 
-          <Field {...field('id')} label="Record ID" hint={original
-            ? 'The ID names the file, so a correction keeps it.'
-            : 'It also names the file. The form fills it in from the premises and conclusion.'}>
+          <Field {...field('id')} label="Record ID" hint={renamed
+            ? `The ID changes from ${original!.id}, so the correction also renames the file.`
+            : 'Built from the premises, conclusion, first author and year, so every result has its own. It also names the file.'}>
             {(control) => (
-              <input type="text" autoComplete="off" spellCheck={false} readOnly={Boolean(original)} {...control}
-                value={draft.id} onChange={(event) => {
-                  const id = event.target.value
-                  setAutoId(id.trim() === '')
-                  update((current) => ({ ...current, id }))
-                }} />
+              <input type="text" readOnly {...control} value={record.id}
+                placeholder="Choose the concepts and paste the BibTeX entry" />
             )}
           </Field>
         </section>
@@ -450,8 +445,8 @@ function SuggestForm({ original }: { original?: Result }) {
                 </li>
                 <li>
                   {original ? (
-                    <><ExternalAnchor href={outcome.url}>Open <code>{path}</code> on GitHub</ExternalAnchor> and replace
-                      its contents with the JSON.</>
+                    <><ExternalAnchor href={outcome.url}>Open <code>{originalPath}</code> on GitHub</ExternalAnchor> and replace
+                      its contents with the JSON.{renamed && <> Rename the file to <code>{path}</code> in the editor.</>}</>
                   ) : (
                     <><ExternalAnchor href={outcome.url}>Create <code>{path}</code> on GitHub</ExternalAnchor> and paste
                       the JSON as its contents. The record is too long to fill in through a link.</>

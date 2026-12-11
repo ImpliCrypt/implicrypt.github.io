@@ -6,8 +6,8 @@ import { conceptById, implicationById, implications, separationById, separations
 import type { Implication, Result, Separation } from '../../src/catalog'
 import { repositoryUrl } from '../../src/repository'
 import {
-  buildRecord, changedFields, draftFromResult, draftIssues, editResultUrl, emptyDraft, maxPrefillUrlLength,
-  newResultUrl, recordJson, recordPath, suggestedId,
+  buildRecord, changedFields, draftFromResult, draftId, draftIssues, editResultUrl, emptyDraft, maxPrefillUrlLength,
+  newResultUrl, recordJson, recordPath,
 } from '../../src/suggestion'
 import type { ResultDraft } from '../../src/suggestion'
 
@@ -18,14 +18,17 @@ const validateSchema = ajv.compile(implicationSchema)
 const validateSeparation = ajv.compile(separationSchema)
 const catalog = { concepts: conceptById, implications: implicationById, separations: separationById }
 
+/** The record a draft describes, with the ID the form gives it, keeping `editing` when it still fits. */
+const build = (value: ResultDraft, editing?: string) => buildRecord(value, draftId(value, { ...catalog, editing }))
 /** The implication a draft describes. Most tests here build implications. */
-const buildImplication = (value: ResultDraft) => buildRecord(value) as Implication
+const buildImplication = (value: ResultDraft) => build(value) as Implication
+/** The draft of a catalog record, rebuilt as a correction of it. */
+const rebuild = (result: Result, value = draftFromResult(result)) => build(value, result.id)
 
 function draft(changes: Partial<ResultDraft> = {}): ResultDraft {
   const base = emptyDraft()
   return {
     ...base,
-    id: 'owf-to-crhf',
     premises: ['owf'],
     conclusion: 'crhf',
     statement: 'An example statement.',
@@ -46,21 +49,39 @@ const withEntry = (changes: Record<string, string | undefined>, type?: string) =
 const fields = (value: ResultDraft, editing?: string) =>
   draftIssues(value, { ...catalog, editing }).map(({ field }) => field)
 
-describe('suggestedId', () => {
-  it('links the premises and conclusion of a separation with not-to', () => {
-    expect(suggestedId(['owf'], 'crhf', 'separation')).toBe('owf-not-to-crhf')
-    expect(suggestedId(['owp', 'io'], 'crhf', 'separation')).toBe('owp-and-io-not-to-crhf')
+describe('draftId', () => {
+  const id = (changes: Partial<ResultDraft>, editing?: string) => draftId(draft(changes), { ...catalog, editing })
+
+  it('names the result after its premises, conclusion, first author and year', () => {
+    expect(id({})).toBe('owf-to-crhf-lovelace-1999')
+    expect(id({ premises: ['uowhf', 'ddh'], conclusion: 'ind-cca2-pke' })).toBe('ddh-and-uowhf-to-ind-cca2-pke-lovelace-1999')
+    expect(id({ relation: 'separation' })).toBe('owf-not-to-crhf-lovelace-1999')
+    expect(id({ paper: { ...draft().paper, bibtex: bibtex({ author: 'H{\\aa}stad, Johan and others' }) } })).toBe('owf-to-crhf-hastad-1999')
   })
 
-  it('names the result after its premises and conclusion', () => {
-    expect(suggestedId(['owf'], 'prg')).toBe('owf-to-prg')
-    expect(suggestedId(['ddh', 'uowhf'], 'ind-cca2-pke')).toBe('ddh-and-uowhf-to-ind-cca2-pke')
+  it('skips empty premise rows and waits for the concepts, an author and a year', () => {
+    expect(id({ premises: ['', 'owf', ''] })).toBe('owf-to-crhf-lovelace-1999')
+    expect(id({ premises: [''] })).toBe('')
+    expect(id({ conclusion: '' })).toBe('')
+    expect(id({ paper: { ...draft().paper, bibtex: bibtex({ year: undefined }) } })).toBe('')
+    expect(id({ paper: { ...draft().paper, bibtex: bibtex({ year: '1999a' }) } })).toBe('')
+    expect(id({ paper: { ...draft().paper, bibtex: '' } })).toBe('')
   })
 
-  it('skips empty premise rows and waits for a conclusion', () => {
-    expect(suggestedId(['', 'owf', ''], 'prg')).toBe('owf-to-prg')
-    expect(suggestedId([''], 'prg')).toBe('')
-    expect(suggestedId(['owf'], '')).toBe('')
+  it('adds a letter when another result already has the ID, whatever its kind', () => {
+    const owfToPrg = implicationById.get('owf-to-prg-hastad-1999')!
+    const again = { ...draftFromResult(owfToPrg), statement: 'Another proof.' }
+    expect(draftId(again, catalog)).toBe('owf-to-prg-hastad-1999-b')
+    const simon = draftFromResult(separationById.get('owf-not-to-crhf-simon-1998')!)
+    expect(draftId(simon, catalog)).toBe('owf-not-to-crhf-simon-1998-b')
+  })
+
+  it('keeps the ID of a corrected record until its concepts, first author or year change', () => {
+    const original = implicationById.get('owf-to-prg-hastad-1999')!
+    const correction = { ...draftFromResult(original), statement: 'A corrected statement.' }
+    expect(draftId(correction, { ...catalog, editing: original.id })).toBe(original.id)
+    expect(draftId({ ...correction, conclusion: 'crhf' }, { ...catalog, editing: original.id })).toBe('owf-to-crhf-hastad-1999')
+    expect(draftId(correction, { ...catalog, editing: 'owf-to-prg-hastad-1999-b' })).toBe('owf-to-prg-hastad-1999-b')
   })
 })
 
@@ -70,23 +91,23 @@ describe('buildRecord', () => {
     expect(Object.keys(separationFiles)).toHaveLength(separations.length)
     for (const [path, text] of Object.entries({ ...files, ...separationFiles })) {
       const record = JSON.parse(text) as Result
-      expect(JSON.stringify(buildRecord(draftFromResult(record))), path).toBe(JSON.stringify(record))
+      expect(JSON.stringify(rebuild(record)), path).toBe(JSON.stringify(record))
     }
   })
 
   it('formats the record like the catalog files', () => {
-    for (const text of [files['../../data/implications/owf-to-prg.json'], separationFiles['../../data/separations/owf-not-to-crhf.json']]) {
-      expect(recordJson(buildRecord(draftFromResult(JSON.parse(text) as Result)))).toBe(text)
+    for (const text of [files['../../data/implications/owf-to-prg-hastad-1999.json'], separationFiles['../../data/separations/owf-not-to-crhf-simon-1998.json']]) {
+      expect(recordJson(rebuild(JSON.parse(text) as Result))).toBe(text)
     }
   })
 
   it('writes a separation with its reduction class, without a model or a mechanization', () => {
     const mechanization = { tool: 'EasyCrypt' as const, paper: draft().paper, artifact: '', scope: '' }
     const value = draft({
-      relation: 'separation', id: 'owf-not-to-crhf-example', reduction: 'semi-black-box', randomOracle: true,
+      relation: 'separation', reduction: 'semi-black-box', randomOracle: true,
       machineChecked: true, mechanization,
     })
-    const record = buildRecord(value) as Separation
+    const record = build(value) as Separation
     expect(Object.keys(record)).toEqual(['id', 'premises', 'conclusion', 'statement', 'reduction', 'paper'])
     expect(record.reduction).toBe('semi-black-box')
     expect(draftIssues(value, catalog)).toEqual([])
@@ -99,7 +120,7 @@ describe('buildRecord', () => {
       paper: { ...draft().paper, bibtex: bibtex({ author: 'Lovelace,   Ada and\n Alan  Turing', howpublished: '' }) },
     }))
     expect(record).toEqual({
-      id: 'owf-to-crhf',
+      id: 'owf-to-crhf-lovelace-1999',
       premises: ['owf'],
       conclusion: 'crhf',
       statement: 'An example statement.',
@@ -191,7 +212,7 @@ describe('buildRecord', () => {
 
 describe('draftIssues', () => {
   it('asks a separation for the class of reductions it rules out', () => {
-    const separation = draft({ relation: 'separation', id: 'owf-not-to-crhf-example' })
+    const separation = draft({ relation: 'separation' })
     expect(fields(separation)).toEqual(['reduction'])
     expect(fields({ ...separation, reduction: 'non-black-box' as ResultDraft['reduction'] })).toEqual(['reduction'])
     expect(fields({ ...separation, reduction: 'relativizing' })).toEqual([])
@@ -199,18 +220,9 @@ describe('draftIssues', () => {
     expect(fields({ ...separation, reduction: 'relativizing', machineChecked: true })).toEqual([])
   })
 
-  it('rejects an ID taken by an implication or a separation, whatever the kind of the draft', () => {
-    for (const relation of ['implication', 'separation'] as const) {
-      expect(fields(draft({ relation, reduction: 'fully-black-box', id: 'owf-not-to-crhf' }))).toEqual(['id'])
-      expect(fields(draft({ relation, reduction: 'fully-black-box', id: 'owf-to-prg' }))).toEqual(['id'])
-    }
-    expect(fields(draft({ relation: 'separation', reduction: 'fully-black-box', id: 'owf-not-to-crhf' }), 'owf-not-to-crhf'))
-      .toEqual([])
-  })
-
   it('asks for every required field of an empty draft', () => {
     expect(fields(emptyDraft())).toEqual([
-      'premises.0', 'conclusion', 'statement', 'id',
+      'premises.0', 'conclusion', 'statement',
       'paper.bibtex', 'paper.url', 'paper.locator',
     ])
   })
@@ -221,14 +233,6 @@ describe('draftIssues', () => {
     ])
     expect(draftIssues(draft({ premises: ['crhf'] }), catalog)[0].message).toBe('The premise cannot also be the conclusion.')
     expect(fields(draft({ conclusion: 'missing' }))).toEqual(['conclusion'])
-  })
-
-  it('rejects malformed and taken IDs, except the ID of the corrected record', () => {
-    expect(fields(draft({ id: 'OWF to CRHF' }))).toEqual(['id'])
-    expect(fields(draft({ id: 'owf--crhf' }))).toEqual(['id'])
-    expect(fields(draft({ id: 'owf-to-prg' }))).toEqual(['id'])
-    expect(fields(draft({ id: 'owf' }))).toEqual(['id'])
-    expect(fields(draft({ id: 'owf-to-prg' }), 'owf-to-prg')).toEqual([])
   })
 
   it('checks the paper link and the year, DOI and pages of the entry', () => {
@@ -283,7 +287,7 @@ describe('GitHub links', () => {
     expect(prefilled).toBe(true)
     expect(url.startsWith(`${repositoryUrl}/new/main/data/implications?`)).toBe(true)
     const params = new URL(url).searchParams
-    expect(params.get('filename')).toBe('owf-to-crhf.json')
+    expect(params.get('filename')).toBe('owf-to-crhf-hastad-1999.json')
     expect(params.get('value')).toBe(recordJson(record))
     expect(url).not.toContain('+')
   })
@@ -292,34 +296,34 @@ describe('GitHub links', () => {
     const record = buildImplication(draft({ statement: 'Long statement. '.repeat(400) }))
     const { url, prefilled } = newResultUrl(record)
     expect(prefilled).toBe(false)
-    expect(url).toBe(`${repositoryUrl}/new/main/data/implications?filename=owf-to-crhf.json`)
+    expect(url).toBe(`${repositoryUrl}/new/main/data/implications?filename=owf-to-crhf-lovelace-1999.json`)
     expect(url.length).toBeLessThan(maxPrefillUrlLength)
   })
 
   it('opens the editor of an existing file', () => {
-    expect(editResultUrl('owf-to-prg')).toBe(`${repositoryUrl}/edit/main/data/implications/owf-to-prg.json`)
-    expect(editResultUrl('owf-not-to-crhf', 'separation'))
-      .toBe(`${repositoryUrl}/edit/main/data/separations/owf-not-to-crhf.json`)
+    expect(editResultUrl('owf-to-prg-hastad-1999')).toBe(`${repositoryUrl}/edit/main/data/implications/owf-to-prg-hastad-1999.json`)
+    expect(editResultUrl('owf-not-to-crhf-simon-1998', 'separation'))
+      .toBe(`${repositoryUrl}/edit/main/data/separations/owf-not-to-crhf-simon-1998.json`)
   })
 
   it('puts a separation in its own directory', () => {
-    const record = buildRecord(draft({ relation: 'separation', id: 'owf-not-to-crhf-example', reduction: 'relativizing' }))
+    const record = build(draft({ relation: 'separation', reduction: 'relativizing' }))
     const { url, prefilled } = newResultUrl(record)
     expect(prefilled).toBe(true)
     expect(url.startsWith(`${repositoryUrl}/new/main/data/separations?`)).toBe(true)
     expect(new URL(url).searchParams.get('value')).toBe(recordJson(record))
-    expect(recordPath('owf-not-to-crhf-example', 'separation')).toBe('data/separations/owf-not-to-crhf-example.json')
+    expect(recordPath(record.id, 'separation')).toBe('data/separations/owf-not-to-crhf-lovelace-1999.json')
     expect(recordPath('', 'separation')).toBe('data/separations/….json')
   })
 })
 
 describe('changedFields', () => {
-  const original = implicationById.get('ddh-and-uowhf-to-ind-cca2')!
-  const separation = separationById.get('owf-not-to-crhf')!
+  const original = implicationById.get('ddh-and-uowhf-to-ind-cca2-pke-cramer-1998')!
+  const separation = separationById.get('owf-not-to-crhf-simon-1998')!
 
   it('finds no change in an untouched record', () => {
-    expect(changedFields(original, buildRecord(draftFromResult(original)))).toEqual([])
-    expect(changedFields(separation, buildRecord(draftFromResult(separation)))).toEqual([])
+    expect(changedFields(original, rebuild(original))).toEqual([])
+    expect(changedFields(separation, rebuild(separation))).toEqual([])
   })
 
   it('names the changed fields', () => {
@@ -327,13 +331,14 @@ describe('changedFields', () => {
     changed.statement = 'A corrected statement.'
     changed.paper.locator = 'Theorem 2'
     changed.premises = ['ddh']
-    expect(changedFields(original, buildRecord(changed))).toEqual(['premises', 'statement', 'paper proof location'])
-    expect(changedFields(original, buildRecord({ ...draftFromResult(original), machineChecked: false })))
+    expect(changedFields(original, rebuild(original, changed)))
+      .toEqual(['ID', 'premises', 'statement', 'paper proof location'])
+    expect(changedFields(original, rebuild(original, { ...draftFromResult(original), machineChecked: false })))
       .toEqual(['machine-checked proof'])
   })
 
   it('names a changed reduction class', () => {
-    expect(changedFields(separation, buildRecord({ ...draftFromResult(separation), reduction: 'semi-black-box' })))
+    expect(changedFields(separation, rebuild(separation, { ...draftFromResult(separation), reduction: 'semi-black-box' })))
       .toEqual(['ruled-out reductions'])
   })
 })

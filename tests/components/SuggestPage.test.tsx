@@ -54,10 +54,12 @@ describe('SuggestPage', () => {
 
     await user.selectOptions(field('Premise'), 'owf')
     await user.selectOptions(field('Conclusion'), 'crhf')
-    expect(field('Record ID')).toHaveValue('owf-to-crhf')
+    expect(field('Record ID')).toHaveValue('')
+    expect(field('Record ID')).toHaveAttribute('readonly')
     await user.type(field('Statement'), 'One-way functions imply collision-resistant hashing.')
     await fillPaper(user)
-    expect(screen.getByText('data/implications/owf-to-crhf.json')).toBeInTheDocument()
+    expect(field('Record ID')).toHaveValue('owf-to-crhf-lovelace-1999')
+    expect(screen.getByText('data/implications/owf-to-crhf-lovelace-1999.json')).toBeInTheDocument()
 
     await user.click(submitButton())
     expect(screen.queryByRole('heading', { name: /^Fix/ })).not.toBeInTheDocument()
@@ -66,9 +68,9 @@ describe('SuggestPage', () => {
     expect(target).toBe('_blank')
     expect(features).toContain('noopener')
     const params = new URL(String(url)).searchParams
-    expect(params.get('filename')).toBe('owf-to-crhf.json')
+    expect(params.get('filename')).toBe('owf-to-crhf-lovelace-1999.json')
     expect(JSON.parse(params.get('value')!)).toEqual({
-      id: 'owf-to-crhf',
+      id: 'owf-to-crhf-lovelace-1999',
       premises: ['owf'],
       conclusion: 'crhf',
       statement: 'One-way functions imply collision-resistant hashing.',
@@ -83,7 +85,7 @@ describe('SuggestPage', () => {
         pages: '13–25',
       },
     })
-    expect(status()).toHaveTextContent('GitHub opened data/implications/owf-to-crhf.json in a new tab')
+    expect(status()).toHaveTextContent('GitHub opened data/implications/owf-to-crhf-lovelace-1999.json in a new tab')
     expect(within(status() as HTMLElement).getByRole('link', { name: /open the file on GitHub/ })).toHaveAttribute('href', String(url))
   })
 
@@ -92,7 +94,7 @@ describe('SuggestPage', () => {
     const user = renderSuggestPage()
     await user.click(submitButton())
 
-    const summary = screen.getByRole('heading', { name: 'Fix these 7 fields before submitting' }).parentElement!
+    const summary = screen.getByRole('heading', { name: 'Fix these 6 fields before submitting' }).parentElement!
     expect(summary).toHaveFocus()
     expect(open).not.toHaveBeenCalled()
     expect(field('Conclusion')).toHaveAttribute('aria-invalid', 'true')
@@ -103,7 +105,7 @@ describe('SuggestPage', () => {
 
     await user.selectOptions(field('Conclusion'), 'prg')
     expect(field('Conclusion')).not.toHaveAttribute('aria-invalid')
-    expect(screen.getByRole('heading', { name: 'Fix these 6 fields before submitting' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Fix these 5 fields before submitting' })).toBeInTheDocument()
   })
 
   it('reports a malformed value when the reader leaves the field', async () => {
@@ -120,6 +122,7 @@ describe('SuggestPage', () => {
 
   it('adds and removes joint premises and names the record after them', async () => {
     const user = renderSuggestPage()
+    await fillPaper(user)
     await user.selectOptions(field('Premise'), 'ddh')
     await user.selectOptions(field('Conclusion'), 'ind-cca2-pke')
 
@@ -127,26 +130,22 @@ describe('SuggestPage', () => {
     expect(field('Premise 2')).toHaveFocus()
     expect(screen.getByRole('group', { name: 'Premises' })).toBeInTheDocument()
     await user.selectOptions(field('Premise 2'), 'uowhf')
-    expect(field('Record ID')).toHaveValue('ddh-and-uowhf-to-ind-cca2-pke')
+    expect(field('Record ID')).toHaveValue('ddh-and-uowhf-to-ind-cca2-pke-lovelace-1999')
 
     await user.click(screen.getByRole('button', { name: 'Remove premise 1' }))
     expect(field('Premise')).toHaveValue('uowhf')
     expect(field('Premise')).toHaveFocus()
-    expect(field('Record ID')).toHaveValue('uowhf-to-ind-cca2-pke')
+    expect(field('Record ID')).toHaveValue('uowhf-to-ind-cca2-pke-lovelace-1999')
   })
 
-  it('keeps an ID the reader typed', async () => {
+  it('adds a letter to the ID of a result the catalog already has', async () => {
     const user = renderSuggestPage()
     await user.selectOptions(field('Premise'), 'owf')
-    await user.type(field('Record ID'), '-custom')
     await user.selectOptions(field('Conclusion'), 'prg')
-    expect(field('Record ID')).toHaveValue('-custom')
-    await user.click(submitButton())
-    expect(screen.getByRole('link', { name: /^Write the ID in lowercase letters/ })).toBeInTheDocument()
-
-    await user.clear(field('Record ID'))
-    await user.selectOptions(field('Conclusion'), 'crhf')
-    expect(field('Record ID')).toHaveValue('owf-to-crhf')
+    const paper = within(screen.getByRole('region', { name: 'Proof reference' }))
+    await paste(user, paper.getByLabelText('BibTeX entry'), entry.replace('Lovelace, Ada', 'H{\\aa}stad, Johan'))
+    expect(field('Record ID')).toHaveValue('owf-to-prg-hastad-1999-b')
+    expect(screen.getByText('data/implications/owf-to-prg-hastad-1999-b.json')).toBeInTheDocument()
   })
 
   it('reports the first problem of a BibTeX entry', async () => {
@@ -181,12 +180,12 @@ describe('SuggestPage', () => {
   })
 
   it('loads a result for a correction and copies the changed JSON for GitHub’s editor', async () => {
-    const original = implicationById.get('owf-to-prg')!
-    const user = renderSuggestPage('/suggest?edit=owf-to-prg')
+    const original = implicationById.get('owf-to-prg-hastad-1999')!
+    const user = renderSuggestPage('/suggest?edit=owf-to-prg-hastad-1999')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Suggest a correction')
     expect(document.title).toBe('Suggest a correction · ImpliCrypt')
     expect(field('Premise')).toHaveValue('owf')
-    expect(field('Record ID')).toHaveValue('owf-to-prg')
+    expect(field('Record ID')).toHaveValue('owf-to-prg-hastad-1999')
     expect(field('Record ID')).toHaveAttribute('readonly')
     expect(screen.getByLabelText('JSON record')).toHaveTextContent(recordJson(original).replace(/\s+/g, ' ').trim())
     expect(screen.getByText('No changes yet.')).toBeInTheDocument()
@@ -205,12 +204,28 @@ describe('SuggestPage', () => {
     const copied = JSON.parse(await navigator.clipboard.readText())
     expect(copied).toEqual({ ...original, statement: 'A corrected statement.' })
     expect(status()).toHaveTextContent('The JSON is on your clipboard.')
-    expect(within(status() as HTMLElement).getByRole('link', { name: /^Open data\/implications\/owf-to-prg\.json on GitHub/ }))
-      .toHaveAttribute('href', editResultUrl('owf-to-prg'))
+    expect(within(status() as HTMLElement).getByRole('link', { name: /^Open data\/implications\/owf-to-prg-hastad-1999\.json on GitHub/ }))
+      .toHaveAttribute('href', editResultUrl('owf-to-prg-hastad-1999'))
+    expect(status()).not.toHaveTextContent('Rename')
+  })
+
+  it('renames the file of a correction that changes the ID', async () => {
+    const original = implicationById.get('owf-to-prg-hastad-1999')!
+    const user = renderSuggestPage('/suggest?edit=owf-to-prg-hastad-1999')
+    await user.selectOptions(field('Conclusion'), 'crhf')
+    expect(field('Record ID')).toHaveValue('owf-to-crhf-hastad-1999')
+    expect(field('Record ID')).toHaveAccessibleDescription(/^The ID changes from owf-to-prg-hastad-1999/)
+    expect(screen.getByText('Changed: ID, conclusion.')).toBeInTheDocument()
+    await user.click(submitButton())
+
+    expect(JSON.parse(await navigator.clipboard.readText())).toEqual({ ...original, id: 'owf-to-crhf-hastad-1999', conclusion: 'crhf' })
+    expect(within(status() as HTMLElement).getByRole('link', { name: /^Open data\/implications\/owf-to-prg-hastad-1999\.json on GitHub/ }))
+      .toHaveAttribute('href', editResultUrl('owf-to-prg-hastad-1999'))
+    expect(status()).toHaveTextContent('Rename the file to data/implications/owf-to-crhf-hastad-1999.json in the editor.')
   })
 
   it.each(['resolve', 'reject'] as const)('ignores a stale clipboard %s after an edit', async (settlement) => {
-    const user = renderSuggestPage('/suggest?edit=owf-to-prg')
+    const user = renderSuggestPage('/suggest?edit=owf-to-prg-hastad-1999')
     let finishCopy!: () => void
     vi.spyOn(navigator.clipboard, 'writeText').mockImplementationOnce(() => new Promise<void>((resolve, reject) => {
       finishCopy = settlement === 'resolve' ? resolve : () => reject(new Error('Clipboard blocked'))
@@ -223,7 +238,7 @@ describe('SuggestPage', () => {
   })
 
   it('keeps the confirmation from the latest submission when a previous copy fails later', async () => {
-    const user = renderSuggestPage('/suggest?edit=owf-to-prg')
+    const user = renderSuggestPage('/suggest?edit=owf-to-prg-hastad-1999')
     let failFirst!: () => void
     vi.spyOn(navigator.clipboard, 'writeText').mockImplementationOnce(() => new Promise<void>((_, reject) => {
       failFirst = () => reject(new Error('Clipboard blocked'))
@@ -244,22 +259,22 @@ describe('SuggestPage', () => {
 
     await user.selectOptions(field('Premise'), 'owf')
     await user.selectOptions(field('Conclusion'), 'prg')
-    expect(field('Record ID')).toHaveValue('owf-to-prg')
+    await fillPaper(user)
+    expect(field('Record ID')).toHaveValue('owf-to-prg-lovelace-1999')
     await user.click(screen.getByRole('radio', { name: 'Separation' }))
-    expect(field('Record ID')).toHaveValue('owf-not-to-prg')
+    expect(field('Record ID')).toHaveValue('owf-not-to-prg-lovelace-1999')
     expect(field('Conclusion')).toHaveAccessibleDescription('What the premises do not imply.')
     expect(screen.queryByRole('checkbox', { name: /random oracle model/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('region', { name: /^Machine-checked proof/ })).not.toBeInTheDocument()
 
     await user.type(field('Statement'), 'No black-box construction.')
-    await fillPaper(user)
     await user.click(submitButton())
     expect(screen.getByRole('link', { name: 'Choose the class of reductions the paper rules out.' })).toBeInTheDocument()
     expect(open).not.toHaveBeenCalled()
 
     await user.selectOptions(field('Ruled-out reductions'), 'semi-black-box')
     expect(field('Ruled-out reductions')).toHaveAccessibleDescription(/its security proof may use the adversary’s code/)
-    expect(screen.getByText('data/separations/owf-not-to-prg.json')).toBeInTheDocument()
+    expect(screen.getByText('data/separations/owf-not-to-prg-lovelace-1999.json')).toBeInTheDocument()
     await user.click(submitButton())
     const url = new URL(String(open.mock.lastCall![0]))
     expect(url.pathname).toMatch(/\/new\/main\/data\/separations$/)
@@ -268,8 +283,8 @@ describe('SuggestPage', () => {
   })
 
   it('loads a separation for a correction', async () => {
-    const original = separationById.get('owf-not-to-crhf')!
-    const user = renderSuggestPage('/suggest?edit=owf-not-to-crhf')
+    const original = separationById.get('owf-not-to-crhf-simon-1998')!
+    const user = renderSuggestPage('/suggest?edit=owf-not-to-crhf-simon-1998')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Suggest a correction')
     expect(screen.getByText(/^Correct the separation from One-way functions to Collision-resistant hash functions/))
       .toBeInTheDocument()
@@ -281,14 +296,14 @@ describe('SuggestPage', () => {
     expect(screen.getByText('Changed: ruled-out reductions.')).toBeInTheDocument()
     await user.click(submitButton())
     expect(JSON.parse(await navigator.clipboard.readText())).toEqual({ ...original, reduction: 'semi-black-box' })
-    expect(within(status() as HTMLElement).getByRole('link', { name: /^Open data\/separations\/owf-not-to-crhf\.json on GitHub/ }))
-      .toHaveAttribute('href', editResultUrl('owf-not-to-crhf', 'separation'))
+    expect(within(status() as HTMLElement).getByRole('link', { name: /^Open data\/separations\/owf-not-to-crhf-simon-1998\.json on GitHub/ }))
+      .toHaveAttribute('href', editResultUrl('owf-not-to-crhf-simon-1998', 'separation'))
   })
 
   it('falls back to a new result for an unknown ID', () => {
     renderSuggestPage('/suggest?edit=missing')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Suggest a result')
     expect(screen.getByText(/No result has the ID/)).toHaveTextContent('No result has the ID missing.')
-    expect(field('Record ID')).not.toHaveAttribute('readonly')
+    expect(field('Record ID')).toHaveValue('')
   })
 })

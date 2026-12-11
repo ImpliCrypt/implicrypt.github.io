@@ -1,0 +1,20 @@
+{
+  "id": "decisional-lwe-to-leveled-fhe-brakerski-2011",
+  "premises": [
+    "decisional-lwe"
+  ],
+  "conclusion": "leveled-fhe",
+  "statement": "Decisional LWE with a subexponential modulus-to-noise ratio yields leveled fully homomorphic encryption for circuits of any depth fixed at key generation. Removing the depth bound needs an additional circular-security assumption.",
+  "paper": {
+    "title": "Efficient Fully Homomorphic Encryption from (Standard) LWE",
+    "authors": [
+      "Zvika Brakerski",
+      "Vinod Vaikuntanathan"
+    ],
+    "year": 2011,
+    "url": "https://eccc.weizmann.ac.il/report/2011/109/",
+    "locator": "Section 4.5, Corollary 4.7, with parameters from Theorem 4.2",
+    "type": "techreport",
+    "venue": "Electronic Colloquium on Computational Complexity, Report TR11-109"
+  }
+}

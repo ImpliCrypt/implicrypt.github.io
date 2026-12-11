@@ -127,7 +127,7 @@ describe('Graph details', () => {
   })
 
   it('opens a separation with the reductions it rules out and its reference', async () => {
-    const user = renderGraphPage('/graph?separation=owf-not-to-crhf')
+    const user = renderGraphPage('/graph?separation=owf-not-to-crhf-simon-1998')
     expect(details().getByRole('heading', { level: 3, name: 'Collision-resistant hash functions' })).toBeInTheDocument()
     expect(details().getByText('Separation')).toBeInTheDocument()
     expect(details().getByText('Relativizing separation.')).toBeInTheDocument()
@@ -135,7 +135,7 @@ describe('Graph details', () => {
     const reference = details().getByRole('heading', { name: 'Separation reference' }).closest('section')!
     expect(reference).toHaveTextContent('Finding Collisions on a One-Way Street')
     expect(within(reference).getByRole('link', { name: /Open paper/ })).toHaveAttribute('href', 'https://doi.org/10.1007/BFb0054137')
-    expect(details().getByRole('link', { name: 'Suggest a correction' })).toHaveAttribute('href', '/suggest?edit=owf-not-to-crhf')
+    expect(details().getByRole('link', { name: 'Suggest a correction' })).toHaveAttribute('href', '/suggest?edit=owf-not-to-crhf-simon-1998')
 
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
     await user.click(details().getByRole('button', { name: 'Copy BibTeX' }))
@@ -156,7 +156,7 @@ describe('Graph details', () => {
     await user.click(owf)
     expect(details().getByRole('heading', { level: 3, name: 'Collision-resistant hash functions' })).toHaveFocus()
     expect(details().getByText('Separation')).toBeInTheDocument()
-    await waitFor(() => expect(currentSearch()).toBe('?lastConcept=crhf&separation=owf-not-to-crhf'))
+    await waitFor(() => expect(currentSearch()).toBe('?lastConcept=crhf&separation=owf-not-to-crhf-simon-1998'))
   })
 
   it('labels a single premise and clears the selection', async () => {
@@ -372,7 +372,7 @@ describe('Graph display settings', () => {
   })
 
   it('hides separations with the Separations setting and closes a selected one', async () => {
-    const user = renderGraphPage('/graph?separation=owf-not-to-crhf')
+    const user = renderGraphPage('/graph?separation=owf-not-to-crhf-simon-1998')
     expect(details().getByText('Separation')).toBeInTheDocument()
 
     await openDisplay(user)
@@ -457,7 +457,7 @@ describe('Graph display settings', () => {
 
 describe('Shareable views', () => {
   it('opens the view a link describes', async () => {
-    renderGraphPage('/graph?focus=owf&dir=outgoing&depth=2&result=owf-to-prg')
+    renderGraphPage('/graph?focus=owf&dir=outgoing&depth=2&result=owf-to-prg-hastad-1999')
     expect(counts()).toBe(countsFor({ focusId: 'owf', direction: 'outgoing', depth: 2 }))
     expect(screen.getByRole('combobox', { name: 'Direction' })).toHaveValue('outgoing')
     expect(screen.getByRole('combobox', { name: 'Depth' })).toHaveValue('2')
@@ -486,16 +486,16 @@ describe('Shareable views', () => {
   })
 
   it('links a result to the correction form and the empty details to the suggestion form', async () => {
-    const user = renderGraphPage('/graph?result=ddh-and-uowhf-to-ind-cca2')
+    const user = renderGraphPage('/graph?result=ddh-and-uowhf-to-ind-cca2-pke-cramer-1998')
     expect(details().getByRole('link', { name: 'Suggest a correction' }))
-      .toHaveAttribute('href', '/suggest?edit=ddh-and-uowhf-to-ind-cca2')
+      .toHaveAttribute('href', '/suggest?edit=ddh-and-uowhf-to-ind-cca2-pke-cramer-1998')
 
     await user.click(details().getByRole('button', { name: 'Clear selection' }))
     expect(details().getByRole('link', { name: 'Suggest one' })).toHaveAttribute('href', '/suggest')
   })
 
   it('copies the BibTeX of a result and of the view', async () => {
-    const user = renderGraphPage('/graph?result=ddh-and-uowhf-to-ind-cca2')
+    const user = renderGraphPage('/graph?result=ddh-and-uowhf-to-ind-cca2-pke-cramer-1998')
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
 
     await user.click(details().getByRole('button', { name: 'Copy BibTeX' }))
@@ -507,9 +507,9 @@ describe('Shareable views', () => {
     expect(writeText).toHaveBeenLastCalledWith(
       expect.stringContaining(`% ImpliCrypt view with ${implications.length + separations.length} results`),
     )
-    expect(writeText.mock.lastCall![0]).toContain('result=ddh-and-uowhf-to-ind-cca2')
+    expect(writeText.mock.lastCall![0]).toContain('result=ddh-and-uowhf-to-ind-cca2-pke-cramer-1998')
 
     await user.click(screen.getByRole('button', { name: 'Copy link to this view' }))
-    expect(writeText).toHaveBeenLastCalledWith(expect.stringMatching(/#\/graph\?result=ddh-and-uowhf-to-ind-cca2$/))
+    expect(writeText).toHaveBeenLastCalledWith(expect.stringMatching(/#\/graph\?result=ddh-and-uowhf-to-ind-cca2-pke-cramer-1998$/))
   })
 })

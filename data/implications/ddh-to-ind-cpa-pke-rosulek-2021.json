@@ -1,0 +1,37 @@
+{
+  "id": "ddh-to-ind-cpa-pke-rosulek-2021",
+  "premises": [
+    "ddh"
+  ],
+  "conclusion": "ind-cpa-pke",
+  "statement": "If DDH holds in a cyclic group G, ElGamal encryption of messages in G is IND-CPA secure. Encoding messages outside G, such as in all of Z_p^*, can leak information.",
+  "paper": {
+    "title": "The Joy of Cryptography",
+    "authors": [
+      "Mike Rosulek"
+    ],
+    "year": 2021,
+    "url": "https://joyofcryptography.com/pdf/book.pdf#page=275",
+    "locator": "Section 15.3, Construction 15.6 and Claim 15.7, p. 264 (January 2021 edition)",
+    "type": "book"
+  },
+  "mechanization": {
+    "tool": "CertiCrypt",
+    "paper": {
+      "title": "Formal Certification of Code-Based Cryptographic Proofs",
+      "authors": [
+        "Gilles Barthe",
+        "Benjamin Grégoire",
+        "Santiago Zanella Béguelin"
+      ],
+      "year": 2009,
+      "url": "https://doi.org/10.1145/1480881.1480894",
+      "locator": "Section 2.1 and Figure 1",
+      "type": "inproceedings",
+      "venue": "Proceedings of the 36th ACM SIGPLAN-SIGACT Symposium on Principles of Programming Languages (POPL 2009)",
+      "pages": "90–101"
+    },
+    "artifact": "https://github.com/EasyCrypt/certicrypt",
+    "scope": "The formal proof shows that the IND-CPA advantage of ElGamal equals the DDH advantage of a constructed adversary."
+  }
+}

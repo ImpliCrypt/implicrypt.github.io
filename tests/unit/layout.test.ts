@@ -29,20 +29,20 @@ function distanceToPath(path: string, { x, y }: { x: number; y: number }) {
 
 describe('layoutGraph', () => {
   it('draws a single-premise implication as one edge without an AND node', async () => {
-    const { nodes, edges } = await layoutGraph(viewOf('prf-to-prp'), 'LR')
+    const { nodes, edges } = await layoutGraph(viewOf('prf-to-prp-luby-1988'), 'LR')
     expect(nodes.map(({ id, type }) => [id, type]).sort()).toEqual([['prf', 'concept'], ['prp', 'concept']])
     expect(edges).toHaveLength(1)
     expect(edges[0]).toMatchObject({
-      id: 'prf-to-prp',
+      id: 'prf-to-prp-luby-1988',
       source: 'prf',
       target: 'prp',
-      label: citationLabel(implicationById.get('prf-to-prp')!),
-      data: { resultId: 'prf-to-prp', part: 'result' },
+      label: citationLabel(implicationById.get('prf-to-prp-luby-1988')!),
+      data: { resultId: 'prf-to-prp-luby-1988', part: 'result' },
     })
   })
 
   it('routes joint premises through an AND node that shares the proof with all its edges', async () => {
-    const id = 'ddh-and-uowhf-to-ind-cca2'
+    const id = 'ddh-and-uowhf-to-ind-cca2-pke-cramer-1998'
     const { nodes, edges } = await layoutGraph(viewOf(id), 'LR')
 
     const and = nodes.find((node) => node.type === 'and')
@@ -107,13 +107,13 @@ describe('layoutGraph', () => {
   })
 
   it('leaves results without a machine-checked proof unsealed', async () => {
-    const [plain] = (await layoutGraph(viewOf('prf-to-prp'), 'LR')).edges
+    const [plain] = (await layoutGraph(viewOf('prf-to-prp-luby-1988'), 'LR')).edges
     expect(plain.data?.machineChecked).toBe(false)
     expect(showsSeal(plain)).toBe(false)
   })
 
   it('leaves standard-model results unmarked', async () => {
-    const [edge] = (await layoutGraph(viewOf('prf-to-prp'), 'LR')).edges
+    const [edge] = (await layoutGraph(viewOf('prf-to-prp-luby-1988'), 'LR')).edges
     expect(edge.className).toBeUndefined()
     expect(edge.data?.randomOracle).toBe(false)
     expect(edge.label).not.toMatch(/ROM/)
@@ -168,7 +168,7 @@ describe('layoutGraph', () => {
   })
 
   it('brings the joint premises into the AND node at a single point', async () => {
-    const id = 'ddh-and-uowhf-to-ind-cca2'
+    const id = 'ddh-and-uowhf-to-ind-cca2-pke-cramer-1998'
     for (const orientation of ['LR', 'TB'] as const) {
       const { edges } = await layoutGraph(fullView, orientation)
       const ends = edges.filter(({ target }) => target === `and:${id}`).map(({ data }) => pathPoints(data!.path).at(-1))
@@ -191,8 +191,8 @@ describe('layoutGraph', () => {
   })
 
   it('draws the two directions of a reciprocal pair as distinct curves', async () => {
-    const { edges } = await layoutGraph(viewOf('owf-to-prg', 'prg-to-owf'), 'LR')
-    const [forward, backward] = ['owf-to-prg', 'prg-to-owf'].map((id) => edges.find((edge) => edge.id === id)!)
+    const { edges } = await layoutGraph(viewOf('owf-to-prg-hastad-1999', 'prg-to-owf-goldreich-2005'), 'LR')
+    const [forward, backward] = ['owf-to-prg-hastad-1999', 'prg-to-owf-goldreich-2005'].map((id) => edges.find((edge) => edge.id === id)!)
     expect(forward.data?.path).toContain(' Q ')
     expect(backward.data?.path).toContain(' Q ')
     expect(forward.data?.path).not.toBe(backward.data?.path)
@@ -206,7 +206,7 @@ describe('layoutGraph', () => {
 
 describe('layoutGraph with separations', () => {
   it.each([false, true])('draws a separation as a struck arrow on its route, with citation labels %s', async (labels) => {
-    const id = 'owf-not-to-crhf'
+    const id = 'owf-not-to-crhf-simon-1998'
     const { nodes, edges } = await layoutGraph(viewOf(id), 'LR', labels)
     expect(nodes.map(({ id: nodeId }) => nodeId).sort()).toEqual(['crhf', 'owf'])
     expect(edges).toHaveLength(1)
@@ -254,7 +254,7 @@ describe('layoutGraph with separations', () => {
   })
 
   it('draws an implication and the separation in the opposite direction as distinct curves', async () => {
-    const pair = ['trapdoor-permutation-to-ind-cpa-pke', 'ind-cpa-pke-not-to-trapdoor-permutation']
+    const pair = ['trapdoor-permutation-to-ind-cpa-pke-goldreich-2005', 'ind-cpa-pke-not-to-trapdoor-permutation-gertner-2001']
     const { edges } = await layoutGraph(viewOf(...pair), 'LR')
     const [forward, backward] = pair.map((id) => edges.find((edge) => edge.id === id)!)
     expect(forward.data?.path).toContain(' Q ')

@@ -1,0 +1,21 @@
+{
+  "id": "dcr-to-ind-cpa-pke-paillier-1999",
+  "premises": [
+    "dcr"
+  ],
+  "conclusion": "ind-cpa-pke",
+  "statement": "Under the decisional composite residuosity assumption, Paillier encryption c = g^m r^n mod n² is semantically secure. The paper shows that the two are equivalent.",
+  "paper": {
+    "title": "Public-Key Cryptosystems Based on Composite Degree Residuosity Classes",
+    "authors": [
+      "Pascal Paillier"
+    ],
+    "year": 1999,
+    "url": "https://link.springer.com/content/pdf/10.1007/3-540-48910-X_16.pdf#page=7",
+    "locator": "Section 4, Scheme 1 and Theorem 15, p. 229",
+    "type": "inproceedings",
+    "venue": "Advances in Cryptology — EUROCRYPT ’99",
+    "doi": "10.1007/3-540-48910-X_16",
+    "pages": "223–238"
+  }
+}

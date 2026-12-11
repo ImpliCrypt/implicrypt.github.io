@@ -33,3 +33,38 @@ export function isPaperUrl(value: string): boolean {
     return false
   }
 }
+
+/** Folds a name to lowercase ASCII letters, for citation keys, record IDs and file names. */
+export function asciiLetters(text: string) {
+  return text.normalize('NFKD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').replace(/[øØ]/g, 'o')
+    .replace(/[łŁ]/g, 'l').toLowerCase().replace(/[^a-z]/g, '')
+}
+
+/** The last word of the first author's name, as used in citation labels, citation keys and record IDs. */
+export function firstAuthorSurname(paper: Pick<Paper, 'authors'>) {
+  return (paper.authors[0] ?? '').trim().split(/\s+/).at(-1)!
+}
+
+/**
+ * The ID of an implication or separation, which also names its file: the premises in alphabetical order, the
+ * conclusion, the first author's surname and the year of the paper, such as `ddh-and-uowhf-to-ind-cca2-pke-cramer-1998`
+ * or `owf-not-to-crhf-simon-1998`. It is empty while a part is missing.
+ */
+export function resultId(
+  premises: readonly string[], conclusion: string, paper: Pick<Paper, 'authors' | 'year'>, separation = false,
+) {
+  const chosen = premises.filter(Boolean).sort()
+  const surname = paper.authors.length ? asciiLetters(firstAuthorSurname(paper)) || 'anonymous' : ''
+  const year = Number.isSafeInteger(paper.year) && paper.year > 0 ? paper.year : undefined
+  if (!chosen.length || !conclusion || !surname || year === undefined) return ''
+  return `${chosen.join('-and-')}-${separation ? 'not-to' : 'to'}-${conclusion}-${surname}-${year}`
+}
+
+/** The letters that tell apart results whose concepts, first author and year all agree: `-b`, `-c`… */
+export const resultIdSuffixes = [...'bcdefghijklmnopqrstuvwxyz'].map((letter) => `-${letter}`)
+
+/** The first of `base`, `base-b`, `base-c`… that no other record uses. */
+export function uniqueResultId(base: string, taken: (id: string) => boolean) {
+  if (!base) return ''
+  return [base, ...resultIdSuffixes.map((suffix) => base + suffix)].find((id) => !taken(id)) ?? base
+}

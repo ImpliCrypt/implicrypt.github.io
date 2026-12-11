@@ -24,7 +24,7 @@ describe('SVG export', () => {
 
     const ids = [...svg.querySelectorAll('.nodes > g')].map((node) => node.getAttribute('data-id'))
     expect(ids).toEqual(layout.nodes.map(({ id }) => id))
-    expect(ids).toContain('and:ddh-and-uowhf-to-ind-cca2')
+    expect(ids).toContain('and:ddh-and-uowhf-to-ind-cca2-pke-cramer-1998')
     expect(svg.querySelectorAll('.edges path')).toHaveLength(layout.edges.length)
     expect(svg.querySelector('foreignObject')).toBeNull()
     expect(svg.querySelector('desc')?.textContent).toContain(shareUrl)
@@ -33,12 +33,12 @@ describe('SVG export', () => {
   })
 
   it('marks random-oracle results and machine-checked proofs', async () => {
-    const layout = await layoutGraph(viewOf('bdh-to-ibe', 'ddh-and-uowhf-to-ind-cca2'), 'LR')
+    const layout = await layoutGraph(viewOf('bdh-to-ibe-boneh-2003', 'ddh-and-uowhf-to-ind-cca2-pke-cramer-1998'), 'LR')
     const svg = parseSvg(layoutToSvg(layout, { edgeLabels: false, shareUrl }))
 
-    expect(svg.querySelector('[data-id="bdh-to-ibe"]')?.getAttribute('marker-end')).toBe('url(#arrow-rom)')
-    expect(svg.querySelector('[data-id="ddh-and-uowhf-to-ind-cca2"]')?.getAttribute('marker-end')).toBe('url(#arrow)')
-    expect(svg.querySelector('[data-id="and:ddh-and-uowhf-to-ind-cca2:ddh"]')?.getAttribute('stroke-dasharray')).toBe('5 4')
+    expect(svg.querySelector('[data-id="bdh-to-ibe-boneh-2003"]')?.getAttribute('marker-end')).toBe('url(#arrow-rom)')
+    expect(svg.querySelector('[data-id="ddh-and-uowhf-to-ind-cca2-pke-cramer-1998"]')?.getAttribute('marker-end')).toBe('url(#arrow)')
+    expect(svg.querySelector('[data-id="and:ddh-and-uowhf-to-ind-cca2-pke-cramer-1998:ddh"]')?.getAttribute('stroke-dasharray')).toBe('5 4')
     const labels = svg.querySelector('.labels')!
     expect(labels.textContent).toBe('ROM')
     // The machine-checked result shows only its seal when citation labels are off.
@@ -46,9 +46,9 @@ describe('SVG export', () => {
   })
 
   it('draws separations as dashed, struck arrows with their own marker and label colors', async () => {
-    const id = 'owf-not-to-crhf'
+    const id = 'owf-not-to-crhf-simon-1998'
     for (const edgeLabels of [false, true]) {
-      const layout = await layoutGraph(viewOf(id, 'owf-to-prg'), 'LR', edgeLabels)
+      const layout = await layoutGraph(viewOf(id, 'owf-to-prg-hastad-1999'), 'LR', edgeLabels)
       const svg = parseSvg(layoutToSvg(layout, { edgeLabels, shareUrl }))
       const arrow = svg.querySelector(`[data-id="${id}"]`)!
       expect(arrow.getAttribute('marker-end')).toBe('url(#arrow-separation)')
@@ -73,10 +73,10 @@ describe('SVG export', () => {
 
 describe('TikZ export', () => {
   it('draws separations with their own style and a bar', async () => {
-    const layout = await layoutGraph(viewOf('owf-not-to-crhf'), 'LR', true)
+    const layout = await layoutGraph(viewOf('owf-not-to-crhf-simon-1998'), 'LR', true)
     const picture = layoutToTikz(layout, { edgeLabels: true, shareUrl })
     expect(picture).toContain('\\definecolor{icseparationline}{HTML}{')
-    expect(picture).toMatch(/\\draw\[result, separation\] [^\n]+; % owf-not-to-crhf\n  \\draw\[strike\] \([\d.-]+,[\d.-]+\) -- \([\d.-]+,[\d.-]+\);/)
+    expect(picture).toMatch(/\\draw\[result, separation\] [^\n]+; % owf-not-to-crhf-simon-1998\n  \\draw\[strike\] \([\d.-]+,[\d.-]+\) -- \([\d.-]+,[\d.-]+\);/)
     expect(picture).toContain('\\node[separationcitation] at')
     expect(picture).toContain('Simon 1998 · Relativizing')
   })
@@ -90,7 +90,7 @@ describe('TikZ export', () => {
   })
 
   it('writes a standalone document with a picture that can be copied into a paper', async () => {
-    const layout = await layoutGraph(viewOf('bdh-to-ibe', 'ddh-and-uowhf-to-ind-cca2'), 'TB', true)
+    const layout = await layoutGraph(viewOf('bdh-to-ibe-boneh-2003', 'ddh-and-uowhf-to-ind-cca2-pke-cramer-1998'), 'TB', true)
     const tex = layoutToTikz(layout, { edgeLabels: true, shareUrl })
 
     expect(tex).toMatch(/^% ImpliCrypt implication graph\n% https:\/\/implicrypt\.example/)

@@ -258,7 +258,7 @@ describe('visibleGraph on the bundled catalog', () => {
       ...settings, focusId: 'uowhf', direction: 'outgoing',
     })
     expect(graph.context).toEqual(new Set(['ddh']))
-    expect(graph.implications.map(({ id }) => id)).toContain('ddh-and-uowhf-to-ind-cca2')
+    expect(graph.implications.map(({ id }) => id)).toContain('ddh-and-uowhf-to-ind-cca2-pke-cramer-1998')
     expect(graph.concepts.map(({ id }) => id)).toEqual(expect.arrayContaining(['ddh', 'uowhf', 'ind-cca2-pke']))
   })
 
@@ -268,23 +268,23 @@ describe('visibleGraph on the bundled catalog', () => {
     const resultIds = graph.implications.map(({ id }) => id)
     expect(graph.concepts.filter(({ kind }) => kind === 'assumption').map(({ id }) => id)).toEqual(['decisional-lwe'])
     expect(conceptIds).toEqual(expect.arrayContaining(['owf', 'uowhf', 'ind-cca2-pke']))
-    expect(resultIds).toEqual(expect.arrayContaining(['decisional-lwe-to-leveled-fhe', 'owf-to-prg']))
-    expect(resultIds).not.toContain('ddh-to-prf')
-    expect(resultIds).not.toContain('ddh-and-uowhf-to-ind-cca2')
+    expect(resultIds).toEqual(expect.arrayContaining(['decisional-lwe-to-leveled-fhe-brakerski-2011', 'owf-to-prg-hastad-1999']))
+    expect(resultIds).not.toContain('ddh-to-prf-naor-2004')
+    expect(resultIds).not.toContain('ddh-and-uowhf-to-ind-cca2-pke-cramer-1998')
 
     // UOWHF no longer leads to IND-CCA2 through DDH, so DDH is not shown as context.
     const focused = visibleGraph(catalogConcepts, catalogImplications, {
       ...settings, focusId: 'uowhf', direction: 'outgoing', quantumBroken: false,
     })
     expect(focused.context).toEqual(new Set())
-    expect(focused.implications.map(({ id }) => id)).not.toContain('ddh-and-uowhf-to-ind-cca2')
+    expect(focused.implications.map(({ id }) => id)).not.toContain('ddh-and-uowhf-to-ind-cca2-pke-cramer-1998')
   })
 
   it('shows the separations from OWF in outgoing focus', () => {
     const graph = visibleGraph(catalogConcepts, catalogImplications, {
       ...settings, focusId: 'owf', direction: 'outgoing',
     }, catalogSeparations)
-    expect(graph.separations.map(({ id }) => id)).toContain('owf-not-to-crhf')
+    expect(graph.separations.map(({ id }) => id)).toContain('owf-not-to-crhf-simon-1998')
     expect(graph.concepts.map(({ id }) => id)).toContain('crhf')
   })
 
@@ -292,6 +292,6 @@ describe('visibleGraph on the bundled catalog', () => {
     const graph = visibleGraph(catalogConcepts, catalogImplications, {
       ...settings, focusId: 'owf', direction: 'both', depth: 1,
     })
-    expect(graph.implications.map(({ id }) => id)).toEqual(expect.arrayContaining(['owf-to-prg', 'prg-to-owf']))
+    expect(graph.implications.map(({ id }) => id)).toEqual(expect.arrayContaining(['owf-to-prg-hastad-1999', 'prg-to-owf-goldreich-2005']))
   })
 })

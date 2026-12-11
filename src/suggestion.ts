@@ -5,7 +5,9 @@ import type { BibtexError, BibtexPaper } from './bibtexEntry'
 import { doiFromUrl } from './doi'
 import { isSeparation } from './model'
 import type { Implication, Mechanization, Paper, ProofTool, ReductionClass, Result, Separation } from './model'
-import { doiPattern, idPattern, isPaperUrl, pagesPattern, proofTools, reductionClasses } from './recordRules'
+import {
+  doiPattern, isPaperUrl, pagesPattern, proofTools, reductionClasses, resultId, resultIdSuffixes, uniqueResultId,
+} from './recordRules'
 import { repositoryUrl } from './repository'
 
 /** The kind of record a draft describes: an implication, or a separation that rules one out. */
@@ -28,9 +30,9 @@ export interface MechanizationDraft {
   scope: string
 }
 
+/** A result as the form edits it. Its ID follows from the other fields, so `draftId` gives it. */
 export interface ResultDraft {
   relation: Relation
-  id: string
   /** The chosen concept IDs, with an empty string for a row without a choice. */
   premises: string[]
   conclusion: string
@@ -85,7 +87,6 @@ export function emptyPaper(): PaperDraft {
 export function emptyDraft(): ResultDraft {
   return {
     relation: 'implication',
-    id: '',
     premises: [''],
     conclusion: '',
     statement: '',
@@ -104,7 +105,6 @@ function paperDraft(paper: Paper): PaperDraft {
 /** The draft of an existing record, for a correction. */
 export function draftFromResult(result: Result): ResultDraft {
   const base = {
-    id: result.id,
     premises: [...result.premises],
     conclusion: result.conclusion,
     statement: result.statement,
@@ -134,13 +134,18 @@ export function draftFromResult(result: Result): ResultDraft {
 }
 
 /**
- * The conventional ID of a result, such as `owf-to-prg` or `ddh-and-uowhf-to-ind-cca2-pke`, or `owf-not-to-crhf`
- * for a separation.
+ * The ID of the record a draft describes, as `resultId` in `recordRules.ts` builds it: a new result takes the first
+ * free ID of `base`, `base-b`, `base-c`…, and a correction keeps its own ID while its concepts, first author and year
+ * stay the same. It is empty while the draft lacks one of those parts.
  */
-export function suggestedId(premises: string[], conclusion: string, relation: Relation = 'implication') {
-  const chosen = premises.filter(Boolean)
-  const link = relation === 'separation' ? 'not-to' : 'to'
-  return chosen.length && conclusion ? `${chosen.join('-and-')}-${link}-${conclusion}` : ''
+export function draftId(draft: ResultDraft, catalog: CatalogIds) {
+  const entry = readEntry(draft.paper).paper
+  const paper = { authors: entry?.authors ?? [], year: wholeNumber(entry?.year ?? '') ?? 0 }
+  const base = resultId(draft.premises.map((premise) => premise.trim()), draft.conclusion.trim(), paper,
+    draft.relation === 'separation')
+  const { editing } = catalog
+  if (base && editing && (editing === base || resultIdSuffixes.some((suffix) => editing === base + suffix))) return editing
+  return uniqueResultId(base, (id) => catalog.implications.has(id) || catalog.separations.has(id))
 }
 
 /** Joins the lines of a text field into one line, as the records keep their text. */
@@ -190,9 +195,8 @@ function buildPaper(draft: PaperDraft): Paper {
   return paper
 }
 
-/** The record the draft describes, with its keys in the order the catalog files use. */
-export function buildRecord(draft: ResultDraft): Result {
-  const id = draft.id.trim()
+/** The record the draft describes, with the ID `draftId` gives and its keys in the order the catalog files use. */
+export function buildRecord(draft: ResultDraft, id: string): Result {
   const premises = draft.premises.map((premise) => premise.trim())
   const conclusion = draft.conclusion.trim()
   const statement = oneLine(draft.statement)
@@ -301,13 +305,6 @@ export function draftIssues(draft: ResultDraft, catalog: CatalogIds): DraftIssue
     }
   }
 
-  const id = draft.id.trim()
-  const taken = catalog.implications.has(id) || catalog.separations.has(id)
-  if (!id) add('id', 'Enter an ID for the record.')
-  else if (!idPattern.test(id)) add('id', 'Write the ID in lowercase letters and digits joined by single hyphens.')
-  else if (id !== catalog.editing && taken) add('id', `A result with the ID ${id} already exists.`)
-  else if (catalog.concepts.has(id)) add('id', `The concept ${id} already uses this ID.`)
-
   issues.push(...paperIssues(draft.paper, 'paper', 'paper'))
 
   if (!separation && draft.machineChecked) {
@@ -368,6 +365,7 @@ export function changedFields(original: Result, changed: Result): string[] {
   // A correction keeps the kind of its record, but reading the fields of either kind keeps the types simple.
   const field = (result: Result, key: 'model' | 'reduction' | 'mechanization') =>
     (result as Partial<Implication & Separation>)[key]
+  if (original.id !== changed.id) fields.push('ID')
   if (!same(original.premises, changed.premises)) fields.push('premises')
   if (original.conclusion !== changed.conclusion) fields.push('conclusion')
   if (original.statement !== changed.statement) fields.push('statement')

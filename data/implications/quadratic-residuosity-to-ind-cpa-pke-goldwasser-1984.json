@@ -1,0 +1,22 @@
+{
+  "id": "quadratic-residuosity-to-ind-cpa-pke-goldwasser-1984",
+  "premises": [
+    "quadratic-residuosity"
+  ],
+  "conclusion": "ind-cpa-pke",
+  "statement": "Hardness of deciding quadratic residuosity for the composite modulus distribution in the paper yields semantically secure public-key encryption.",
+  "paper": {
+    "title": "Probabilistic Encryption",
+    "authors": [
+      "Shafi Goldwasser",
+      "Silvio Micali"
+    ],
+    "year": 1984,
+    "url": "https://people.csail.mit.edu/silvio/Selected%20Scientific%20Papers/Encryption/Probabilistic_Encryption.pdf",
+    "locator": "Section 3.1 and Theorem 5.1",
+    "type": "article",
+    "venue": "Journal of Computer and System Sciences",
+    "doi": "10.1016/0022-0000(84)90070-9",
+    "pages": "270–299"
+  }
+}

@@ -54,7 +54,7 @@ test('restores hidden quantum-vulnerable assumptions after a reload', async ({ p
 })
 
 test('restores a selected separation and hidden separations after a reload', async ({ page }) => {
-  await page.goto('./#/graph?separation=owf-not-to-crhf')
+  await page.goto('./#/graph?separation=owf-not-to-crhf-simon-1998')
   await expect(detailTitle(page)).toHaveText('Collision-resistant hash functions')
   await page.reload()
   await expect(detailTitle(page)).toHaveText('Collision-resistant hash functions')
@@ -68,7 +68,7 @@ test('restores a selected separation and hidden separations after a reload', asy
 test('opens a pasted link on the graph page', async ({ page }) => {
   await page.goto('./#/graph')
   await expect(node(page, 'owf')).toBeAttached()
-  await page.evaluate(() => { window.location.hash = '#/graph?result=ddh-and-uowhf-to-ind-cca2' })
+  await page.evaluate(() => { window.location.hash = '#/graph?result=ddh-and-uowhf-to-ind-cca2-pke-cramer-1998' })
   await expect(detailTitle(page)).toHaveText('IND-CCA2 public-key encryption')
 })
 
@@ -112,7 +112,7 @@ test('downloads the view as SVG, TikZ and BibTeX', async ({ page }) => {
   const svg = await download(page, 'Download SVG')
   expect(svg.name).toBe('implicrypt-owf.svg')
   expect(svg.text).toContain('<svg xmlns="http://www.w3.org/2000/svg"')
-  expect(svg.text).toContain('data-id="owf-to-prg"')
+  expect(svg.text).toContain('data-id="owf-to-prg-hastad-1999"')
 
   const tex = await download(page, 'Download TikZ')
   expect(tex.name).toBe('implicrypt-owf.tex')

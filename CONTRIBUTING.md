@@ -2,16 +2,16 @@
 
 ## Suggest a result with the form
 
-The [Suggest a result](https://implicrypt.github.io/#/suggest) form is the quickest way to propose a result. Choose whether it is an implication or a separation, choose the premises and the conclusion from the catalog, then enter the statement and the proof reference. For the reference, paste the paper’s BibTeX entry from its publisher, DBLP or Google Scholar, and add a link and the theorem, section or page of the proof. The form takes the title, authors, year, venue, DOI and pages from the entry and writes each author first name first, so `Cramer, Ronald` becomes `Ronald Cramer`. When you leave the link empty, the form uses the `url` or `doi` of the entry. The form checks every field against the rules below and shows the JSON record as you type. **Open on GitHub** opens the new file in `data/implications/` or `data/separations/` with its name and contents filled in. Commit it to a new branch and open a pull request.
+The [Suggest a result](https://implicrypt.github.io/#/suggest) form is the quickest way to propose a result. Choose whether it is an implication or a separation, choose the premises and the conclusion from the catalog, then enter the statement and the proof reference. For the reference, paste the paper’s BibTeX entry from its publisher, DBLP or Google Scholar, and add a link and the theorem, section or page of the proof. The form takes the title, authors, year, venue, DOI and pages from the entry and writes each author first name first, so `Cramer, Ronald` becomes `Ronald Cramer`. When you leave the link empty, the form uses the `url` or `doi` of the entry. The form builds the record ID from the premises, conclusion, first author and year, as described in [Record IDs](#record-ids), checks every field against the rules below and shows the JSON record as you type. **Open on GitHub** opens the new file in `data/implications/` or `data/separations/` with its name and contents filled in. Commit it to a new branch and open a pull request.
 
-To correct a result, select its arrow in the graph and choose **Suggest a correction**. The form loads the record. When you submit, it copies the corrected JSON and links to the file in GitHub’s editor, where you replace the contents.
+To correct a result, select its arrow in the graph and choose **Suggest a correction**. The form loads the record. When you submit, it copies the corrected JSON and links to the file in GitHub’s editor, where you replace the contents. If the correction changes the premises, the conclusion, the first author or the year, the ID changes too, and you also rename the file in the editor.
 
 The form offers only concepts that are already in the catalog. To add a concept, or to write the record yourself, follow the steps below.
 
 ## Submit a result through GitHub
 
 1. Open `data/concepts/` and find the IDs of the premises and conclusion. The ID is the filename without `.json`.
-2. In `data/implications/`, choose **Add file** then **Create new file**. Use a short lowercase, hyphen-separated filename and put the same ID in the JSON.
+2. In `data/implications/`, choose **Add file** then **Create new file**. Build the ID as described in [Record IDs](#record-ids), use it as the filename with `.json` and put the same ID in the JSON.
 3. Copy the example below and replace the values with your result. List every required premise in `premises`. Each listed premise must hold for the cited implication.
 4. Choose **Commit changes** and create a branch. If you have read-only access, GitHub will prompt you to make a fork. Open a pull request and mention where the paper proves the result.
 5. Check the validation output in the pull request. If you are working locally, run `npm ci` once and then `npm run validate:data` before committing.
@@ -20,11 +20,23 @@ Use [GitHub’s file creation guide](https://docs.github.com/en/repositories/wor
 
 ## Implication example
 
-This record already exists. Copy its structure and use a new ID when adding a result.
+This record already exists. Copy its structure and build the ID of your result as described below.
+
+## Record IDs
+
+Every implication and separation has an ID built from its record, so two contributors adding the same result choose the same ID and two different results never share one. Join, with hyphens:
+
+1. the premise IDs in alphabetical order, separated by `and`;
+2. `to` for an implication, or `not-to` for a separation;
+3. the conclusion ID;
+4. the last word of the first author's name, in lowercase ASCII letters, so `Johan Håstad` gives `hastad`;
+5. the year of the paper.
+
+For example, `ddh-and-uowhf-to-ind-cca2-pke-cramer-1998` and `owf-not-to-crhf-simon-1998`. If another result already has the ID, because the same first author proved it with other premises or another technique in the same year, add `-b`, then `-c`, and so on. The form builds the ID for you, and `npm run validate:data` rejects an ID that does not follow these rules.
 
 ```json
 {
-  "id": "ddh-and-uowhf-to-ind-cca2",
+  "id": "ddh-and-uowhf-to-ind-cca2-pke-cramer-1998",
   "premises": ["ddh", "uowhf"],
   "conclusion": "ind-cca2-pke",
   "statement": "The basic Cramer–Shoup construction achieves adaptive chosen-ciphertext security when DDH is hard in the underlying group and the scheme uses a suitable universal one-way hash family.",
@@ -50,7 +62,7 @@ If the proof models a hash function as a random oracle, add `"model": "random-or
 
 ```json
 {
-  "id": "rsa-to-euf-cma-signature",
+  "id": "rsa-to-euf-cma-signature-bellare-1996",
   "premises": ["rsa"],
   "conclusion": "euf-cma-signature",
   "statement": "In the random oracle model, RSA full-domain-hash signatures are existentially unforgeable under adaptive chosen-message attack if the RSA problem is hard.",
@@ -84,11 +96,11 @@ Add the field only when the formal theorem implies the statement of the record, 
 
 ## Separations
 
-A separation records that the premises, even together, do not imply the conclusion through a given class of reductions, such as the result that collision-resistant hash functions have no black-box construction from one-way permutations. Add it to `data/separations/` with an ID of the form `<premises>-not-to-<conclusion>`, such as `owf-not-to-crhf`. The graph draws it as a dashed, struck arrow that Focus never follows, and readers can hide separations in **Display**.
+A separation records that the premises, even together, do not imply the conclusion through a given class of reductions, such as the result that collision-resistant hash functions have no black-box construction from one-way permutations. Add it to `data/separations/` with an ID of the form `<premises>-not-to-<conclusion>-<surname>-<year>`, such as `owf-not-to-crhf-simon-1998`. The graph draws it as a dashed, struck arrow that Focus never follows, and readers can hide separations in **Display**.
 
 ```json
 {
-  "id": "ind-cpa-pke-not-to-trapdoor-permutation",
+  "id": "ind-cpa-pke-not-to-trapdoor-permutation-gertner-2001",
   "premises": ["ind-cpa-pke"],
   "conclusion": "trapdoor-permutation",
   "statement": "There is no black-box reduction, with both the construction and its security proof black-box, of poly-to-one trapdoor functions to semantically secure public-key encryption, which is equivalent to trapdoor predicates. Trapdoor permutations are one-to-one trapdoor functions, so none can be built from IND-CPA public-key encryption in this way either.",

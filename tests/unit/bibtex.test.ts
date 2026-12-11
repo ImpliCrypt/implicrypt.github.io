@@ -50,7 +50,7 @@ describe('BibTeX', () => {
   })
 
   it('cites the proof and the machine-checked proof of a result with their locators', () => {
-    const result = implicationById.get('ddh-and-uowhf-to-ind-cca2')!
+    const result = implicationById.get('ddh-and-uowhf-to-ind-cca2-pke-cramer-1998')!
     const bib = resultBibtex(result)
     expect(bib.match(/^@\w+\{(\w+),/gm)).toEqual(['@inproceedings{cramer1998practical,', '@inproceedings{barthe2011computer,'])
     expect(bib).toContain(`: ${result.paper.locator}`)
@@ -73,14 +73,14 @@ describe('BibTeX', () => {
 
   it('deduplicates DOI links with query strings, page fragments and encoded slashes', () => {
     const urls = ['https://doi.org/10.1007/abc%2Fdef#page=5', 'https://dx.doi.org/10.1007/abc/def?source=index']
-    const results = urls.map((url) => ({ ...implicationById.get('owf-to-prg')!, paper: { ...paper, url } }))
+    const results = urls.map((url) => ({ ...implicationById.get('owf-to-prg-hastad-1999')!, paper: { ...paper, url } }))
     const bib = viewBibtex(results, 'https://example.org')
     expect(bib.match(/^@/gm)).toHaveLength(1)
     expect(bib).toMatch(/doi\s*= \{10\.1007\/abc\/def\}/)
   })
 
   it('cites a separation with a struck arrow in its comment', () => {
-    const separation = separationById.get('owf-not-to-crhf')!
+    const separation = separationById.get('owf-not-to-crhf-simon-1998')!
     const bib = resultBibtex(separation)
     expect(bib).toMatch(/^% One-way functions ↛ Collision-resistant hash functions: /)
     expect(bib.match(/^@/gm)).toHaveLength(1)

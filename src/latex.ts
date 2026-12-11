@@ -76,11 +76,7 @@ export function escapeTitle(title: string) {
   }).join('')
 }
 
-/** Folds a name to lowercase ASCII letters, for citation keys and file names. */
-export function asciiLetters(text: string) {
-  return text.normalize('NFKD').replace(/\p{M}/gu, '').replace(/ß/g, 'ss').replace(/[øØ]/g, 'o')
-    .replace(/[łŁ]/g, 'l').toLowerCase().replace(/[^a-z]/g, '')
-}
+export { asciiLetters } from './recordRules'
 
 // The reverse of `escapeLatex`, for text read from BibTeX entries.
 const accentMarks: Record<string, string> = Object.fromEntries(

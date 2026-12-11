@@ -3,7 +3,7 @@ import { basename, join } from 'node:path'
 import Ajv2020 from 'ajv/dist/2020.js'
 import type { Concept, Implication, Mechanization, Paper, Result, Separation } from '../src/catalog'
 import { doiFromUrl } from '../src/doi.ts'
-import { isPaperUrl } from '../src/recordRules.ts'
+import { isPaperUrl, resultId, resultIdSuffixes } from '../src/recordRules.ts'
 import { dataDirectory, linkFields } from './catalog-files.ts'
 
 const data = dataDirectory(process.argv[2])
@@ -68,6 +68,7 @@ const [concepts, implications, separations] = await Promise.all([
 ])
 const conceptIds = new Set([...concepts.values()].map(({ id }) => id))
 const implicationIds = new Set([...implications.values()].map(({ id }) => id))
+const resultIds = new Set([...implications.values(), ...separations.values()].map(({ id }) => id))
 const conceptNames = new Map<string, string>()
 
 // Concepts with the same name would be indistinguishable in the index and on the graph.
@@ -78,11 +79,24 @@ for (const [file, concept] of concepts) {
   else conceptNames.set(name, `data/${file}`)
 }
 
+/**
+ * Whether a result has the ID its premises, conclusion, first author and year give. A letter suffix tells it apart
+ * from another result with the same ID, so it needs that result.
+ */
+function checkResultId(file: string, result: Result, separation: boolean) {
+  const expected = resultId(result.premises, result.conclusion, result.paper, separation)
+  if (!expected || result.id === expected) return
+  const suffix = result.id.startsWith(expected) ? result.id.slice(expected.length) : undefined
+  if (suffix && resultIdSuffixes.includes(suffix) && resultIds.has(expected)) return
+  errors.push(`data/${file} /id — must be "${expected}", from the premises in alphabetical order, the conclusion, the first author's surname and the year`)
+}
+
 /** Checks what the schema cannot: IDs across record types, concept references, links and DOIs. */
-function checkResult(file: string, result: Result & { mechanization?: Mechanization }) {
+function checkResult(file: string, result: Result & { mechanization?: Mechanization }, separation: boolean) {
   if (conceptIds.has(result.id)) {
     errors.push(`data/${file} /id — ID "${result.id}" is already used by a concept`)
   }
+  checkResultId(file, result, separation)
   if (!conceptIds.has(result.conclusion)) {
     errors.push(`data/${file} /conclusion — unknown concept "${result.conclusion}"`)
   }
@@ -107,9 +121,9 @@ function checkResult(file: string, result: Result & { mechanization?: Mechanizat
   }
 }
 
-for (const [file, implication] of implications) checkResult(file, implication)
+for (const [file, implication] of implications) checkResult(file, implication, false)
 for (const [file, separation] of separations) {
-  checkResult(file, separation)
+  checkResult(file, separation, true)
   // Links and corrections find a result by its ID alone, so a separation cannot share one with an implication.
   if (implicationIds.has(separation.id)) {
     errors.push(`data/${file} /id — ID "${separation.id}" is already used by an implication`)

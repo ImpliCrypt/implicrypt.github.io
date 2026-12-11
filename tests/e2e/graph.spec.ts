@@ -3,7 +3,7 @@ import {
   separations, test,
 } from './fixtures'
 
-const joint = 'ddh-and-uowhf-to-ind-cca2'
+const joint = 'ddh-and-uowhf-to-ind-cca2-pke-cramer-1998'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./#/graph')
@@ -23,12 +23,12 @@ test('renders the whole catalog', async ({ page }) => {
 })
 
 test('draws separations as struck arrows that open their details and hide in Display', async ({ page }) => {
-  const separation = 'ind-cpa-pke-not-to-trapdoor-permutation'
+  const separation = 'ind-cpa-pke-not-to-trapdoor-permutation-gertner-2001'
   await expect(edge(page, separation)).toHaveClass(/is-separation/)
   await expect(edge(page, separation).locator('.edge-strike')).toHaveCount(1)
   await expect(edge(page, separation).locator('.react-flow__edge-text')).toHaveCount(0)
   // The implication in the other direction stays a plain arrow.
-  await expect(edge(page, 'trapdoor-permutation-to-ind-cpa-pke')).not.toHaveClass(/is-separation/)
+  await expect(edge(page, 'trapdoor-permutation-to-ind-cpa-pke-goldreich-2005')).not.toHaveClass(/is-separation/)
 
   await edge(page, separation).focus()
   await page.keyboard.press('Enter')
@@ -53,10 +53,10 @@ test('shows the separations from a focused concept without following them', asyn
   await page.getByRole('button', { name: 'Focus', exact: true }).click()
   await page.getByRole('combobox', { name: 'Direction' }).selectOption('outgoing')
   await expect(graphCounts(page)).toHaveText(countsFor({ focusId: 'owf', direction: 'outgoing' }))
-  await expect(edge(page, 'owf-not-to-crhf')).toHaveCount(1)
+  await expect(edge(page, 'owf-not-to-crhf-simon-1998')).toHaveCount(1)
   await expect(node(page, 'crhf')).toBeVisible()
   // CRHF → hiding commitments is not followed, since only a separation reaches CRHF.
-  await expect(edge(page, 'crhf-to-hiding-commitment')).toHaveCount(0)
+  await expect(edge(page, 'crhf-to-hiding-commitment-halevi-1996')).toHaveCount(0)
 })
 
 test('focuses a concept and follows the direction and depth settings', async ({ page }) => {
@@ -70,12 +70,12 @@ test('focuses a concept and follows the direction and depth settings', async ({ 
   await depth.selectOption('1')
   await expect(graphCounts(page)).toHaveText(countsFor({ focusId: 'owf', depth: 1 }))
   // OWF ⇄ PRG is a cycle: both directions stay visible.
-  await expect(edge(page, 'owf-to-prg')).toHaveCount(1)
-  await expect(edge(page, 'prg-to-owf')).toHaveCount(1)
+  await expect(edge(page, 'owf-to-prg-hastad-1999')).toHaveCount(1)
+  await expect(edge(page, 'prg-to-owf-goldreich-2005')).toHaveCount(1)
 
   await direction.selectOption('incoming')
   await expect(graphCounts(page)).toHaveText(countsFor({ focusId: 'owf', depth: 1, direction: 'incoming' }))
-  await expect(edge(page, 'owf-to-prg')).toHaveCount(0)
+  await expect(edge(page, 'owf-to-prg-hastad-1999')).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Full graph', exact: true }).click()
   await expect(graphCounts(page)).toHaveText(countsFor())
@@ -111,13 +111,13 @@ test('opens the same proof from the AND node and each of its edges with the keyb
 })
 
 test('marks random-oracle results and hides them in Display', async ({ page }) => {
-  const rom = 'rsa-to-euf-cma-signature'
-  const fo = 'ind-cpa-pke-and-ind-cpa-ske-to-ind-cca2-pke'
+  const rom = 'rsa-to-euf-cma-signature-bellare-1996'
+  const fo = 'ind-cpa-pke-and-ind-cpa-ske-to-ind-cca2-pke-fujisaki-1999'
   await expect(edge(page, rom)).toHaveClass(/is-random-oracle/)
   // RSA-FDH also has a machine-checked proof, so its ROM badge carries the seal.
   await expect(edge(page, rom).locator('.react-flow__edge-text')).toHaveText('ROM')
   await expect(edge(page, rom).locator('.react-flow__edge-textwrapper .edge-seal')).toHaveCount(1)
-  await expect(edge(page, 'owf-to-prg')).not.toHaveClass(/is-random-oracle/)
+  await expect(edge(page, 'owf-to-prg-hastad-1999')).not.toHaveClass(/is-random-oracle/)
   // The badge sits on the result arrow only, not on the AND node.
   await expect(edge(page, fo).locator('.react-flow__edge-text')).toHaveText('ROM')
   await expect(node(page, `and:${fo}`)).toHaveText('AND')
@@ -147,7 +147,7 @@ test('hides quantum-vulnerable assumptions and the results that use them in Disp
   await expect(node(page, `and:${joint}`)).toHaveCount(0)
   await expect(node(page, 'decisional-lwe')).toBeVisible()
   await expect(node(page, 'uowhf')).toBeVisible()
-  await expect(edge(page, 'owf-to-prg')).toHaveCount(1)
+  await expect(edge(page, 'owf-to-prg-hastad-1999')).toHaveCount(1)
 })
 
 test('seals machine-checked results on the result arrow only', async ({ page }) => {
@@ -155,7 +155,7 @@ test('seals machine-checked results on the result arrow only', async ({ page }) 
   await expect(edge(page, joint).locator('.react-flow__edge-text')).toHaveCount(0)
   await expect(edge(page, `and:${joint}:ddh`).locator('.edge-seal')).toHaveCount(0)
   await expect(node(page, `and:${joint}`)).toHaveText('AND')
-  await expect(edge(page, 'owf-to-prg').locator('.edge-seal')).toHaveCount(0)
+  await expect(edge(page, 'owf-to-prg-hastad-1999').locator('.edge-seal')).toHaveCount(0)
 
   // Selecting the seal selects its result.
   await edge(page, joint).locator('.edge-seal').click()
@@ -165,7 +165,7 @@ test('seals machine-checked results on the result arrow only', async ({ page }) 
   await display.getByRole('checkbox', { name: 'Citation labels' }).check()
   await expect(edge(page, joint).locator('.react-flow__edge-text')).toHaveText('Cramer et al. 1998')
   await expect(edge(page, joint).locator('.react-flow__edge-textwrapper .edge-seal')).toBeVisible()
-  await expect(edge(page, 'owf-to-prg').locator('.edge-seal')).toHaveCount(0)
+  await expect(edge(page, 'owf-to-prg-hastad-1999').locator('.edge-seal')).toHaveCount(0)
 })
 
 test('hides concepts and joint implications filtered out in Display', async ({ page }) => {

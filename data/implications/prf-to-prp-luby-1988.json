@@ -1,0 +1,22 @@
+{
+  "id": "prf-to-prp-luby-1988",
+  "premises": [
+    "prf"
+  ],
+  "conclusion": "prp",
+  "statement": "A pseudorandom function family yields a pseudorandom permutation family through the Feistel construction. Three rounds suffice for security against forward queries.",
+  "paper": {
+    "title": "How to Construct Pseudorandom Permutations from Pseudorandom Functions",
+    "authors": [
+      "Michael Luby",
+      "Charles Rackoff"
+    ],
+    "year": 1988,
+    "url": "https://epubs.siam.org/doi/10.1137/0217022",
+    "locator": "Section 5, Theorem 1",
+    "type": "article",
+    "venue": "SIAM Journal on Computing",
+    "doi": "10.1137/0217022",
+    "pages": "373–386"
+  }
+}
