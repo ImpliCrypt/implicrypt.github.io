@@ -1,10 +1,16 @@
 import { repositoryUrl } from '../../src/repository'
 import type { Page } from '@playwright/test'
-import { detailTitle, details, expect, test } from './fixtures'
+import { concepts, detailTitle, details, expect, test } from './fixtures'
+
+/** Types into a concept field and picks the named option from its list. */
+async function chooseConcept(page: Page, label: string, search: string, option: string) {
+  await page.getByLabel(label, { exact: true }).fill(search)
+  await page.getByRole('option', { name: option, exact: true }).click()
+}
 
 async function fillNewResult(page: Page) {
-  await page.getByLabel('Premise', { exact: true }).selectOption('owf')
-  await page.getByLabel('Conclusion').selectOption('crhf')
+  await chooseConcept(page, 'Premise', 'one-way f', 'One-way functions (OWF)')
+  await chooseConcept(page, 'Conclusion', 'collision', 'Collision-resistant hash functions (CRHF)')
   await page.getByLabel('Statement').fill('One-way functions imply collision-resistant hashing.')
   const paper = page.getByRole('region', { name: 'Proof reference' })
   await paper.getByLabel('BibTeX entry').fill(
@@ -71,9 +77,9 @@ test('suggests a correction to a joint result from the graph', async ({ page }) 
 
   await expect(page).toHaveURL(/#\/suggest\?edit=ddh-and-uowhf-to-ind-cca2-pke-cramer-1998$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Suggest a correction')
-  await expect(page.getByLabel('Premise 1', { exact: true })).toHaveValue('ddh')
-  await expect(page.getByLabel('Premise 2', { exact: true })).toHaveValue('uowhf')
-  await expect(page.getByLabel('Conclusion')).toHaveValue('ind-cca2-pke')
+  await expect(page.getByLabel('Premise 1', { exact: true })).toHaveValue('Decisional Diffie–Hellman (DDH)')
+  await expect(page.getByLabel('Premise 2', { exact: true })).toHaveValue('Universal one-way hash functions (UOWHF)')
+  await expect(page.getByLabel('Conclusion', { exact: true })).toHaveValue('IND-CCA2 public-key encryption (IND-CCA2)')
   await expect(page.getByLabel('Record ID')).toHaveValue('ddh-and-uowhf-to-ind-cca2-pke-cramer-1998')
   await expect(page.getByLabel('Record ID')).not.toBeEditable()
   await expect(page.getByRole('region', { name: /^Machine-checked proof/ }).getByLabel('Proof assistant', { exact: true })).toHaveValue('EasyCrypt')
@@ -123,6 +129,35 @@ test('works from the keyboard', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(page.getByLabel('Premise 1', { exact: true })).toBeFocused()
   await expect(page).toHaveURL(/#\/suggest$/)
+
+  const premise = page.getByLabel('Premise 1', { exact: true })
+  await page.keyboard.type('diffie')
+  await expect(premise).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(premise).toHaveValue('Decisional Diffie–Hellman (DDH)')
+  await expect(premise).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByLabel('JSON record')).toContainText('"ddh"')
+})
+
+test('picks concepts with the mouse and scrolls a long list', async ({ page }) => {
+  await page.goto('./#/suggest')
+  const conclusion = page.getByLabel('Conclusion', { exact: true })
+  await page.locator('.concept-toggle').last().click()
+  await expect(conclusion).toBeFocused()
+  await expect(page.getByRole('option')).toHaveCount(concepts.length)
+  const popup = page.locator('.concept-popup:visible')
+  expect(await popup.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
+
+  // The last option sits below the fold until the arrow keys reach it.
+  await conclusion.press('ArrowUp')
+  const last = page.getByRole('option').last()
+  await expect(last).toHaveAttribute('aria-selected', 'true')
+  await expect(last).toBeInViewport()
+  const name = (await last.textContent())!
+  await last.click()
+  await expect(conclusion).toHaveValue(name)
+  await expect(popup).toHaveCount(0)
 })
 
 test('fits a narrow viewport without horizontal scrolling', async ({ page, isMobile }) => {
@@ -131,4 +166,12 @@ test('fits a narrow viewport without horizontal scrolling', async ({ page, isMob
   await expect(page.getByLabel('Record ID')).toHaveValue('rsa-to-euf-cma-signature-bellare-1996')
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
+
+  await page.getByLabel('Premise', { exact: true }).fill('a')
+  const popup = page.locator('.concept-popup:visible')
+  const box = (await popup.boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+  const option = (await page.getByRole('option').first().boundingBox())!
+  expect(option.height).toBeGreaterThanOrEqual(44)
 })

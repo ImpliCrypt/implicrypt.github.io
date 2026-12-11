@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { bibtexEntry } from '../../src/bibtexEntry'
-import { implicationById, separationById } from '../../src/catalog'
+import { conceptById, implicationById, separationById } from '../../src/catalog'
+import { conceptOption } from '../../src/conceptSearch'
 import { SuggestPage } from '../../src/SuggestPage'
 import { editResultUrl, recordJson } from '../../src/suggestion'
 
@@ -33,6 +34,14 @@ async function paste(user: User, control: HTMLElement, text: string) {
   await user.paste(text)
 }
 
+/** Types the name of a concept into a concept field and picks it from the list. */
+async function chooseConcept(user: User, control: HTMLElement, id: string) {
+  const concept = conceptById.get(id)!
+  await user.clear(control)
+  await user.type(control, concept.name)
+  await user.click(screen.getByRole('option', { name: conceptOption(concept) }))
+}
+
 async function fillPaper(user: User) {
   const paper = within(screen.getByRole('region', { name: 'Proof reference' }))
   await paste(user, paper.getByLabelText('BibTeX entry'), entry)
@@ -52,8 +61,8 @@ describe('SuggestPage', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Suggest a result')
     expect(document.title).toBe('Suggest a result · ImpliCrypt')
 
-    await user.selectOptions(field('Premise'), 'owf')
-    await user.selectOptions(field('Conclusion'), 'crhf')
+    await chooseConcept(user, field('Premise'), 'owf')
+    await chooseConcept(user, field('Conclusion'), 'crhf')
     expect(field('Record ID')).toHaveValue('')
     expect(field('Record ID')).toHaveAttribute('readonly')
     await user.type(field('Statement'), 'One-way functions imply collision-resistant hashing.')
@@ -103,7 +112,7 @@ describe('SuggestPage', () => {
     await user.click(within(summary).getByRole('link', { name: 'Choose the conclusion.' }))
     expect(field('Conclusion')).toHaveFocus()
 
-    await user.selectOptions(field('Conclusion'), 'prg')
+    await chooseConcept(user, field('Conclusion'), 'prg')
     expect(field('Conclusion')).not.toHaveAttribute('aria-invalid')
     expect(screen.getByRole('heading', { name: 'Fix these 5 fields before submitting' })).toBeInTheDocument()
   })
@@ -123,25 +132,25 @@ describe('SuggestPage', () => {
   it('adds and removes joint premises and names the record after them', async () => {
     const user = renderSuggestPage()
     await fillPaper(user)
-    await user.selectOptions(field('Premise'), 'ddh')
-    await user.selectOptions(field('Conclusion'), 'ind-cca2-pke')
+    await chooseConcept(user, field('Premise'), 'ddh')
+    await chooseConcept(user, field('Conclusion'), 'ind-cca2-pke')
 
     await user.click(screen.getByRole('button', { name: 'Add another premise' }))
     expect(field('Premise 2')).toHaveFocus()
     expect(screen.getByRole('group', { name: 'Premises' })).toBeInTheDocument()
-    await user.selectOptions(field('Premise 2'), 'uowhf')
+    await chooseConcept(user, field('Premise 2'), 'uowhf')
     expect(field('Record ID')).toHaveValue('ddh-and-uowhf-to-ind-cca2-pke-lovelace-1999')
 
     await user.click(screen.getByRole('button', { name: 'Remove premise 1' }))
-    expect(field('Premise')).toHaveValue('uowhf')
+    expect(field('Premise')).toHaveValue('Universal one-way hash functions (UOWHF)')
     expect(field('Premise')).toHaveFocus()
     expect(field('Record ID')).toHaveValue('uowhf-to-ind-cca2-pke-lovelace-1999')
   })
 
   it('adds a letter to the ID of a result the catalog already has', async () => {
     const user = renderSuggestPage()
-    await user.selectOptions(field('Premise'), 'owf')
-    await user.selectOptions(field('Conclusion'), 'prg')
+    await chooseConcept(user, field('Premise'), 'owf')
+    await chooseConcept(user, field('Conclusion'), 'prg')
     const paper = within(screen.getByRole('region', { name: 'Proof reference' }))
     await paste(user, paper.getByLabelText('BibTeX entry'), entry.replace('Lovelace, Ada', 'H{\\aa}stad, Johan'))
     expect(field('Record ID')).toHaveValue('owf-to-prg-hastad-1999-b')
@@ -184,7 +193,7 @@ describe('SuggestPage', () => {
     const user = renderSuggestPage('/suggest?edit=owf-to-prg-hastad-1999')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Suggest a correction')
     expect(document.title).toBe('Suggest a correction · ImpliCrypt')
-    expect(field('Premise')).toHaveValue('owf')
+    expect(field('Premise')).toHaveValue('One-way functions (OWF)')
     expect(field('Record ID')).toHaveValue('owf-to-prg-hastad-1999')
     expect(field('Record ID')).toHaveAttribute('readonly')
     expect(screen.getByLabelText('JSON record')).toHaveTextContent(recordJson(original).replace(/\s+/g, ' ').trim())
@@ -212,7 +221,7 @@ describe('SuggestPage', () => {
   it('renames the file of a correction that changes the ID', async () => {
     const original = implicationById.get('owf-to-prg-hastad-1999')!
     const user = renderSuggestPage('/suggest?edit=owf-to-prg-hastad-1999')
-    await user.selectOptions(field('Conclusion'), 'crhf')
+    await chooseConcept(user, field('Conclusion'), 'crhf')
     expect(field('Record ID')).toHaveValue('owf-to-crhf-hastad-1999')
     expect(field('Record ID')).toHaveAccessibleDescription(/^The ID changes from owf-to-prg-hastad-1999/)
     expect(screen.getByText('Changed: ID, conclusion.')).toBeInTheDocument()
@@ -257,8 +266,8 @@ describe('SuggestPage', () => {
     expect(screen.getByRole('radio', { name: 'Implication' })).toBeChecked()
     expect(screen.queryByLabelText('Ruled-out reductions')).not.toBeInTheDocument()
 
-    await user.selectOptions(field('Premise'), 'owf')
-    await user.selectOptions(field('Conclusion'), 'prg')
+    await chooseConcept(user, field('Premise'), 'owf')
+    await chooseConcept(user, field('Conclusion'), 'prg')
     await fillPaper(user)
     expect(field('Record ID')).toHaveValue('owf-to-prg-lovelace-1999')
     await user.click(screen.getByRole('radio', { name: 'Separation' }))
@@ -305,5 +314,91 @@ describe('SuggestPage', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Suggest a result')
     expect(screen.getByText(/No result has the ID/)).toHaveTextContent('No result has the ID missing.')
     expect(field('Record ID')).toHaveValue('')
+  })
+})
+
+describe('concept picker', () => {
+  const options = () => screen.getAllByRole('option').map((option) => option.textContent)
+
+  it('filters the concepts by name or acronym as the reader types', async () => {
+    const user = renderSuggestPage()
+    const premise = field('Premise')
+    expect(premise).toHaveRole('combobox')
+    expect(premise).toHaveAttribute('aria-expanded', 'false')
+
+    await user.type(premise, 'diffie hellman')
+    expect(premise).toHaveAttribute('aria-expanded', 'true')
+    expect(options()).toEqual(['Bilinear Diffie–Hellman (BDH)', 'Decisional Diffie–Hellman (DDH)'])
+    expect(screen.getByRole('group', { name: 'Assumptions' })).toBeInTheDocument()
+
+    await user.clear(premise)
+    await user.type(premise, 'prf')
+    expect(options()).toEqual(['Pseudorandom functions (PRF)'])
+
+    await user.type(premise, 'xyz')
+    expect(screen.queryAllByRole('option')).toHaveLength(0)
+    expect(screen.getByText('No matching concept', { selector: 'p' })).toBeVisible()
+  })
+
+  it('picks a concept with the arrow keys and Enter without submitting the form', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const user = renderSuggestPage()
+    const conclusion = field('Conclusion')
+    await user.type(conclusion, 'pseudorandom')
+    expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Pseudorandom functions (PRF)')
+    expect(conclusion).toHaveAttribute('aria-activedescendant', screen.getByRole('option', { selected: true }).id)
+
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(conclusion).toHaveValue('Pseudorandom generators (PRG)')
+    expect(conclusion).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('heading', { name: /^Fix/ })).not.toBeInTheDocument()
+    expect(open).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('JSON record')).toHaveTextContent('"conclusion": "prg"')
+
+    await user.keyboard('{ArrowUp}')
+    expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Pseudorandom generators (PRG)')
+  })
+
+  it('restores the chosen concept on Escape or when the text names no concept', async () => {
+    const user = renderSuggestPage()
+    const premise = field('Premise')
+    await chooseConcept(user, premise, 'owf')
+
+    await user.clear(premise)
+    await user.type(premise, 'pseudo')
+    await user.keyboard('{Escape}')
+    expect(premise).toHaveValue('One-way functions (OWF)')
+    expect(premise).toHaveAttribute('aria-expanded', 'false')
+
+    await user.clear(premise)
+    await user.type(premise, 'pseudo')
+    await user.tab()
+    expect(premise).toHaveValue('One-way functions (OWF)')
+    expect(screen.getByLabelText('JSON record')).toHaveTextContent('"premises": [ "owf" ]')
+  })
+
+  it('keeps a typed name that matches one concept exactly, and clears the field when emptied', async () => {
+    const user = renderSuggestPage()
+    const conclusion = field('Conclusion')
+    await user.type(conclusion, 'uowhf')
+    await user.tab()
+    expect(conclusion).toHaveValue('Universal one-way hash functions (UOWHF)')
+
+    await user.clear(conclusion)
+    await user.tab()
+    expect(conclusion).toHaveValue('')
+    expect(conclusion).toHaveAccessibleDescription(/^Error: Choose the conclusion\./)
+  })
+
+  it('opens the whole list from the toggle and picks with the mouse', async () => {
+    const user = renderSuggestPage()
+    await user.click(screen.getAllByRole('button', { name: 'Show concepts' })[0])
+    const premise = field('Premise')
+    expect(premise).toHaveFocus()
+    expect(screen.getAllByRole('option')).toHaveLength(conceptById.size)
+
+    await user.click(screen.getByRole('option', { name: 'Key agreement (KA)' }))
+    expect(premise).toHaveValue('Key agreement (KA)')
+    expect(premise).toHaveFocus()
   })
 })

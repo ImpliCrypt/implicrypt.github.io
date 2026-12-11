@@ -11,6 +11,7 @@ import {
 } from './catalog'
 import type { Concept, ConceptKind, Paper, ReductionClass, Result } from './catalog'
 import { KindMark } from './ConceptCard'
+import { conceptMatches } from './conceptSearch'
 import { ExternalAnchor } from './ExternalAnchor'
 import { conceptVisible, visibleGraph } from './graph'
 import type { Depth, Direction, GraphView, Orientation } from './graph'
@@ -75,16 +76,6 @@ const directionOptions: { value: Direction; label: string }[] = [
   { value: 'outgoing', label: 'Outgoing' },
   { value: 'incoming', label: 'Incoming' },
 ]
-
-/** Folds case, diacritics and dash variants, so `diffie-hellman` finds "Diffie–Hellman". */
-function normalize(text: string) {
-  return text.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[\u2010-\u2015\u2212]/g, '-')
-}
-
-function matches(concept: Concept, search: string) {
-  const searchable = normalize([concept.name, ...(concept.aliases ?? [])].join(' '))
-  return normalize(search).trim().split(/\s+/).every((word) => searchable.includes(word))
-}
 
 function RomMark() {
   return <span className="rom-mark">ROM</span>
@@ -262,7 +253,7 @@ export function GraphPage() {
   const viewResults = useMemo(() => [...graph.implications, ...graph.separations], [graph])
   const { layout, status: layoutStatus } = useGraphLayout(graph, orientation, edgeLabels)
   const searchResults = useMemo(
-    () => concepts.filter((concept) => conceptVisible(concept, { kinds, quantumBroken }) && matches(concept, query)),
+    () => concepts.filter((concept) => conceptVisible(concept, { kinds, quantumBroken }) && conceptMatches(concept, query)),
     [kinds, quantumBroken, query],
   )
   const selectedConcept = selection?.type === 'concept' ? conceptById.get(selection.id) : undefined

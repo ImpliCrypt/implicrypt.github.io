@@ -4,10 +4,10 @@ import { flushSync } from 'react-dom'
 import { Copy, Download, ExternalLink, Plus, X } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import {
-  citationLabel, conceptAcronym, conceptById, conceptKinds, conceptName, concepts, implicationById, kindLabel,
-  reductionLabel, separationById,
+  citationLabel, conceptById, conceptName, implicationById, reductionLabel, separationById,
 } from './catalog'
-import type { Concept, ReductionClass, Result } from './catalog'
+import type { ReductionClass, Result } from './catalog'
+import { ConceptCombobox } from './ConceptCombobox'
 import { CopyButton, downloadText } from './ExportMenu'
 import { ExternalAnchor } from './ExternalAnchor'
 import { InPageLink } from './InPageLink'
@@ -40,11 +40,6 @@ const reductionHints: Record<ReductionClass, string> = {
   relativizing: 'An oracle makes the premise hold and the conclusion fail, which rules out every relativizing proof.',
 }
 
-function conceptOption(concept: Concept) {
-  const acronym = conceptAcronym(concept)
-  return acronym && acronym !== concept.name ? `${concept.name} (${acronym})` : concept.name
-}
-
 function Field({ id, label, hint, error, optional, className, onBlur, children }: {
   id: string
   label: ReactNode
@@ -71,21 +66,6 @@ function Field({ id, label, hint, error, optional, className, onBlur, children }
         onBlur,
       })}
     </div>
-  )
-}
-
-function ConceptSelect({ value, onChange, ...control }: ControlProps & { value: string; onChange: (id: string) => void }) {
-  return (
-    <select {...control} value={value} onChange={(event) => onChange(event.target.value)}>
-      <option value="">Choose a concept</option>
-      {conceptKinds.map((kind) => (
-        <optgroup key={kind} label={kindLabel(kind, true)}>
-          {concepts.filter((concept) => concept.kind === kind).map((concept) => (
-            <option key={concept.id} value={concept.id}>{conceptOption(concept)}</option>
-          ))}
-        </optgroup>
-      ))}
-    </select>
   )
 }
 
@@ -285,7 +265,7 @@ function SuggestForm({ original }: { original?: Result }) {
                     {error && <p className="field-error" id={`${id}-error`}><span className="sr-only">Error:</span> {error}</p>}
                     <div className="premise-row">
                       <label className="sr-only" htmlFor={id}>{label}</label>
-                      <ConceptSelect id={id} value={premise} onChange={(value) => setPremise(index, value)} onBlur={onBlur}
+                      <ConceptCombobox id={id} value={premise} onChange={(value) => setPremise(index, value)} onBlur={onBlur}
                         aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} />
                       {!single && (
                         <button type="button" className="icon-button" aria-label={`Remove premise ${index + 1}`}
@@ -306,7 +286,7 @@ function SuggestForm({ original }: { original?: Result }) {
           <Field {...field('conclusion')} label="Conclusion"
             hint={separation ? 'What the premises do not imply.' : 'What the premises imply.'}>
             {(control) => (
-              <ConceptSelect {...control} value={draft.conclusion}
+              <ConceptCombobox {...control} value={draft.conclusion}
                 onChange={(id) => update((current) => ({ ...current, conclusion: id }))} />
             )}
           </Field>

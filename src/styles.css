@@ -1248,9 +1248,73 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 /* Fields side by side line up their inputs, whatever hints and errors sit above them. */
 .field-row { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); align-items: end; gap: 20px 16px; }
 .premise-rows { display: grid; gap: 8px; }
-.premise-rows li { display: grid; gap: 6px; }
+.premise-rows > li { display: grid; gap: 6px; }
 .premise-row { display: flex; align-items: center; gap: 4px; }
-.premise-row select { flex: 1; min-width: 0; }
+.premise-row .concept-combobox { flex: 1; min-width: 0; }
+/* The concept picker: a text field whose list of matching concepts opens below it. */
+.concept-combobox { position: relative; min-width: 0; }
+.form-field .concept-combobox input { padding-right: 44px; text-overflow: ellipsis; }
+.form-field .concept-combobox input::placeholder { color: var(--text-muted); }
+.concept-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  translate: 0 -50%;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.concept-toggle:hover { background: var(--rail); color: var(--ink); }
+.concept-toggle[aria-expanded="true"] svg { rotate: 180deg; }
+.concept-popup {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: min(18rem, 50dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-popover);
+}
+.concept-popup[hidden] { display: none; }
+.concept-group-label {
+  padding: 8px 10px 4px;
+  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+.concept-popup [role="option"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-size: .9375rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.concept-popup [role="option"][aria-selected="true"] { background: var(--accent-soft); color: var(--accent-soft-ink); }
+.concept-popup [role="option"].is-chosen { font-weight: 600; }
+.concept-popup [role="option"] svg { color: var(--accent); }
+.concept-popup [role="option"][aria-selected="true"] svg { color: currentColor; }
+.concept-empty { padding: 8px 10px; color: var(--text-muted); font-size: .9375rem; }
 .link-button {
   display: inline-flex;
   align-items: center;
@@ -1344,6 +1408,7 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
   .form-section, .suggest-preview { padding: 16px; }
   .field-row { grid-template-columns: minmax(0, 1fr); }
   .form-field :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { font-size: 1rem; }
+  .concept-popup [role="option"] { min-height: 44px; }
   .workspace { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
   .explorer { height: auto; }
   .explorer-header {
