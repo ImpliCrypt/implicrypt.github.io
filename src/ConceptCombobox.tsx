@@ -21,6 +21,8 @@ export function ConceptCombobox({ id, value, onChange, onBlur, ...aria }: {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState<string | null>(null)
   const popup = useRef<HTMLDivElement>(null)
+  // Where the pointer last moved, so a list scrolling under a resting pointer does not take the active option.
+  const pointer = useRef<{ x: number, y: number } | null>(null)
   const listboxId = `${id}-listbox`
   const optionId = (conceptId: string) => `${id}-option-${conceptId}`
 
@@ -160,7 +162,12 @@ export function ConceptCombobox({ id, value, onChange, onBlur, ...aria }: {
                   <li key={concept.id} id={optionId(concept.id)} role="option" aria-selected={concept.id === active}
                     className={concept.id === value ? 'is-chosen' : undefined}
                     onMouseDown={(event) => event.preventDefault()}
-                    onMouseEnter={() => setActive(concept.id)}
+                    onMouseMove={(event) => {
+                      const { clientX: x, clientY: y } = event
+                      if (pointer.current?.x === x && pointer.current.y === y) return
+                      pointer.current = { x, y }
+                      if (concept.id !== active) setActive(concept.id)
+                    }}
                     onClick={() => choose(concept.id)}>
                     <span>{conceptOption(concept)}</span>
                     {concept.id === value && <Check size={16} aria-hidden="true" />}

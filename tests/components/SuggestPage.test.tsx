@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -400,5 +400,26 @@ describe('concept picker', () => {
     await user.click(screen.getByRole('option', { name: 'Key agreement (KA)' }))
     expect(premise).toHaveValue('Key agreement (KA)')
     expect(premise).toHaveFocus()
+  })
+
+  it('keeps the keyboard option when the list scrolls under a resting pointer', async () => {
+    const user = renderSuggestPage()
+    const conclusion = field('Conclusion')
+    await user.click(conclusion)
+    await user.keyboard('{ArrowUp}')
+    const all = screen.getAllByRole('option')
+    expect(all.at(-1)).toHaveAttribute('aria-selected', 'true')
+
+    // Scrolling moves an option under the pointer, which fires mouseenter and a mousemove at the same place.
+    const other = all[0]
+    fireEvent.mouseMove(all[1], { clientX: 10, clientY: 20 })
+    await user.keyboard('{ArrowDown}')
+    expect(all[2]).toHaveAttribute('aria-selected', 'true')
+    fireEvent.mouseEnter(other)
+    fireEvent.mouseMove(other, { clientX: 10, clientY: 20 })
+    expect(all[2]).toHaveAttribute('aria-selected', 'true')
+
+    fireEvent.mouseMove(other, { clientX: 10, clientY: 24 })
+    expect(other).toHaveAttribute('aria-selected', 'true')
   })
 })
