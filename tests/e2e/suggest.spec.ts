@@ -7,9 +7,10 @@ async function fillNewResult(page: Page) {
   await page.getByLabel('Conclusion').selectOption('crhf')
   await page.getByLabel('Statement').fill('One-way functions imply collision-resistant hashing.')
   const paper = page.getByRole('region', { name: 'Proof reference' })
-  await paper.getByLabel('Title').fill('Collision-Free Hashing from One-Way Functions')
-  await paper.getByLabel('Authors').fill('Ada Lovelace\nAlan Turing')
-  await paper.getByLabel('Year').fill('1999')
+  await paper.getByLabel('BibTeX entry').fill(
+    '@misc{lovelace1999collision,\n  author = {Lovelace, Ada and Turing, Alan},\n'
+    + '  title = {Collision-Free Hashing from One-Way Functions},\n  year = {1999}\n}',
+  )
   await paper.getByLabel('Link').fill('https://example.org/paper.pdf')
   await paper.getByLabel('Proof location').fill('Theorem 1')
 }
@@ -86,8 +87,9 @@ test('keeps the draft editable through an incomplete DOI escape and an out-of-ra
   await page.goto('./#/suggest?edit=owf-to-prg')
   const paper = page.getByRole('region', { name: 'Proof reference' })
   const link = paper.getByLabel('Link', { exact: true })
-  const doi = '10.1137/abc/def'
-  await paper.getByLabel('DOI', { exact: true }).fill(doi)
+  const bibtex = paper.getByLabel('BibTeX entry')
+  const entry = (await bibtex.inputValue()).replace(/doi( *)= \{[^}]*\}/, 'doi$1= {10.1137/abc/def}')
+  await bibtex.fill(entry)
   await link.focus()
   await link.press('Tab')
   await link.fill('')
@@ -95,13 +97,12 @@ test('keeps the draft editable through an incomplete DOI escape and an out-of-ra
   await expect(link).toHaveAttribute('aria-invalid', 'true')
   await link.pressSequentially('2Fdef#page=5')
   await expect(link).not.toHaveAttribute('aria-invalid')
-  await expect(paper.getByLabel('DOI', { exact: true })).not.toHaveAttribute('aria-invalid')
+  await expect(bibtex).not.toHaveAttribute('aria-invalid')
   await expect(page.getByLabel('JSON record')).toContainText('https://doi.org/10.1137/abc%2Fdef#page=5')
 
-  const year = paper.getByLabel('Year')
-  await year.fill('9'.repeat(310))
+  await bibtex.fill(entry.replace(/year( *)= \{\d+\}/, `year$1= {${'9'.repeat(310)}}`))
   await page.getByRole('button', { name: 'Copy JSON for GitHub' }).click()
-  await expect(year).toHaveAttribute('aria-invalid', 'true')
+  await expect(bibtex).toHaveAttribute('aria-invalid', 'true')
   await expect(page.locator('.error-summary')).toBeFocused()
   await expect(page.locator('.suggest-outcome')).toBeEmpty()
 })

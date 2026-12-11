@@ -2,7 +2,7 @@
 
 ## Suggest a result with the form
 
-The [Suggest a result](https://implicrypt.github.io/#/suggest) form is the quickest way to propose a result. Choose whether it is an implication or a separation, choose the premises and the conclusion from the catalog, then enter the statement and the proof reference. The form checks every field against the rules below and shows the JSON record as you type. **Open on GitHub** opens the new file in `data/implications/` or `data/separations/` with its name and contents filled in. Commit it to a new branch and open a pull request.
+The [Suggest a result](https://implicrypt.github.io/#/suggest) form is the quickest way to propose a result. Choose whether it is an implication or a separation, choose the premises and the conclusion from the catalog, then enter the statement and the proof reference. For the reference, paste the paper’s BibTeX entry from its publisher, DBLP or Google Scholar, and add a link and the theorem, section or page of the proof. The form takes the title, authors, year, venue, DOI and pages from the entry and writes each author first name first, so `Cramer, Ronald` becomes `Ronald Cramer`. When you leave the link empty, the form uses the `url` or `doi` of the entry. The form checks every field against the rules below and shows the JSON record as you type. **Open on GitHub** opens the new file in `data/implications/` or `data/separations/` with its name and contents filled in. Commit it to a new branch and open a pull request.
 
 To correct a result, select its arrow in the graph and choose **Suggest a correction**. The form loads the record. When you submit, it copies the corrected JSON and links to the file in GitHub’s editor, where you replace the contents.
 

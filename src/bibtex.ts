@@ -1,52 +1,8 @@
-import { conceptName, firstAuthorSurname, isSeparation } from './catalog'
+import { bibtexEntry, citationKey, paperDoi, paperUrl } from './bibtexEntry'
+import { conceptName, isSeparation } from './catalog'
 import type { Paper, Result } from './catalog'
-import { doiFromUrl } from './doi'
-import { asciiLetters, escapeLatex, escapeTitle } from './latex'
 
-// Words skipped when a citation key takes the first word of the title, as Google Scholar does.
-const stopWords = new Set(['a', 'an', 'the', 'on', 'of', 'for', 'and', 'in', 'to', 'with', 'from', 'how', 'is'])
-
-const venueField = {
-  article: 'journal',
-  inproceedings: 'booktitle',
-  book: 'publisher',
-  techreport: 'institution',
-  misc: 'howpublished',
-} as const
-
-/** A key such as `cramer1998practical`: first author's surname, year and first significant title word. */
-export function citationKey(paper: Paper) {
-  const surname = asciiLetters(firstAuthorSurname(paper)) || 'anonymous'
-  const word = paper.title.split(/[\s‐-―-]+/).map(asciiLetters).find((part) => part && !stopWords.has(part))
-  return `${surname}${paper.year}${word ?? ''}`
-}
-
-/** The link to a paper without a fragment: records may point to a page, but an entry cites the whole paper. */
-function paperUrl(paper: Paper) {
-  return paper.url.replace(/#.*$/, '')
-}
-
-export function paperDoi(paper: Paper) {
-  return paper.doi ?? doiFromUrl(paper.url) ?? undefined
-}
-
-/** A BibTeX entry for a paper. Papers without a `type` become `@misc` entries. */
-export function bibtexEntry(paper: Paper, key = citationKey(paper)) {
-  const type = paper.type ?? 'misc'
-  const fields: [string, string | undefined][] = [
-    ['author', paper.authors.map((author) => escapeLatex(author.trim())).join(' and ')],
-    ['title', escapeTitle(paper.title)],
-    [venueField[type], paper.venue && escapeLatex(paper.venue)],
-    ['year', String(paper.year)],
-    ['pages', paper.pages?.replace(/[-–]+/, '--')],
-    ['doi', paperDoi(paper)],
-    ['url', paperUrl(paper)],
-  ]
-  const present = fields.filter((field): field is [string, string] => field[1] !== undefined)
-  const width = Math.max(...present.map(([name]) => name.length))
-  const lines = present.map(([name, value]) => `  ${name.padEnd(width)} = {${value}},`)
-  return `@${type}{${key},\n${lines.join('\n')}\n}`
-}
+export { bibtexEntry, citationKey, paperDoi }
 
 /**
  * Short description of a result for comments, such as `DDH + UOWHF → IND-CCA2 PKE`, or `OWF ↛ CRHF` for a

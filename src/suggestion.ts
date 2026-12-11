@@ -1,27 +1,24 @@
 // The Suggest a result form: its draft, the checks that mirror `data/schema/` and `scripts/validate-data.ts`, the
 // JSON record it writes and the GitHub links that receive it. This module does not use React or load the catalog.
+import { bibtexEntry, readBibtex } from './bibtexEntry'
+import type { BibtexError, BibtexPaper } from './bibtexEntry'
 import { doiFromUrl } from './doi'
 import { isSeparation } from './model'
 import type { Implication, Mechanization, Paper, ProofTool, ReductionClass, Result, Separation } from './model'
-import { doiPattern, idPattern, isPaperUrl, pagesPattern, paperTypes, proofTools, reductionClasses } from './recordRules'
+import { doiPattern, idPattern, isPaperUrl, pagesPattern, proofTools, reductionClasses } from './recordRules'
 import { repositoryUrl } from './repository'
-
-export type PaperType = NonNullable<Paper['type']>
 
 /** The kind of record a draft describes: an implication, or a separation that rules one out. */
 export type Relation = 'implication' | 'separation'
 
-/** A paper as the form edits it: every field is text, with one author per line. */
+/**
+ * A paper as the form edits it: a BibTeX entry for its bibliographic fields, then the link, which overrides the
+ * entry's own, and the proof location.
+ */
 export interface PaperDraft {
-  title: string
-  authors: string
-  year: string
+  bibtex: string
   url: string
   locator: string
-  type: PaperType | ''
-  venue: string
-  doi: string
-  pages: string
 }
 
 export interface MechanizationDraft {
@@ -82,7 +79,7 @@ export function relationOf(result: Result): Relation {
 export const maxPrefillUrlLength = 7000
 
 export function emptyPaper(): PaperDraft {
-  return { title: '', authors: '', year: '', url: '', locator: '', type: '', venue: '', doi: '', pages: '' }
+  return { bibtex: '', url: '', locator: '' }
 }
 
 export function emptyDraft(): ResultDraft {
@@ -101,17 +98,7 @@ export function emptyDraft(): ResultDraft {
 }
 
 function paperDraft(paper: Paper): PaperDraft {
-  return {
-    title: paper.title,
-    authors: paper.authors.join('\n'),
-    year: String(paper.year),
-    url: paper.url,
-    locator: paper.locator,
-    type: paper.type ?? '',
-    venue: paper.venue ?? '',
-    doi: paper.doi ?? '',
-    pages: paper.pages ?? '',
-  }
+  return { bibtex: bibtexEntry(paper, undefined, { url: false }), url: paper.url, locator: paper.locator }
 }
 
 /** The draft of an existing record, for a correction. */
@@ -161,10 +148,6 @@ function oneLine(text: string) {
   return text.trim().replace(/\s+/g, ' ')
 }
 
-function authorList(text: string) {
-  return text.split('\n').map(oneLine).filter(Boolean)
-}
-
 /** A DOI without a resolver prefix, so a pasted `https://doi.org/…` link works too. */
 function bareDoi(text: string) {
   const value = text.trim()
@@ -176,19 +159,34 @@ function wholeNumber(text: string) {
   return /^\d+$/.test(text.trim()) && Number.isSafeInteger(value) && value > 0 ? value : undefined
 }
 
+/** What the BibTeX entry of a paper draft gives, or why it cannot be read. */
+function readEntry(draft: PaperDraft): { paper?: BibtexPaper; error?: BibtexError } {
+  return readBibtex(draft.bibtex)
+}
+
+/** The link of a paper: the one the reader entered, or else the one the BibTeX entry gives. */
+function paperLink(draft: PaperDraft, entry: BibtexPaper | undefined) {
+  return draft.url.trim() || entry?.link || ''
+}
+
 function buildPaper(draft: PaperDraft): Paper {
+  const entry = readEntry(draft).paper
+  const url = paperLink(draft, entry)
   const paper: Paper = {
-    title: oneLine(draft.title),
-    authors: authorList(draft.authors),
+    title: entry?.title ?? '',
+    authors: entry?.authors ?? [],
     // A year that is not a number yet shows as null in the preview, and the checks report it.
-    year: wholeNumber(draft.year) ?? (null as unknown as number),
-    url: draft.url.trim(),
+    year: wholeNumber(entry?.year ?? '') ?? (null as unknown as number),
+    url,
     locator: oneLine(draft.locator),
   }
-  if (draft.type) paper.type = draft.type
-  if (oneLine(draft.venue)) paper.venue = oneLine(draft.venue)
-  if (bareDoi(draft.doi)) paper.doi = bareDoi(draft.doi)
-  if (draft.pages.trim()) paper.pages = draft.pages.trim()
+  if (!entry) return paper
+  paper.type = entry.type
+  if (entry.venue) paper.venue = entry.venue
+  // The catalog leaves out a DOI that the link already gives.
+  const doi = bareDoi(entry.doi)
+  if (doi && doi.toLowerCase() !== doiFromUrl(url)?.toLowerCase()) paper.doi = doi
+  if (entry.pages) paper.pages = entry.pages
   return paper
 }
 
@@ -229,28 +227,51 @@ export function recordJson(record: Result) {
   return `${JSON.stringify(record, null, 2)}\n`
 }
 
+function bibtexErrorMessage(error: BibtexError) {
+  switch (error.kind) {
+    case 'missing': return 'Paste a BibTeX entry that starts with @, such as @article{…}.'
+    case 'several': return 'Paste only one BibTeX entry.'
+    case 'syntax': return `Fix the BibTeX entry: ${error.detail}.`
+    case 'macro': return `Replace the macro ${error.name} in the BibTeX entry with its text.`
+  }
+}
+
+/** The first problem of the BibTeX entry of a paper, so its field reports one at a time. */
+function bibtexIssue(
+  draft: PaperDraft, entry: BibtexPaper | undefined, error: BibtexError | undefined, linked: string | null | undefined,
+  noun: string,
+) {
+  if (!draft.bibtex.trim()) return `Paste the BibTeX entry of the ${noun}.`
+  if (error) return bibtexErrorMessage(error)
+  if (!entry) return undefined
+  if (!entry.title) return 'Add a title field to the BibTeX entry.'
+  if (!entry.authors.length) return 'Add an author field to the BibTeX entry, with the names joined by “and”.'
+  if (!entry.year) return 'Add a year field to the BibTeX entry.'
+  if (wholeNumber(entry.year) === undefined) return 'Write the year in the BibTeX entry as a whole number, such as 1999.'
+  const doi = bareDoi(entry.doi)
+  if (doi && !doiPattern.test(doi)) return 'Write the doi field of the BibTeX entry on its own, such as 10.1007/BFb0055717.'
+  if (doi && linked && linked.toLowerCase() !== doi.toLowerCase()) {
+    return `The doi field of the BibTeX entry differs from the DOI in the link, ${linked}.`
+  }
+  if (entry.pages && !pagesPattern.test(entry.pages)) {
+    return 'Write the pages field of the BibTeX entry as a page or a range, such as 13--25.'
+  }
+  return undefined
+}
+
 function paperIssues(draft: PaperDraft, path: string, noun: string): DraftIssue[] {
   const issues: DraftIssue[] = []
   const add = (field: string, message: string) => issues.push({ field: `${path}.${field}`, message })
 
-  if (!oneLine(draft.title)) add('title', `Enter the title of the ${noun}.`)
-  if (!authorList(draft.authors).length) add('authors', `List the authors of the ${noun}.`)
-  const year = wholeNumber(draft.year)
-  if (!draft.year.trim()) add('year', `Enter the year of the ${noun}.`)
-  else if (year === undefined) add('year', `Enter the year of the ${noun} as a whole number, such as 1999.`)
-  const url = draft.url.trim()
+  const { paper: entry, error } = readEntry(draft)
+  const url = paperLink(draft, entry)
   const linked = doiFromUrl(url)
-  if (!url) add('url', `Enter a link to the ${noun}.`)
+  const bibtex = bibtexIssue(draft, entry, error, linked, noun)
+  if (bibtex) add('bibtex', bibtex)
+  if (!url) add('url', `Enter a link to the ${noun}, or add a url or doi field to its BibTeX entry.`)
   else if (!isPaperUrl(url)) add('url', `Link to the ${noun} over HTTPS, without spaces or a username.`)
   else if (linked === null) add('url', `Fix the percent encoding in the DOI link to the ${noun}.`)
   if (!oneLine(draft.locator)) add('locator', `Give the theorem, section or page in the ${noun}.`)
-  if (draft.type && !(paperTypes as readonly string[]).includes(draft.type)) add('type', 'Choose an entry type from the list.')
-  const doi = bareDoi(draft.doi)
-  if (doi && !doiPattern.test(doi)) add('doi', 'Enter the DOI on its own, such as 10.1007/BFb0055717.')
-  else if (doi && linked && linked.toLowerCase() !== doi.toLowerCase()) {
-    add('doi', `The DOI differs from the one in the link, ${linked}.`)
-  }
-  if (draft.pages.trim() && !pagesPattern.test(draft.pages.trim())) add('pages', 'Enter a page or a range, such as 13–25.')
   return issues
 }
 

@@ -29,19 +29,20 @@ function draft(changes: Partial<ResultDraft> = {}): ResultDraft {
     premises: ['owf'],
     conclusion: 'crhf',
     statement: 'An example statement.',
-    paper: {
-      ...base.paper,
-      title: 'An Example Paper',
-      authors: 'Ada Lovelace\nAlan Turing',
-      year: '1999',
-      url: 'https://example.org/paper.pdf',
-      locator: 'Theorem 1',
-    },
+    paper: { bibtex: bibtex(), url: 'https://example.org/paper.pdf', locator: 'Theorem 1' },
     ...changes,
   }
 }
 
+/** A BibTeX entry of the example paper, with fields added, replaced or, when undefined, removed. */
+function bibtex(changes: Record<string, string | undefined> = {}, type = 'misc') {
+  const fields = { author: 'Lovelace, Ada and Alan Turing', title: 'An Example Paper', year: '1999', ...changes }
+  const lines = Object.entries(fields).filter(([, value]) => value !== undefined).map(([name, value]) => `  ${name} = {${value}},`)
+  return `@${type}{lovelace1999example,\n${lines.join('\n')}\n}`
+}
+
 const withPaper = (changes: Partial<ResultDraft['paper']>) => draft({ paper: { ...draft().paper, ...changes } })
+const withEntry = (changes: Record<string, string | undefined>, type?: string) => withPaper({ bibtex: bibtex(changes, type) })
 const fields = (value: ResultDraft, editing?: string) =>
   draftIssues(value, { ...catalog, editing }).map(({ field }) => field)
 
@@ -92,10 +93,10 @@ describe('buildRecord', () => {
     expect(validateSeparation(record), JSON.stringify(validateSeparation.errors)).toBe(true)
   })
 
-  it('trims the text, lists one author per line and leaves out empty optional fields', () => {
+  it('trims the text, writes each author first name first and leaves out empty optional fields', () => {
     const record = buildImplication(draft({
       statement: '  An example\n statement.  ',
-      paper: { ...draft().paper, authors: '\n Ada   Lovelace \n\nAlan Turing\n', venue: '  ', pages: '' },
+      paper: { ...draft().paper, bibtex: bibtex({ author: 'Lovelace,   Ada and\n Alan  Turing', howpublished: '' }) },
     }))
     expect(record).toEqual({
       id: 'owf-to-crhf',
@@ -108,19 +109,50 @@ describe('buildRecord', () => {
         year: 1999,
         url: 'https://example.org/paper.pdf',
         locator: 'Theorem 1',
+        type: 'misc',
       },
     })
   })
 
-  it('accepts a DOI pasted as a link', () => {
-    expect(buildImplication(withPaper({ doi: 'https://doi.org/10.1007/BFb0055717' })).paper.doi).toBe('10.1007/BFb0055717')
-    expect(buildImplication(withPaper({ doi: 'doi: 10.1007/BFb0055717' })).paper.doi).toBe('10.1007/BFb0055717')
+  it('takes the bibliographic fields from the BibTeX entry', () => {
+    const record = buildImplication(withEntry({
+      author: 'Cramer, Ronald and Victor Shoup', title: 'A {P}ractical {P}ublic {K}ey {C}ryptosystem',
+      booktitle: 'Advances in Cryptology --- {CRYPTO} \'98', pages: '13--25', doi: '10.1007/BFb0055717',
+    }, 'InProceedings'))
+    expect(record.paper).toEqual({
+      title: 'A Practical Public Key Cryptosystem',
+      authors: ['Ronald Cramer', 'Victor Shoup'],
+      year: 1999,
+      url: 'https://example.org/paper.pdf',
+      locator: 'Theorem 1',
+      type: 'inproceedings',
+      venue: 'Advances in Cryptology — CRYPTO ’98',
+      doi: '10.1007/BFb0055717',
+      pages: '13–25',
+    })
+  })
+
+  it('accepts a DOI written as a link', () => {
+    expect(buildImplication(withEntry({ doi: 'https://doi.org/10.1007/BFb0055717' })).paper.doi).toBe('10.1007/BFb0055717')
+    expect(buildImplication(withEntry({ doi: 'doi: 10.1007/BFb0055717' })).paper.doi).toBe('10.1007/BFb0055717')
+  })
+
+  it('links to the url or the DOI of the entry when the link is empty, and leaves out a DOI the link gives', () => {
+    const fromUrl = buildImplication(withPaper({ url: '', bibtex: bibtex({ url: 'https://example.org/a\\_b.pdf', doi: '10.1007/BFb0055717' }) }))
+    expect(fromUrl.paper.url).toBe('https://example.org/a_b.pdf')
+    expect(fromUrl.paper.doi).toBe('10.1007/BFb0055717')
+    const fromDoi = buildImplication(withPaper({ url: '', bibtex: bibtex({ doi: '10.1007/BFb0055717' }) }))
+    expect(fromDoi.paper.url).toBe('https://doi.org/10.1007/BFb0055717')
+    expect(fromDoi.paper.doi).toBeUndefined()
+    const typed = buildImplication(withPaper({ url: 'https://doi.org/10.1007/bfb0055717', bibtex: bibtex({ doi: '10.1007/BFb0055717' }) }))
+    expect(typed.paper.doi).toBeUndefined()
+    expect(fields(withPaper({ url: '', bibtex: bibtex({ url: 'https://example.org/paper.pdf' }) }))).toEqual([])
   })
 
   it('includes the model and the mechanization only when they are switched on', () => {
     const mechanization = {
       tool: 'EasyCrypt' as const,
-      paper: { ...draft().paper, title: 'A Formal Proof' },
+      paper: { ...draft().paper, bibtex: bibtex({ title: 'A Formal Proof' }) },
       artifact: 'https://github.com/example/proof',
       scope: '',
     }
@@ -141,11 +173,11 @@ describe('buildRecord', () => {
       premises: ['ddh', 'uowhf'],
       conclusion: 'ind-cca2-pke',
       randomOracle: true,
-      paper: { ...draft().paper, type: 'inproceedings', venue: 'CRYPTO ’98', doi: '10.1007/BFb0055717', pages: '13–25' },
+      paper: { ...draft().paper, bibtex: bibtex({ booktitle: 'CRYPTO ’98', doi: '10.1007/BFb0055717', pages: '13--25' }, 'inproceedings') },
       machineChecked: true,
       mechanization: {
         tool: 'Isabelle/HOL',
-        paper: { ...draft().paper, type: 'article' },
+        paper: { ...draft().paper, bibtex: bibtex({ journal: 'J. Cryptology' }, 'article') },
         artifact: 'https://github.com/example/proof',
         scope: 'Only for one-bit messages.',
       },
@@ -179,7 +211,7 @@ describe('draftIssues', () => {
   it('asks for every required field of an empty draft', () => {
     expect(fields(emptyDraft())).toEqual([
       'premises.0', 'conclusion', 'statement', 'id',
-      'paper.title', 'paper.authors', 'paper.year', 'paper.url', 'paper.locator',
+      'paper.bibtex', 'paper.url', 'paper.locator',
     ])
   })
 
@@ -199,41 +231,54 @@ describe('draftIssues', () => {
     expect(fields(draft({ id: 'owf-to-prg' }), 'owf-to-prg')).toEqual([])
   })
 
-  it('checks the paper link, year, DOI and pages', () => {
+  it('checks the paper link and the year, DOI and pages of the entry', () => {
     expect(fields(withPaper({ url: 'http://example.org/paper.pdf' }))).toEqual(['paper.url'])
     expect(fields(withPaper({ url: 'https://user:secret@example.org/paper.pdf' }))).toEqual(['paper.url'])
-    expect(fields(withPaper({ year: '1999a' }))).toEqual(['paper.year'])
-    expect(fields(withPaper({ year: '0' }))).toEqual(['paper.year'])
-    expect(fields(withPaper({ doi: '10.1007' }))).toEqual(['paper.doi'])
-    expect(fields(withPaper({ url: 'https://doi.org/10.1145/100216.100269', doi: '10.1007/BFb0055717' })))
-      .toEqual(['paper.doi'])
-    expect(fields(withPaper({ url: 'https://doi.org/10.1145/100216.100269', doi: '10.1145/100216.100269' }))).toEqual([])
-    expect(fields(withPaper({ pages: '13 to 25' }))).toEqual(['paper.pages'])
+    expect(fields(withEntry({ year: '1999a' }))).toEqual(['paper.bibtex'])
+    expect(fields(withEntry({ year: '0' }))).toEqual(['paper.bibtex'])
+    expect(fields(withEntry({ doi: '10.1007' }))).toEqual(['paper.bibtex'])
+    const doiLink = { url: 'https://doi.org/10.1145/100216.100269' }
+    expect(fields(withPaper({ ...doiLink, bibtex: bibtex({ doi: '10.1007/BFb0055717' }) }))).toEqual(['paper.bibtex'])
+    expect(fields(withPaper({ ...doiLink, bibtex: bibtex({ doi: '10.1145/100216.100269' }) }))).toEqual([])
+    expect(fields(withEntry({ pages: '13 to 25' }))).toEqual(['paper.bibtex'])
+  })
+
+  it('reports one problem of the entry at a time', () => {
+    const message = (value: ResultDraft) => draftIssues(value, catalog).map(({ message }) => message)
+    expect(message(withEntry({ title: undefined, author: undefined, year: undefined }))).toEqual(['Add a title field to the BibTeX entry.'])
+    expect(message(withEntry({ author: 'others' }))).toEqual(['Add an author field to the BibTeX entry, with the names joined by “and”.'])
+    expect(message(withEntry({ year: undefined }))).toEqual(['Add a year field to the BibTeX entry.'])
+    expect(message(withPaper({ bibtex: 'An Example Paper, 1999' })))
+      .toEqual(['Paste a BibTeX entry that starts with @, such as @article{…}.'])
+    expect(message(withPaper({ bibtex: `${bibtex()}\n${bibtex()}` }))).toEqual(['Paste only one BibTeX entry.'])
+    expect(message(withPaper({ bibtex: '@misc{key, title = {An Example' }))).toEqual(['Fix the BibTeX entry: a brace is not closed.'])
+    expect(message(withPaper({ bibtex: '@misc{key, journal = jcrypt}' })))
+      .toEqual(['Replace the macro jcrypt in the BibTeX entry with its text.'])
   })
 
   it('accepts only safe positive integer years for both papers', () => {
     for (const year of ['9007199254740993', '9'.repeat(310)]) {
-      const value = withPaper({ year })
+      const value = withEntry({ year })
       value.machineChecked = true
       value.mechanization = { ...value.mechanization, tool: 'Coq', paper: value.paper }
-      expect(fields(value)).toEqual(['paper.year', 'mechanization.paper.year'])
+      expect(fields(value)).toEqual(['paper.bibtex', 'mechanization.paper.bibtex'])
     }
-    expect(fields(withPaper({ year: String(Number.MAX_SAFE_INTEGER) }))).toEqual([])
+    expect(fields(withEntry({ year: String(Number.MAX_SAFE_INTEGER) }))).toEqual([])
   })
 
   it('checks the mechanization only when it is switched on', () => {
     const off = draft({ mechanization: { ...emptyDraft().mechanization, artifact: 'not a link' } })
     expect(fields(off)).toEqual([])
     expect(fields({ ...off, machineChecked: true })).toEqual([
-      'mechanization.tool', 'mechanization.paper.title', 'mechanization.paper.authors', 'mechanization.paper.year',
-      'mechanization.paper.url', 'mechanization.paper.locator', 'mechanization.artifact',
+      'mechanization.tool', 'mechanization.paper.bibtex', 'mechanization.paper.url', 'mechanization.paper.locator',
+      'mechanization.artifact',
     ])
   })
 })
 
 describe('GitHub links', () => {
   it('opens a new catalog file with its name and contents filled in', () => {
-    const record = buildImplication(withPaper({ authors: 'Johan Håstad', pages: '13–25' }))
+    const record = buildImplication(withEntry({ author: 'H{\\aa}stad, Johan', pages: '13--25' }))
     const { url, prefilled } = newResultUrl(record)
     expect(prefilled).toBe(true)
     expect(url.startsWith(`${repositoryUrl}/new/main/data/implications?`)).toBe(true)

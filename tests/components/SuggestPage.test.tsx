@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { bibtexEntry } from '../../src/bibtexEntry'
 import { implicationById, separationById } from '../../src/catalog'
 import { SuggestPage } from '../../src/SuggestPage'
 import { editResultUrl, recordJson } from '../../src/suggestion'
@@ -18,11 +19,23 @@ const field = (name: string | RegExp) => screen.getByLabelText(name)
 const submitButton = () => screen.getByRole('button', { name: /^(Open on GitHub|Copy JSON for GitHub)/ })
 const status = () => document.querySelector('.suggest-outcome')!
 
+const entry = `@article{lovelace1999collision,
+  author  = {Lovelace, Ada and Turing, Alan},
+  title   = {Collision-Free Hashing from One-Way Functions},
+  journal = {Journal of Examples},
+  year    = {1999},
+  pages   = {13--25},
+}`
+
+/** Pastes text into a field, as `user.type` reads braces as key names. */
+async function paste(user: User, control: HTMLElement, text: string) {
+  await user.click(control)
+  await user.paste(text)
+}
+
 async function fillPaper(user: User) {
   const paper = within(screen.getByRole('region', { name: 'Proof reference' }))
-  await user.type(paper.getByLabelText('Title'), 'Collision-Free Hashing from One-Way Functions')
-  await user.type(paper.getByLabelText('Authors'), 'Ada Lovelace{Enter}Alan Turing')
-  await user.type(paper.getByLabelText('Year'), '1999')
+  await paste(user, paper.getByLabelText('BibTeX entry'), entry)
   await user.type(paper.getByLabelText('Link'), 'https://example.org/paper.pdf')
   await user.type(paper.getByLabelText('Proof location'), 'Theorem 1')
 }
@@ -65,6 +78,9 @@ describe('SuggestPage', () => {
         year: 1999,
         url: 'https://example.org/paper.pdf',
         locator: 'Theorem 1',
+        type: 'article',
+        venue: 'Journal of Examples',
+        pages: '13–25',
       },
     })
     expect(status()).toHaveTextContent('GitHub opened data/implications/owf-to-crhf.json in a new tab')
@@ -76,7 +92,7 @@ describe('SuggestPage', () => {
     const user = renderSuggestPage()
     await user.click(submitButton())
 
-    const summary = screen.getByRole('heading', { name: 'Fix these 9 fields before submitting' }).parentElement!
+    const summary = screen.getByRole('heading', { name: 'Fix these 7 fields before submitting' }).parentElement!
     expect(summary).toHaveFocus()
     expect(open).not.toHaveBeenCalled()
     expect(field('Conclusion')).toHaveAttribute('aria-invalid', 'true')
@@ -87,15 +103,15 @@ describe('SuggestPage', () => {
 
     await user.selectOptions(field('Conclusion'), 'prg')
     expect(field('Conclusion')).not.toHaveAttribute('aria-invalid')
-    expect(screen.getByRole('heading', { name: 'Fix these 8 fields before submitting' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Fix these 6 fields before submitting' })).toBeInTheDocument()
   })
 
   it('reports a malformed value when the reader leaves the field', async () => {
     const user = renderSuggestPage()
     const paper = within(screen.getByRole('region', { name: 'Proof reference' }))
-    await user.click(paper.getByLabelText('Title'))
+    await user.click(paper.getByLabelText('BibTeX entry'))
     await user.tab()
-    expect(paper.getByLabelText('Title')).not.toHaveAttribute('aria-invalid')
+    expect(paper.getByLabelText('BibTeX entry')).not.toHaveAttribute('aria-invalid')
 
     await user.type(paper.getByLabelText('Link'), 'http://example.org/paper.pdf')
     await user.tab()
@@ -133,20 +149,22 @@ describe('SuggestPage', () => {
     expect(field('Record ID')).toHaveValue('owf-to-crhf')
   })
 
-  it('opens the bibliographic details when they hold an error', async () => {
+  it('reports the first problem of a BibTeX entry', async () => {
     const user = renderSuggestPage()
     const paper = within(screen.getByRole('region', { name: 'Proof reference' }))
-    const details = paper.getByText(/^Bibliographic details/).closest('details')!
-    expect(details).not.toHaveAttribute('open')
+    const bibtex = paper.getByLabelText('BibTeX entry')
+    await paste(user, bibtex, entry.replace('13--25', '13 to 25'))
+    await user.tab()
+    expect(bibtex).toHaveAccessibleDescription(/^Error: Write the pages field of the BibTeX entry as a page or a range/)
 
-    await user.click(paper.getByText(/^Bibliographic details/))
-    await user.type(paper.getByLabelText('Pages'), '13 to 25')
-    await user.click(paper.getByText(/^Bibliographic details/))
-    expect(details).not.toHaveAttribute('open')
+    await user.clear(bibtex)
+    await paste(user, bibtex, '@article{key, title = {Unclosed}')
+    expect(bibtex).toHaveAccessibleDescription(/^Error: Fix the BibTeX entry: the entry is not closed\./)
 
-    await user.click(submitButton())
-    expect(details).toHaveAttribute('open')
-    expect(screen.getByRole('link', { name: 'Enter a page or a range, such as 13–25.' })).toBeInTheDocument()
+    await user.clear(bibtex)
+    await paste(user, bibtex, entry)
+    expect(bibtex).not.toHaveAttribute('aria-invalid')
+    expect(screen.getByLabelText('JSON record')).toHaveTextContent('"Ada Lovelace", "Alan Turing"')
   })
 
   it('adds a machine-checked proof only when it is switched on', async () => {
@@ -172,6 +190,9 @@ describe('SuggestPage', () => {
     expect(field('Record ID')).toHaveAttribute('readonly')
     expect(screen.getByLabelText('JSON record')).toHaveTextContent(recordJson(original).replace(/\s+/g, ' ').trim())
     expect(screen.getByText('No changes yet.')).toBeInTheDocument()
+    const paper = within(screen.getByRole('region', { name: 'Proof reference' }))
+    expect(paper.getByLabelText('BibTeX entry')).toHaveValue(bibtexEntry(original.paper, undefined, { url: false }))
+    expect(paper.getByLabelText('Link')).toHaveValue(original.paper.url)
 
     await user.click(submitButton())
     expect(status()).toHaveTextContent('Edit a field before submitting a correction.')

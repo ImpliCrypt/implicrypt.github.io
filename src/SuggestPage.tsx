@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FocusEvent, FormEvent, ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { ChevronRight, Copy, Download, ExternalLink, Plus, X } from 'lucide-react'
+import { Copy, Download, ExternalLink, Plus, X } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import {
   citationLabel, conceptAcronym, conceptById, conceptKinds, conceptName, concepts, implicationById, kindLabel,
@@ -11,13 +11,13 @@ import type { Concept, ReductionClass, Result } from './catalog'
 import { CopyButton, downloadText } from './ExportMenu'
 import { ExternalAnchor } from './ExternalAnchor'
 import { InPageLink } from './InPageLink'
-import { paperTypes, proofTools, reductionClasses } from './recordRules'
+import { proofTools, reductionClasses } from './recordRules'
 import { SiteHeader, repositoryUrl } from './SiteHeader'
 import {
   buildRecord, changedFields, draftFromResult, draftIssues, editResultUrl, emptyDraft, newResultUrl, recordJson,
   recordPath, relationOf, suggestedId,
 } from './suggestion'
-import type { PaperDraft, PaperType, Relation, ResultDraft } from './suggestion'
+import type { PaperDraft, Relation, ResultDraft } from './suggestion'
 
 type FormControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 
@@ -34,25 +34,10 @@ function fieldId(path: string) {
   return `suggest-${path.replaceAll('.', '-')}`
 }
 
-const paperTypeLabels: Record<PaperType, string> = {
-  article: 'Journal article',
-  inproceedings: 'Conference paper',
-  book: 'Book',
-  techreport: 'Technical report',
-  misc: 'Other',
-}
-
 const reductionHints: Record<ReductionClass, string> = {
   'fully-black-box': 'The construction uses the premise, and its security proof uses the adversary, only as black boxes.',
   'semi-black-box': 'The construction uses the premise only as a black box; its security proof may use the adversary’s code.',
   relativizing: 'An oracle makes the premise hold and the conclusion fail, which rules out every relativizing proof.',
-}
-
-/** The bibliographic fields that sit in a collapsed section. */
-const bibliographicFields = ['type', 'venue', 'doi', 'pages'] as const
-
-function hasBibliography(paper: PaperDraft) {
-  return bibliographicFields.some((key) => paper[key] !== '')
 }
 
 function conceptOption(concept: Concept) {
@@ -106,15 +91,13 @@ function ConceptSelect({ value, onChange, ...control }: ControlProps & { value: 
 
 type FieldProps = (path: string) => { id: string; error?: string; onBlur: ControlProps['onBlur'] }
 
-function PaperFields({ prefix, noun, paper, locatorHint, field, onChange, bibliographyOpen, onBibliographyToggle }: {
+function PaperFields({ prefix, noun, paper, locatorHint, field, onChange }: {
   prefix: string
   noun: string
   paper: PaperDraft
   locatorHint: string
   field: FieldProps
   onChange: (key: keyof PaperDraft, value: string) => void
-  bibliographyOpen: boolean
-  onBibliographyToggle: (open: boolean) => void
 }) {
   const at = (key: keyof PaperDraft) => field(`${prefix}.${key}`)
   const text = (key: keyof PaperDraft) => ({
@@ -124,49 +107,21 @@ function PaperFields({ prefix, noun, paper, locatorHint, field, onChange, biblio
 
   return (
     <>
-      <Field {...at('title')} label="Title">{(control) => <input type="text" {...control} {...text('title')} />}</Field>
-      <Field {...at('authors')} label="Authors" hint={`One per line, in the order the ${noun} lists them.`}>
-        {(control) => <textarea rows={3} {...control} {...text('authors')} />}
+      <Field {...at('bibtex')} label="BibTeX entry" hint={<>
+        Paste the entry of the {noun} from its publisher, DBLP or Google Scholar. The form takes the title, authors,
+        year, venue, DOI and pages from it, and lists each author first name first.
+      </>}>
+        {(control) => (
+          <textarea rows={8} className="bibtex-input" autoComplete="off" spellCheck={false} {...control}
+            {...text('bibtex')} />
+        )}
       </Field>
-      <div className="field-row">
-        <Field {...at('year')} label="Year">
-          {(control) => <input type="text" inputMode="numeric" autoComplete="off" {...control} {...text('year')} />}
-        </Field>
-        <Field {...at('url')} label="Link" hint="An HTTPS link to the paper or its publisher’s record.">
-          {(control) => <input type="url" autoComplete="url" spellCheck={false} {...control} {...text('url')} />}
-        </Field>
-      </div>
+      <Field {...at('url')} label="Link" hint="An HTTPS link to the paper or its publisher’s record. Leave it empty to use the url or doi of the entry.">
+        {(control) => <input type="url" autoComplete="url" spellCheck={false} {...control} {...text('url')} />}
+      </Field>
       <Field {...at('locator')} label="Proof location" hint={locatorHint}>
         {(control) => <input type="text" {...control} {...text('locator')} />}
       </Field>
-      <details className="optional-fields" open={bibliographyOpen}
-        onToggle={(event) => onBibliographyToggle(event.currentTarget.open)}>
-        <summary>
-          <ChevronRight className="disclosure-icon" size={16} aria-hidden="true" />
-          Bibliographic details for BibTeX <span className="optional">(optional)</span>
-        </summary>
-        <div className="optional-fields-body">
-          <div className="field-row">
-            <Field {...at('type')} label="Entry type">
-              {(control) => (
-                <select {...control} value={paper.type} onChange={(event) => onChange('type', event.target.value)}>
-                  <option value="">Not specified</option>
-                  {paperTypes.map((type) => <option key={type} value={type}>{paperTypeLabels[type]}</option>)}
-                </select>
-              )}
-            </Field>
-            <Field {...at('pages')} label="Pages" hint="Such as 13–25.">
-              {(control) => <input type="text" autoComplete="off" {...control} {...text('pages')} />}
-            </Field>
-          </div>
-          <Field {...at('venue')} label="Venue" hint="The journal, proceedings, publisher or institution, matching the type.">
-            {(control) => <input type="text" {...control} {...text('venue')} />}
-          </Field>
-          <Field {...at('doi')} label="DOI" hint="Such as 10.1007/BFb0055717. Leave it out when the link is already a DOI link.">
-            {(control) => <input type="text" autoComplete="off" spellCheck={false} {...control} {...text('doi')} />}
-          </Field>
-        </div>
-      </details>
     </>
   )
 }
@@ -188,10 +143,6 @@ function SuggestForm({ original }: { original?: Result }) {
   const [submitted, setSubmitted] = useState(false)
   const [summaryRequest, setSummaryRequest] = useState(0)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
-  const [bibliographyOpen, setBibliographyOpen] = useState(() => ({
-    paper: hasBibliography(draft.paper),
-    mechanization: hasBibliography(draft.mechanization.paper),
-  }))
   const submissionVersion = useRef(0)
   const summary = useRef<HTMLDivElement>(null)
 
@@ -257,12 +208,6 @@ function SuggestForm({ original }: { original?: Result }) {
     setOutcome(null)
     setSubmitted(true)
     if (issues.length) {
-      const hidden = (prefix: string) => issues.some(({ field: path }) =>
-        bibliographicFields.some((key) => path === `${prefix}.${key}`))
-      setBibliographyOpen((open) => ({
-        paper: open.paper || hidden('paper'),
-        mechanization: open.mechanization || hidden('mechanization.paper'),
-      }))
       setSummaryRequest((count) => count + 1)
       return
     }
@@ -423,9 +368,7 @@ function SuggestForm({ original }: { original?: Result }) {
           <h2 id="suggest-section-paper">Proof reference</h2>
           <PaperFields prefix="paper" noun="paper" paper={draft.paper} field={field}
             locatorHint="The theorem, section or page where the proof appears, such as Theorem 1."
-            onChange={(key, value) => setPaper('paper', key, value)}
-            bibliographyOpen={bibliographyOpen.paper}
-            onBibliographyToggle={(open) => setBibliographyOpen((current) => ({ ...current, paper: open }))} />
+            onChange={(key, value) => setPaper('paper', key, value)} />
         </section>
 
         {!separation && <section className="form-section" aria-labelledby="suggest-section-mechanization">
@@ -454,9 +397,7 @@ function SuggestForm({ original }: { original?: Result }) {
               </Field>
               <PaperFields prefix="mechanization.paper" noun="formal proof paper" paper={draft.mechanization.paper}
                 field={field} locatorHint="Where the paper states the formal theorem, such as Section 4, Theorem 1."
-                onChange={(key, value) => setPaper('mechanization', key, value)}
-                bibliographyOpen={bibliographyOpen.mechanization}
-                onBibliographyToggle={(open) => setBibliographyOpen((current) => ({ ...current, mechanization: open }))} />
+                onChange={(key, value) => setPaper('mechanization', key, value)} />
               <Field {...field('mechanization.artifact')} label="Formal development" optional
                 hint="A link to the proof scripts, such as a GitHub repository.">
                 {(control) => (
