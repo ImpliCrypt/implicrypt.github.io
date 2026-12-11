@@ -13,10 +13,21 @@ describe('SiteHeader', () => {
     const home = screen.getByRole('link', { name: 'ImpliCrypt' })
     expect(home).toHaveAttribute('href', '/')
     expect(home).toHaveAttribute('aria-current', 'page')
-    expect(screen.queryByRole('link', { name: 'About' })).not.toBeInTheDocument()
     unmount()
 
     render(<SiteHeader current="graph" />)
+    expect(screen.getByRole('link', { name: 'ImpliCrypt' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('links to the About page and marks it as current there', () => {
+    const { unmount } = render(<SiteHeader current="home" />)
+    const about = screen.getByRole('link', { name: 'About' })
+    expect(about).toHaveAttribute('href', '/about')
+    expect(about).not.toHaveAttribute('aria-current')
+    unmount()
+
+    render(<SiteHeader current="about" />)
+    expect(screen.getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'ImpliCrypt' })).not.toHaveAttribute('aria-current')
   })
 

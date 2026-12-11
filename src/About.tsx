@@ -11,16 +11,8 @@ import { ExternalAnchor } from './ExternalAnchor'
 import { InPageLink } from './InPageLink'
 import { JointResult, SampleEdge } from './JointResult'
 import type { JointNode } from './JointResult'
+import { Section } from './Section'
 import { SiteHeader, repositoryUrl } from './SiteHeader'
-
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section className="about-section" aria-labelledby={id}>
-      <h2 id={id}>{title}</h2>
-      <div className="section-body">{children}</div>
-    </section>
-  )
-}
 
 /* Static replicas of the graph elements. They reuse the graph classes so the legend matches the graph. */
 function SampleNode({ kind, acronym, name }: { kind: ConceptKind; acronym?: string; name?: string }) {

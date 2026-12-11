@@ -482,7 +482,7 @@ export function SuggestPage() {
       <SiteHeader current="suggest" />
 
       <main className="about suggest" id="suggest-content" tabIndex={-1}>
-        <header className="suggest-intro">
+        <header className="page-intro">
           <h1>{title}</h1>
           {original ? (
             <p className="lead">

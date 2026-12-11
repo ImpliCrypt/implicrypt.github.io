@@ -246,7 +246,7 @@ code, pre { font-family: var(--font-mono); }
   margin-inline: auto;
   padding: var(--header-offset) var(--gutter) 0;
 }
-.site-header:is([data-page="home"], [data-page="suggest"]) { position: sticky; top: 0; }
+.site-header:is([data-page="home"], [data-page="suggest"], [data-page="about"]) { position: sticky; top: 0; }
 .header-inner {
   min-height: var(--header-height);
   display: flex;
@@ -289,6 +289,10 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 }
 .header-link svg { display: block; flex: none; }
 .header-link:hover { background: var(--surface-hover); }
+.header-link[aria-current="page"], .header-link[aria-current="page"]:hover {
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+}
 .theme-toggle button {
   display: inline-grid;
   place-items: center;
@@ -1180,12 +1184,61 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
 .recent-contributors li + li::before { content: "·" / ""; color: var(--text-muted); }
 .recent-contributors a { display: inline-flex; align-items: center; min-height: 36px; }
 
+/* Pages that open with a plain title: About and Suggest a result. */
+.page-intro { max-width: 72ch; padding: 48px 0 32px; }
+.page-intro h1 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
+.page-intro .lead { margin-top: 12px; font-size: 1.0625rem; }
+.page-intro p + p { margin-top: 8px; }
+.page-intro .contribute-links { padding-top: 4px; }
+.page-intro + .about-section { margin-top: 16px; }
+
+/* About: who keeps the catalog, how to send a pull request and how the repository is organized. */
+.about-page strong { color: var(--ink); font-weight: 600; }
+.about-page a code { color: inherit; }
+/* Keep each maintainer's name with its new-tab icon. */
+.about-page .lead a { white-space: nowrap; }
+/* Email addresses are plain text, kept on one line. */
+.masked-email { color: var(--ink); white-space: nowrap; }
+.section-body > h3 { margin-top: 40px; font-size: 1.0625rem; font-weight: 600; line-height: 1.4; }
+.steps {
+  display: grid;
+  gap: 20px;
+  max-width: 72ch;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps > li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: 16px;
+  counter-increment: step;
+}
+.steps > li::before {
+  content: counter(step);
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
+  font-family: var(--font-ui);
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1;
+}
+.steps > li > * { grid-column: 2; }
+.steps p { padding-top: 1px; }
+.steps pre { margin-top: 8px; }
+.section-body > .steps + p { margin-top: 24px; }
+.about-footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
+.about-footer p { font-size: .875rem; }
+
 /* Suggest a result: the form beside a live preview of the JSON record. Errors use the warm ROM hue. */
-.suggest-intro { max-width: 72ch; padding: 48px 0 32px; }
-.suggest-intro h1 { font-size: 2rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
-.suggest-intro .lead { margin-top: 12px; font-size: 1.0625rem; }
-.suggest-intro .lead + p { margin-top: 8px; }
-.suggest-intro .contribute-links { padding-top: 4px; }
 .suggest-notice {
   margin-bottom: 24px;
   padding: 12px 16px;
@@ -1403,8 +1456,11 @@ a.wordmark { color: var(--ink); text-decoration: none; border-radius: var(--radi
   .about-section { padding-top: 40px; margin-top: 40px; }
   .legend-grid, .contribute-grid { grid-template-columns: minmax(0, 1fr); }
   .contribute-card { padding: 20px; }
-  .suggest-intro { padding: 32px 0 24px; }
-  .suggest-intro h1 { font-size: 1.75rem; }
+  .page-intro { padding: 32px 0 24px; }
+  .page-intro h1 { font-size: 1.75rem; }
+  .page-intro + .about-section { margin-top: 8px; }
+  .steps > li { column-gap: 12px; }
+  .about-footer { margin-top: 40px; }
   .form-section, .suggest-preview { padding: 16px; }
   .field-row { grid-template-columns: minmax(0, 1fr); }
   .form-field :is(input:not([type="checkbox"], [type="radio"]), select, textarea) { font-size: 1rem; }

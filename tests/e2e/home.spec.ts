@@ -6,7 +6,6 @@ test('navigates between the home page and the graph', async ({ page }) => {
   await expect(page).toHaveTitle('ImpliCrypt')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('ImpliCrypt')
   await expect(page.getByRole('link', { name: 'ImpliCrypt' })).toHaveAttribute('aria-current', 'page')
-  await expect(page.getByRole('link', { name: 'About', exact: true })).toHaveCount(0)
 
   await page.getByRole('link', { name: 'Open the graph' }).click()
   await expect(page).toHaveURL(/#\/graph$/)
@@ -37,13 +36,48 @@ test('skips to the home content without changing the route', async ({ page }) =>
   await expect(page).toHaveURL(/\/(#\/)?$/)
 })
 
-for (const path of ['./#/about', './#/missing']) {
-  test(`sends ${path.slice(4)} to the home page`, async ({ page }) => {
-    await page.goto(path)
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('ImpliCrypt')
-    await expect(page).toHaveURL(/#\/$/)
+test('sends an unknown route to the home page', async ({ page }) => {
+  await page.goto('./#/missing')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('ImpliCrypt')
+  await expect(page).toHaveURL(/#\/$/)
+})
+
+test('opens the About page from the header', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('link', { name: 'About', exact: true }).click()
+  await expect(page).toHaveURL(/#\/about$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('About')
+  await expect(page).toHaveTitle('About · ImpliCrypt')
+  await expect(page.getByRole('link', { name: 'About', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('region', { name: 'Understanding the repository' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Suggest a result' }).click()
+  await expect(page).toHaveURL(/#\/suggest$/)
+  await expect(page.getByRole('link', { name: 'About', exact: true })).not.toHaveAttribute('aria-current')
+})
+
+test('skips to the About content without changing the route', async ({ page }) => {
+  await page.goto('./#/about')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('About')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#about-page-content')).toBeFocused()
+  await expect(page).toHaveURL(/#\/about$/)
+})
+
+test.describe('at 320 pixels wide', () => {
+  test.use({ viewport: { width: 320, height: 800 } })
+
+  test('fits the About page and its header without horizontal scrolling', async ({ page }) => {
+    await page.goto('./#/about')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('About')
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+    // The header keeps the wordmark, About, GitHub and the theme toggle on one row.
+    const header = await page.locator('.header-inner').boundingBox()
+    expect(header!.height).toBeLessThan(64)
   })
-}
+})
 
 test('publishes the third-party licenses with the site', async ({ page, request }) => {
   await page.goto('./')
