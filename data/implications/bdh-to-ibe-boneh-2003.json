@@ -4,7 +4,7 @@
     "bdh"
   ],
   "conclusion": "ibe",
-  "statement": "In the random oracle model, the Boneh–Franklin FullIdent identity-based encryption scheme is IND-ID-CCA secure if the Bilinear Diffie–Hellman problem is hard in groups with an admissible bilinear map. Galindo (2005) repaired a step of the reduction without changing the scheme or assumption.",
+  "statement": "The Boneh–Franklin FullIdent identity-based encryption scheme is IND-ID-CCA secure if the Bilinear Diffie–Hellman problem is hard in groups with an admissible bilinear map. Galindo (2005) repaired a step of the reduction without changing the scheme or assumption.",
   "model": "random-oracle",
   "paper": {
     "title": "Identity-Based Encryption from the Weil Pairing",

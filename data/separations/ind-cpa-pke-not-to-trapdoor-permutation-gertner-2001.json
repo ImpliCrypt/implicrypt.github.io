@@ -4,7 +4,7 @@
     "ind-cpa-pke"
   ],
   "conclusion": "trapdoor-permutation",
-  "statement": "There is no black-box reduction, with both the construction and its security proof black-box, of poly-to-one trapdoor functions to semantically secure public-key encryption, which is equivalent to trapdoor predicates. Trapdoor permutations are one-to-one trapdoor functions, so none can be built from IND-CPA public-key encryption in this way either.",
+  "statement": "Poly-to-one trapdoor functions cannot be built from semantically secure public-key encryption, which is equivalent to trapdoor predicates. Trapdoor permutations are one-to-one trapdoor functions, so they cannot be built from IND-CPA public-key encryption either.",
   "reduction": "fully-black-box",
   "paper": {
     "title": "On the Impossibility of Basing Trapdoor Functions on Trapdoor Predicates",

@@ -4,7 +4,7 @@
     "rsa"
   ],
   "conclusion": "euf-cma-signature",
-  "statement": "In the random oracle model, RSA full-domain-hash signatures are existentially unforgeable under adaptive chosen-message attack if the RSA function is one-way. The same paper also analyzes the PSS variant.",
+  "statement": "RSA full-domain-hash signatures are existentially unforgeable under adaptive chosen-message attack if the RSA function is one-way. The same paper also analyzes the PSS variant.",
   "model": "random-oracle",
   "paper": {
     "title": "The Exact Security of Digital Signatures — How to Sign with RSA and Rabin",

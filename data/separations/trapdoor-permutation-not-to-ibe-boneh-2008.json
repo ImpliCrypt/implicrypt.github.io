@@ -4,7 +4,7 @@
     "trapdoor-permutation"
   ],
   "conclusion": "ibe",
-  "statement": "There is no fully black-box construction of identity-based encryption from trapdoor permutations, not even a one-bit scheme that is semantically secure only against an attacker who requests private keys non-adaptively, before seeing the public parameters. A separation from this weak notion also holds for the IND-ID-CCA identity-based encryption of the catalog. The separation rests on identity-based encryption compressing exponentially many public keys into short public parameters.",
+  "statement": "Trapdoor permutations do not yield identity-based encryption, not even a one-bit scheme that is semantically secure only against an attacker who requests private keys non-adaptively, before seeing the public parameters. A separation from this weak notion also holds for the IND-ID-CCA identity-based encryption of the catalog. The separation rests on identity-based encryption compressing exponentially many public keys into short public parameters.",
   "reduction": "fully-black-box",
   "paper": {
     "title": "On the Impossibility of Basing Identity Based Encryption on Trapdoor Permutations",

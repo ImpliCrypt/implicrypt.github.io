@@ -58,14 +58,14 @@ The last four `paper` fields are optional and feed the BibTeX export. `type` is 
 
 ## Results in an idealized model
 
-If the proof models a hash function as a random oracle, add `"model": "random-oracle"` after `statement` and say so in the statement too. The graph marks these results with a **ROM** badge, and readers can hide them in **Display**. Leave the field out for standard-model proofs.
+If the proof models a hash function as a random oracle, add `"model": "random-oracle"` after `statement` and leave the model out of the statement. The details show it above the statement, the graph marks these results with a **ROM** badge, and readers can hide them in **Display**. Leave the field out for standard-model proofs.
 
 ```json
 {
   "id": "rsa-to-euf-cma-signature-bellare-1996",
   "premises": ["rsa"],
   "conclusion": "euf-cma-signature",
-  "statement": "In the random oracle model, RSA full-domain-hash signatures are existentially unforgeable under adaptive chosen-message attack if the RSA problem is hard.",
+  "statement": "RSA full-domain-hash signatures are existentially unforgeable under adaptive chosen-message attack if the RSA problem is hard.",
   "model": "random-oracle",
   "paper": { "…": "…" }
 }
@@ -103,7 +103,7 @@ A separation records that the premises, even together, do not imply the conclusi
   "id": "ind-cpa-pke-not-to-trapdoor-permutation-gertner-2001",
   "premises": ["ind-cpa-pke"],
   "conclusion": "trapdoor-permutation",
-  "statement": "There is no black-box reduction, with both the construction and its security proof black-box, of poly-to-one trapdoor functions to semantically secure public-key encryption, which is equivalent to trapdoor predicates. Trapdoor permutations are one-to-one trapdoor functions, so none can be built from IND-CPA public-key encryption in this way either.",
+  "statement": "Poly-to-one trapdoor functions cannot be built from semantically secure public-key encryption, which is equivalent to trapdoor predicates. Trapdoor permutations are one-to-one trapdoor functions, so they cannot be built from IND-CPA public-key encryption either.",
   "reduction": "fully-black-box",
   "paper": { "…": "…" }
 }
@@ -115,7 +115,7 @@ A separation records that the premises, even together, do not imply the conclusi
 - `semi-black-box`: constructions that use the premise only as a black box, with any security proof.
 - `relativizing`: every proof that relativizes, shown by an oracle relative to which the premise holds and the conclusion fails.
 
-Give the strongest class the cited theorem proves. When the paper does not say which class it rules out, use `fully-black-box`, the weakest claim. Separations have no `model` and no `mechanization`.
+Give the strongest class the cited theorem proves. When the paper does not say which class it rules out, use `fully-black-box`, the weakest claim. The details show the class above the statement, so the statement does not repeat it. Separations have no `model` and no `mechanization`.
 
 A separation often transfers: one from a stronger premise also holds for a weaker one, and one to a weaker conclusion also holds for a stronger one. For example, a separation of one-way permutations from collision-resistant hashing also separates one-way functions from it. Use an existing concept for such a corollary only when the statement says what the paper separates and why the record follows.
 
@@ -157,7 +157,7 @@ An assumption also states its security against quantum adversaries in `quantum`.
 - The change uses existing concept IDs where the definitions agree. Create a separate concept for a materially different security notion.
 - Submit each direction of an equivalence as its own result, with a proof reference for that direction.
 - A separation’s `reduction` matches the class the cited theorem rules out, and its statement says so when the record is a corollary for a weaker premise or a stronger conclusion.
-- An implication and a separation between the same concepts can both stand only when the implication uses a technique the separation does not cover, such as a non-black-box construction or an idealized model, and its statement says so.
+- An implication and a separation between the same concepts can both stand only when the implication uses a technique the separation does not cover, such as a non-black-box construction or an idealized model, and its statement or its `model` says so.
 
 The JSON Schemas are in [data/schema](data/schema/). Automated checks verify structure and references. Reviewers verify the claim against the paper.
 

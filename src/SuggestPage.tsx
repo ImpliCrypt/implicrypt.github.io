@@ -324,7 +324,7 @@ function SuggestForm({ original }: { original?: Result }) {
                 The proof uses the random oracle model
               </label>
               <p className="field-hint" id="suggest-model-hint">
-                Say so in the statement too. The graph marks the result with a ROM badge.
+                Leave it out of the statement. The graph marks the result with a ROM badge.
               </p>
             </div>
           )}

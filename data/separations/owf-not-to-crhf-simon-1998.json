@@ -4,7 +4,7 @@
     "owf"
   ],
   "conclusion": "crhf",
-  "statement": "Relative to an oracle that holds a random permutation and finds collisions in any circuit, including circuits that query the oracle itself, one-way permutations exist but collision-resistant hash functions and hash function families do not. So no relativizing proof, and in particular no black-box construction, derives collision-resistant hashing from one-way permutations, and hence none from one-way functions.",
+  "statement": "Relative to an oracle that holds a random permutation and finds collisions in any circuit, including circuits that query the oracle itself, one-way permutations exist but collision-resistant hash functions and hash function families do not. Black-box constructions of collision-resistant hashing are therefore ruled out too, and since one-way permutations are one-way functions, the separation also holds from them.",
   "reduction": "relativizing",
   "paper": {
     "title": "Finding Collisions on a One-Way Street: Can Secure Hash Functions Be Based on General Assumptions?",

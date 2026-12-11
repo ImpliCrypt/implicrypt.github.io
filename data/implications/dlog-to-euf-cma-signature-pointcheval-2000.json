@@ -4,7 +4,7 @@
     "dlog"
   ],
   "conclusion": "euf-cma-signature",
-  "statement": "In the random oracle model, Schnorr signatures over a prime-order subgroup are existentially unforgeable under adaptive chosen-message attack if discrete logarithms in that subgroup are hard. The proof uses the forking lemma.",
+  "statement": "Schnorr signatures over a prime-order subgroup are existentially unforgeable under adaptive chosen-message attack if discrete logarithms in that subgroup are hard. The proof uses the forking lemma.",
   "model": "random-oracle",
   "paper": {
     "title": "Security Arguments for Digital Signatures and Blind Signatures",
