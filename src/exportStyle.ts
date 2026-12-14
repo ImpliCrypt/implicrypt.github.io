@@ -70,8 +70,7 @@ export function labelColors(variant: EdgeVariant) {
 
 /** What an edge shows at its label point: label text, a seal, or both. */
 export function edgeMark(edge: GraphEdge, edgeLabels: boolean) {
-  const label = displayedLabel(edge, edgeLabels)
-  const text = typeof label === 'string' ? label : undefined
+  const text = displayedLabel(edge, edgeLabels)
   const seal = showsSeal(edge)
   const point = edge.data?.labelPoint
   if (!point || (text === undefined && !seal)) return undefined

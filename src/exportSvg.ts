@@ -1,8 +1,8 @@
 import {
-  edgeDash, edgeVariant, edgeWidth, labelCharacterWidth, labelFontSize, labelFontWeight, labelHeight, labelPadding,
+  andVariant, edgeDash, edgeVariant, edgeWidth, labelCharacterWidth, labelFontSize, labelFontWeight, labelHeight, labelPadding,
   labelWidth, sealCheck, sealGap, sealSize, strikeEnds, tintedLabel, toSvgPath,
 } from './layout'
-import type { EdgeVariant, GraphEdge, GraphNode, Layout, Point } from './layout'
+import type { AndVariant, EdgeVariant, GraphEdge, GraphNode, Layout, Point } from './layout'
 import { conceptMeta, edgeMark, labelColors, nameFontSize, palette, wrapText } from './exportStyle'
 import type { ExportOptions } from './exportStyle'
 
@@ -82,11 +82,17 @@ function conceptNode(node: GraphNode) {
   ].join(''))
 }
 
+const andStroke: Record<AndVariant, string> = {
+  separation: palette.separationLine,
+  'random-oracle': palette.romLine,
+  joint: palette.joint,
+}
+
 function andNode(node: GraphNode) {
   const { x, y } = node.position
   const width = node.width!
   const height = node.height!
-  const stroke = node.data.separation ? palette.separationLine : node.data.randomOracle ? palette.romLine : palette.joint
+  const stroke = andStroke[andVariant(node.data)]
   return element('g', { 'data-id': node.id }, [
     element('rect', {
       x: x + 0.75, y: y + 0.75, width: width - 1.5, height: height - 1.5, rx: (height - 1.5) / 2,

@@ -75,6 +75,14 @@ export function edgeVariant(data: GraphEdge['data']): EdgeVariant {
   return data?.randomOracle ? 'random-oracle' : 'result'
 }
 
+/** How an AND node is drawn: for a separation, a random-oracle implication, or a standard one. */
+export type AndVariant = 'separation' | 'random-oracle' | 'joint'
+
+export function andVariant(data: GraphNode['data']): AndVariant {
+  if (data.separation) return 'separation'
+  return data.randomOracle ? 'random-oracle' : 'joint'
+}
+
 /** Dash pattern of each edge variant in layout pixels. Standard results are solid. */
 export const edgeDash: Record<EdgeVariant, string | undefined> = {
   premise: '5 4',
@@ -106,7 +114,7 @@ export const sealCheck: Point[] = [{ x: -0.42, y: 0.02 }, { x: -0.12, y: 0.32 },
  * degrees, clockwise from the direction of the arrow.
  */
 export const strikeLength = 14
-export const strikeTilt = -60
+const strikeTilt = -60
 
 /** The center of a laid-out node. */
 export function nodeCenter({ position, width = 0, height = 0 }: GraphNode): Point {
@@ -117,8 +125,9 @@ export function nodeCenter({ position, width = 0, height = 0 }: GraphNode): Poin
  * The label text shown on an edge. Random-oracle results keep a ROM badge even when citation labels are off.
  * Machine-checked results also carry a seal, which `ImplicationEdge` draws next to this text.
  */
-export function displayedLabel(edge: GraphEdge, edgeLabels: boolean) {
-  return edgeLabels ? edge.label : edgeVariant(edge.data) === 'random-oracle' ? 'ROM' : undefined
+export function displayedLabel(edge: GraphEdge, edgeLabels: boolean): string | undefined {
+  if (edgeLabels) return typeof edge.label === 'string' ? edge.label : undefined
+  return edgeVariant(edge.data) === 'random-oracle' ? 'ROM' : undefined
 }
 
 /** Whether an edge shows the machine-checked seal: only result arrows do, so joint premises stay plain. */
@@ -170,7 +179,7 @@ function routePolyline(commands: PathCommand[]) {
 }
 
 /** The point of a route closest to a given point, with the direction of the route there. */
-export function nearestRoutePoint(commands: PathCommand[], target: Point): RoutePoint | undefined {
+function nearestRoutePoint(commands: PathCommand[], target: Point): RoutePoint | undefined {
   const points = routePolyline(commands)
   let nearest: RoutePoint | undefined
   let nearestDistance = Infinity
@@ -400,8 +409,7 @@ export async function layoutGraph(view: GraphView, orientation: Orientation, edg
       }),
     })),
     edges: edges.map((edge): ElkExtendedEdge => {
-      const label = displayedLabel(edge, edgeLabels)
-      const text = typeof label === 'string' ? label : undefined
+      const text = displayedLabel(edge, edgeLabels)
       const seal = showsSeal(edge)
       return {
         id: edge.id,

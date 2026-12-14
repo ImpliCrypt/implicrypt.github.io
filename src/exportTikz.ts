@@ -1,9 +1,9 @@
 import { escapeLatex } from './latex'
 import {
-  andSize, conceptSize, edgeDash, edgeVariant, edgeWidth, isLongName, labelPadding, nodeCenter, sealCheck, sealGap,
+  andSize, andVariant, conceptSize, edgeDash, edgeVariant, edgeWidth, isLongName, labelPadding, nodeCenter, sealCheck, sealGap,
   sealSize, strikeEnds,
 } from './layout'
-import type { EdgeVariant, GraphEdge, GraphNode, Layout, PathCommand, Point } from './layout'
+import type { AndVariant, EdgeVariant, GraphEdge, GraphNode, Layout, PathCommand, Point } from './layout'
 import { conceptMeta, edgeMark, palette } from './exportStyle'
 import type { ExportOptions } from './exportStyle'
 
@@ -63,8 +63,10 @@ function conceptNode(node: GraphNode) {
     + `${nameFont ? `{${nameFont} ${name}}` : name}}; % ${node.id}`
 }
 
+const andStyle: Record<AndVariant, string> = { separation: ', separationand', 'random-oracle': ', romand', joint: '' }
+
 function andNode(node: GraphNode) {
-  const style = node.data.separation ? ', separationand' : node.data.randomOracle ? ', romand' : ''
+  const style = andStyle[andVariant(node.data)]
   return `  \\node[andnode${style}] at ${coordinate(nodeCenter(node))} {AND};`
 }
 
