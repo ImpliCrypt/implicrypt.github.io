@@ -7,9 +7,10 @@ import {
   displayedLabel, edgeVariant, layoutGraph, nodeCenter, showsSeal, showsStrike, strikeEnds, strikeLength,
 } from '../../src/layout'
 import type { Layout } from '../../src/layout'
+import { testConcept, testPaper } from '../records'
 import { allSettings } from '../views'
+import { viewOf } from './catalogViews'
 import { countCrossings, nodeBox, overlaps, pathPoints } from './geometry'
-import { viewOf } from './views'
 
 const fullView = visibleGraph(concepts, implications, allSettings)
 const separatedView = visibleGraph(concepts, implications, allSettings, separations)
@@ -60,12 +61,11 @@ describe('layoutGraph', () => {
   })
 
   it('marks random-oracle results on every edge and on the AND node', async () => {
-    const concept = (id: string) => ({ id, name: id, kind: 'primitive' as const, description: id })
-    const paper = { title: 'Paper', authors: ['Ada Lovelace'], year: 2000, url: 'https://example.org', locator: '§1' }
+    const paper = testPaper()
     const single = { id: 'a-to-c', premises: ['a'], conclusion: 'c', statement: 's', paper, model: 'random-oracle' as const }
     const joint = { ...single, id: 'a-and-b-to-c', premises: ['a', 'b'] }
     const { nodes, edges } = await layoutGraph({
-      concepts: ['a', 'b', 'c'].map(concept), implications: [single, joint], separations: [], context: new Set(),
+      concepts: ['a', 'b', 'c'].map((id) => testConcept(id)), implications: [single, joint], separations: [], context: new Set(),
     }, 'LR')
 
     const result = edges.find(({ id }) => id === single.id)!
@@ -80,14 +80,13 @@ describe('layoutGraph', () => {
   })
 
   it('marks machine-checked result arrows with a seal that keeps room even without label text', async () => {
-    const concept = (id: string) => ({ id, name: id, kind: 'primitive' as const, description: id })
-    const paper = { title: 'Paper', authors: ['Ada Lovelace'], year: 2000, url: 'https://example.org', locator: '§1' }
+    const paper = testPaper()
     const mechanization = { tool: 'EasyCrypt' as const, paper }
     const checked = { id: 'a-to-c', premises: ['a'], conclusion: 'c', statement: 's', paper, mechanization }
     const both = { ...checked, id: 'b-to-c', premises: ['b'], model: 'random-oracle' as const }
     const joint = { ...checked, id: 'a-and-b-to-c', premises: ['a', 'b'] }
     const { nodes, edges } = await layoutGraph({
-      concepts: ['a', 'b', 'c'].map(concept), implications: [checked, both, joint], separations: [], context: new Set(),
+      concepts: ['a', 'b', 'c'].map((id) => testConcept(id)), implications: [checked, both, joint], separations: [], context: new Set(),
     }, 'LR')
     const byId = (id: string) => edges.find((edge) => edge.id === id)!
 
@@ -235,13 +234,12 @@ describe('layoutGraph with separations', () => {
   })
 
   it('routes the premises of a joint separation through an AND node marked as a separation', async () => {
-    const concept = (conceptId: string) => ({ id: conceptId, name: conceptId, kind: 'primitive' as const, description: conceptId })
-    const paper = { title: 'Paper', authors: ['Ada Lovelace'], year: 2000, url: 'https://example.org', locator: '§1' }
+    const paper = testPaper()
     const joint: Separation = {
       id: 'a-and-b-not-to-c', premises: ['a', 'b'], conclusion: 'c', statement: 's', reduction: 'relativizing', paper,
     }
     const { nodes, edges } = await layoutGraph({
-      concepts: ['a', 'b', 'c'].map(concept), implications: [], separations: [joint], context: new Set(),
+      concepts: ['a', 'b', 'c'].map((id) => testConcept(id)), implications: [], separations: [joint], context: new Set(),
     }, 'LR')
     expect(nodes.find(({ id }) => id === `and:${joint.id}`)?.data).toMatchObject({ resultId: joint.id, separation: true })
     expect(edges.map(({ id, data }) => [id, data?.part, edgeVariant(data)]).sort()).toEqual([

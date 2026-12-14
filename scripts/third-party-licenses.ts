@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
 
-export const licensesFileName = 'third-party-licenses.txt'
+const licensesFileName = 'third-party-licenses.txt'
 
 interface BundledPackage {
   name: string

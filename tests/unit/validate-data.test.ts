@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { testConcept } from '../records'
 
 const run = promisify(execFile)
 const script = fileURLToPath(new URL('../../scripts/validate-data.ts', import.meta.url))
@@ -21,9 +22,7 @@ async function validate(directory?: string) {
   }
 }
 
-const concept = (id: string, extra: object = {}) => ({
-  id, name: id.toUpperCase(), kind: 'primitive', description: `Concept ${id}`, ...extra,
-})
+const concept = (id: string, extra: object = {}) => ({ ...testConcept(id), ...extra })
 
 const implication = (extra: object = {}) => ({
   id: 'owf-to-prg-hastad-1999',

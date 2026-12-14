@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import type { Result } from '../src/catalog'
+import { repositoryUrl } from '../src/repository.ts'
 import { dataDirectory, linkFields, resultDirectories } from './catalog-files.ts'
 
 // Checks that the paper and proof links in the catalog still respond. CI runs it on a schedule,
@@ -25,7 +26,7 @@ export interface CheckOptions {
   timeout?: number
 }
 
-const USER_AGENT = 'ImpliCrypt link checker (+https://github.com/ImpliCrypt/implicrypt.github.io)'
+const USER_AGENT = `ImpliCrypt link checker (+${repositoryUrl})`
 
 /** Maps each link in the catalog, without its fragment, to the record fields that use it. */
 export async function collectLinks(data: string): Promise<Map<string, string[]>> {
@@ -128,15 +129,19 @@ function table(entries: [string, LinkResult][], links: Map<string, string[]>): s
   return ['| Link | Result | Used in |', '| --- | --- | --- |', ...rows].join('\n')
 }
 
+/** How many links are broken, and the sentence that sums up the check for the log and the report. */
+function summarize(results: Map<string, LinkResult>) {
+  const statuses = [...results.values()].map(({ status }) => status)
+  const broken = statuses.filter((status) => status === 'broken').length
+  const unverified = statuses.filter((status) => status === 'unverified').length
+  return { broken, text: `Checked ${results.size} links: ${broken} broken, ${unverified} could not be verified.` }
+}
+
 export function formatReport(links: Map<string, string[]>, results: Map<string, LinkResult>): string {
   const entries = [...results].sort(([a], [b]) => a.localeCompare(b))
   const broken = entries.filter(([, result]) => result.status === 'broken')
   const unverified = entries.filter(([, result]) => result.status === 'unverified')
-  const lines = [
-    '## Paper links',
-    '',
-    `Checked ${results.size} links: ${broken.length} broken, ${unverified.length} could not be verified.`,
-  ]
+  const lines = ['## Paper links', '', summarize(results).text]
   if (broken.length) {
     lines.push('', '### Broken', '', 'Replace each link with a working copy of the same paper or proof.', '', table(broken, links))
   }
@@ -158,14 +163,13 @@ async function main() {
   const links = await collectLinks(dataDirectory(positionals[0]))
   const results = await checkLinks(links.keys())
 
-  const broken = [...results.values()].filter(({ status }) => status === 'broken').length
+  const { broken, text } = summarize(results)
   for (const [url, { status, detail }] of [...results].sort(([a], [b]) => a.localeCompare(b))) {
     if (status === 'ok') continue
     console.log(`${status === 'broken' ? 'BROKEN' : 'UNVERIFIED'} ${url} (${detail})`)
     for (const location of links.get(url) ?? []) console.log(`  ${location}`)
   }
-  const unverified = [...results.values()].filter(({ status }) => status === 'unverified').length
-  console.log(`Checked ${results.size} links: ${broken} broken, ${unverified} could not be verified.`)
+  console.log(text)
 
   const report = formatReport(links, results)
   if (values.report) await writeFile(values.report, report)

@@ -6,7 +6,7 @@ import { layoutToTikz, tikzPath } from '../../src/exportTikz'
 import { visibleGraph } from '../../src/graph'
 import { layoutGraph } from '../../src/layout'
 import { allSettings } from '../views'
-import { viewOf } from './views'
+import { viewOf } from './catalogViews'
 
 const shareUrl = 'https://implicrypt.example/#/graph?labels=1'
 

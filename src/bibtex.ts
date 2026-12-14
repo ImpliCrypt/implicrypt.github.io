@@ -8,7 +8,7 @@ export { bibtexEntry, citationKey, paperDoi }
  * Short description of a result for comments, such as `DDH + UOWHF → IND-CCA2 PKE`, or `OWF ↛ CRHF` for a
  * separation.
  */
-export function resultSummary(result: Result) {
+function resultSummary(result: Result) {
   return `${result.premises.map(conceptName).join(' + ')} ${isSeparation(result) ? '↛' : '→'} ${conceptName(result.conclusion)}`
 }
 

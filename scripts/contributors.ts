@@ -23,7 +23,7 @@ export interface FetchOptions {
   timeout?: number
 }
 
-export const moduleId = 'virtual:contributors'
+const moduleId = 'virtual:contributors'
 const resolvedModuleId = `\0${moduleId}`
 const pageSize = 100
 const recentCount = 8

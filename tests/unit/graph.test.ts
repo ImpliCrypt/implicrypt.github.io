@@ -2,14 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   concepts as catalogConcepts, implications as catalogImplications, separations as catalogSeparations,
 } from '../../src/catalog'
-import type { Concept, ConceptKind, Implication, Separation } from '../../src/catalog'
+import type { ConceptKind, Implication, Separation } from '../../src/catalog'
 import { visibleGraph } from '../../src/graph'
 import type { GraphView, ViewSettings } from '../../src/graph'
+import { testConcept as concept, testPaper } from '../records'
 import { allSettings } from '../views'
-
-function concept(id: string, kind: ConceptKind = 'primitive'): Concept {
-  return { id, name: id.toUpperCase(), kind, description: `Concept ${id}` }
-}
 
 function implication(premises: string[], conclusion: string): Implication {
   return {
@@ -17,7 +14,7 @@ function implication(premises: string[], conclusion: string): Implication {
     premises,
     conclusion,
     statement: `${premises.join(' and ')} imply ${conclusion}`,
-    paper: { title: 'Paper', authors: ['Ada Lovelace'], year: 2000, url: 'https://example.org', locator: 'Theorem 1' },
+    paper: testPaper(),
   }
 }
 
@@ -28,7 +25,7 @@ function separation(premises: string[], conclusion: string): Separation {
     conclusion,
     statement: `${premises.join(' and ')} do not imply ${conclusion}`,
     reduction: 'fully-black-box',
-    paper: { title: 'Paper', authors: ['Ada Lovelace'], year: 2000, url: 'https://example.org', locator: 'Theorem 2' },
+    paper: testPaper({ locator: 'Theorem 2' }),
   }
 }
 
