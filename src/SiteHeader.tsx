@@ -5,8 +5,6 @@ import { repositoryUrl } from './repository'
 import { useThemePreference } from './theme'
 import type { ThemePreference } from './theme'
 
-export { repositoryUrl }
-
 const themeOptions: { value: ThemePreference; label: string; Icon: LucideIcon }[] = [
   { value: 'system', label: 'System theme', Icon: Monitor },
   { value: 'light', label: 'Light theme', Icon: Sun },
@@ -41,7 +39,10 @@ function LogoMark() {
   )
 }
 
-export function SiteHeader({ current }: { current: 'home' | 'graph' | 'suggest' | 'about' }) {
+/** The pages the header links to. */
+export type SitePage = 'home' | 'graph' | 'suggest' | 'about'
+
+export function SiteHeader({ current }: { current: SitePage }) {
   return (
     <header className="site-header" data-page={current}>
       <div className="header-inner">

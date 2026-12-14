@@ -4,15 +4,16 @@ import { flushSync } from 'react-dom'
 import { Copy, Download, ExternalLink, Plus, X } from 'lucide-react'
 import { useSearchParams } from 'react-router'
 import {
-  citationLabel, conceptById, conceptName, implicationById, reductionLabel, separationById,
+  citationLabel, conceptById, conceptName, implicationById, reductionLabel, resultById, separationById,
 } from './catalog'
 import type { ReductionClass, Result } from './catalog'
+import { CopyButton, copyText, downloadText } from './clipboard'
 import { ConceptCombobox } from './ConceptCombobox'
-import { CopyButton, downloadText } from './ExportMenu'
 import { ExternalAnchor } from './ExternalAnchor'
 import { InPageLink } from './InPageLink'
+import { PageShell } from './Page'
 import { proofTools, reductionClasses } from './recordRules'
-import { SiteHeader, repositoryUrl } from './SiteHeader'
+import { contributionGuideUrl } from './repository'
 import {
   buildRecord, changedFields, draftFromResult, draftId, draftIssues, editResultUrl, emptyDraft, newResultUrl,
   recordJson, recordPath, relationOf,
@@ -40,6 +41,32 @@ const reductionHints: Record<ReductionClass, string> = {
   relativizing: 'An oracle makes the premise hold and the conclusion fail, which rules out every relativizing proof.',
 }
 
+/** The error of a control, which the control names in `aria-describedby` as `<id>-error`. */
+function FieldError({ id, error }: { id: string; error: string }) {
+  return <p className="field-error" id={`${id}-error`}><span className="sr-only">Error:</span> {error}</p>
+}
+
+/** A checkbox with a hint below it. */
+function CheckField({ hintId, hint, checked, onChange, children }: {
+  hintId: string
+  hint: ReactNode
+  checked: boolean
+  onChange: (checked: boolean) => void
+  /** The label. */
+  children: ReactNode
+}) {
+  return (
+    <div className="form-field">
+      <label className="check-field">
+        <input type="checkbox" checked={checked} aria-describedby={hintId}
+          onChange={(event) => onChange(event.target.checked)} />
+        {children}
+      </label>
+      <p className="field-hint" id={hintId}>{hint}</p>
+    </div>
+  )
+}
+
 function Field({ id, label, hint, error, optional, className, onBlur, children }: {
   id: string
   label: ReactNode
@@ -58,7 +85,7 @@ function Field({ id, label, hint, error, optional, className, onBlur, children }
         {label}{optional && <span className="optional"> (optional)</span>}
       </label>
       {hint && <p className="field-hint" id={hintId}>{hint}</p>}
-      {error && <p className="field-error" id={errorId}><span className="sr-only">Error:</span> {error}</p>}
+      {error && <FieldError id={id} error={error} />}
       {children({
         id,
         'aria-invalid': error ? true : undefined,
@@ -178,6 +205,10 @@ function SuggestForm({ original }: { original?: Result }) {
       : { ...current, mechanization: { ...current.mechanization, paper: { ...current.mechanization.paper, [key]: value } } })
   }
 
+  function setMechanization(change: Partial<ResultDraft['mechanization']>) {
+    update((current) => ({ ...current, mechanization: { ...current.mechanization, ...change } }))
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const version = ++submissionVersion.current
@@ -198,12 +229,8 @@ function SuggestForm({ original }: { original?: Result }) {
       return
     }
     const url = original ? editResultUrl(original.id, relationOf(original)) : link.url
-    try {
-      await navigator.clipboard.writeText(json)
-      if (version === submissionVersion.current) setOutcome({ type: 'copied', url })
-    } catch {
-      if (version === submissionVersion.current) setOutcome({ type: 'copy-failed', url })
-    }
+    const copied = await copyText(json)
+    if (version === submissionVersion.current) setOutcome({ type: copied ? 'copied' : 'copy-failed', url })
   }
 
   const single = draft.premises.length === 1
@@ -262,7 +289,7 @@ function SuggestForm({ original }: { original?: Result }) {
                 const label = single ? 'Premise' : `Premise ${index + 1}`
                 return (
                   <li key={index} className={error ? 'has-error' : undefined}>
-                    {error && <p className="field-error" id={`${id}-error`}><span className="sr-only">Error:</span> {error}</p>}
+                    {error && <FieldError id={id} error={error} />}
                     <div className="premise-row">
                       <label className="sr-only" htmlFor={id}>{label}</label>
                       <ConceptCombobox id={id} value={premise} onChange={(value) => setPremise(index, value)} onBlur={onBlur}
@@ -292,7 +319,7 @@ function SuggestForm({ original }: { original?: Result }) {
           </Field>
           <p className="field-hint concept-missing">
             Concept missing? Add it by hand, following the{' '}
-            <ExternalAnchor href={`${repositoryUrl}/blob/main/CONTRIBUTING.md#adding-a-concept`}>guide to adding a concept</ExternalAnchor>.
+            <ExternalAnchor href={`${contributionGuideUrl}#adding-a-concept`}>guide to adding a concept</ExternalAnchor>.
           </p>
 
           <Field {...field('statement')} label="Statement" hint={separation
@@ -317,16 +344,11 @@ function SuggestForm({ original }: { original?: Result }) {
               )}
             </Field>
           ) : (
-            <div className="form-field">
-              <label className="check-field">
-                <input type="checkbox" checked={draft.randomOracle} aria-describedby="suggest-model-hint"
-                  onChange={(event) => update((current) => ({ ...current, randomOracle: event.target.checked }))} />
-                The proof uses the random oracle model
-              </label>
-              <p className="field-hint" id="suggest-model-hint">
-                Leave it out of the statement. The graph marks the result with a ROM badge.
-              </p>
-            </div>
+            <CheckField hintId="suggest-model-hint" checked={draft.randomOracle}
+              hint="Leave it out of the statement. The graph marks the result with a ROM badge."
+              onChange={(randomOracle) => update((current) => ({ ...current, randomOracle }))}>
+              The proof uses the random oracle model
+            </CheckField>
           )}
 
           <Field {...field('id')} label="Record ID" hint={renamed
@@ -348,23 +370,17 @@ function SuggestForm({ original }: { original?: Result }) {
 
         {!separation && <section className="form-section" aria-labelledby="suggest-section-mechanization">
           <h2 id="suggest-section-mechanization">Machine-checked proof <span className="optional">(optional)</span></h2>
-          <div className="form-field">
-            <label className="check-field">
-              <input type="checkbox" checked={draft.machineChecked} aria-describedby="suggest-mechanization-hint"
-                onChange={(event) => update((current) => ({ ...current, machineChecked: event.target.checked }))} />
-              A peer-reviewed paper proves this result in a proof assistant
-            </label>
-            <p className="field-hint" id="suggest-mechanization-hint">
-              Only when the formal theorem has the same premises, security notion and model.
-            </p>
-          </div>
+          <CheckField hintId="suggest-mechanization-hint" checked={draft.machineChecked}
+            hint="Only when the formal theorem has the same premises, security notion and model."
+            onChange={(machineChecked) => update((current) => ({ ...current, machineChecked }))}>
+            A peer-reviewed paper proves this result in a proof assistant
+          </CheckField>
           {draft.machineChecked && (
             <>
               <Field {...field('mechanization.tool')} label="Proof assistant">
                 {(control) => (
-                  <select {...control} value={draft.mechanization.tool} onChange={(event) => update((current) => ({
-                    ...current, mechanization: { ...current.mechanization, tool: event.target.value as typeof current.mechanization.tool },
-                  }))}>
+                  <select {...control} value={draft.mechanization.tool}
+                    onChange={(event) => setMechanization({ tool: event.target.value as ResultDraft['mechanization']['tool'] })}>
                     <option value="">Choose a proof assistant</option>
                     {proofTools.map((tool) => <option key={tool} value={tool}>{tool}</option>)}
                   </select>
@@ -377,18 +393,14 @@ function SuggestForm({ original }: { original?: Result }) {
                 hint="A link to the proof scripts, such as a GitHub repository.">
                 {(control) => (
                   <input type="url" spellCheck={false} {...control} value={draft.mechanization.artifact}
-                    onChange={(event) => update((current) => ({
-                      ...current, mechanization: { ...current.mechanization, artifact: event.target.value },
-                    }))} />
+                    onChange={(event) => setMechanization({ artifact: event.target.value })} />
                 )}
               </Field>
               <Field {...field('mechanization.scope')} label="Scope" optional
                 hint="Restrictions of the formal theorem, such as message length, admitted axioms or an abstract instantiation.">
                 {(control) => (
                   <textarea rows={3} {...control} value={draft.mechanization.scope}
-                    onChange={(event) => update((current) => ({
-                      ...current, mechanization: { ...current.mechanization, scope: event.target.value },
-                    }))} />
+                    onChange={(event) => setMechanization({ scope: event.target.value })} />
                 )}
               </Field>
             </>
@@ -467,47 +479,36 @@ function fromTo(result: Result) {
 export function SuggestPage() {
   const [params] = useSearchParams()
   const editId = params.get('edit')
-  const original = editId ? implicationById.get(editId) ?? separationById.get(editId) : undefined
+  const original = editId ? resultById(editId) : undefined
   const title = original ? 'Suggest a correction' : 'Suggest a result'
 
-  useEffect(() => {
-    const previous = document.title
-    document.title = `${title} · ImpliCrypt`
-    return () => { document.title = previous }
-  }, [title])
-
   return (
-    <div className="app">
-      <InPageLink className="skip-link" target="suggest-content">Skip to content</InPageLink>
-      <SiteHeader current="suggest" />
-
-      <main className="about suggest" id="suggest-content" tabIndex={-1}>
-        <header className="page-intro">
-          <h1>{title}</h1>
-          {original ? (
-            <p className="lead">
-              Correct the {relationOf(original)} {fromTo(original)} ({citationLabel(original)}). Edit the fields, then
-              copy the JSON into the file on GitHub to propose the change. Reviewers check it against the cited proof.
-            </p>
-          ) : (
-            <p className="lead">
-              Describe a proven implication between concepts in the catalog, or a separation that rules one out. The
-              form checks each field, writes the JSON record and opens it on GitHub, ready for a pull request.
-              Reviewers check the claim against the cited proof.
-            </p>
-          )}
-          <p>GitHub asks you to fork the repository if you cannot write to it.</p>
-          <div className="contribute-links">
-            <ExternalAnchor href={`${repositoryUrl}/blob/main/CONTRIBUTING.md`}>Contribution guide</ExternalAnchor>
-          </div>
-        </header>
-        {editId && !original && (
-          <p className="suggest-notice" role="status">
-            No result has the ID <code>{editId}</code>. You can suggest a new result instead.
+    <PageShell current="suggest" title={title} contentId="suggest-content" className="about suggest">
+      <header className="page-intro">
+        <h1>{title}</h1>
+        {original ? (
+          <p className="lead">
+            Correct the {relationOf(original)} {fromTo(original)} ({citationLabel(original)}). Edit the fields, then
+            copy the JSON into the file on GitHub to propose the change. Reviewers check it against the cited proof.
+          </p>
+        ) : (
+          <p className="lead">
+            Describe a proven implication between concepts in the catalog, or a separation that rules one out. The
+            form checks each field, writes the JSON record and opens it on GitHub, ready for a pull request.
+            Reviewers check the claim against the cited proof.
           </p>
         )}
-        <SuggestForm key={original?.id ?? 'new'} original={original} />
-      </main>
-    </div>
+        <p>GitHub asks you to fork the repository if you cannot write to it.</p>
+        <div className="contribute-links">
+          <ExternalAnchor href={contributionGuideUrl}>Contribution guide</ExternalAnchor>
+        </div>
+      </header>
+      {editId && !original && (
+        <p className="suggest-notice" role="status">
+          No result has the ID <code>{editId}</code>. You can suggest a new result instead.
+        </p>
+      )}
+      <SuggestForm key={original?.id ?? 'new'} original={original} />
+    </PageShell>
   )
 }

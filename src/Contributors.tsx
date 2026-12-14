@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { ExternalAnchor } from './ExternalAnchor'
-import { JointResult } from './JointResult'
+import { JointResultFigure } from './JointResult'
 import { repositoryUrl } from './repository'
 
 /** Who has contributed to the repository, as `scripts/contributors.ts` summarizes it at build time. */
@@ -52,16 +52,15 @@ export function Contributors({ summary, papers, children }: {
         </div>
       </div>
 
-      <figure className="hero-graph contributors-graph">
-        <JointResult
-          premises={[
-            { key: 'contributors', kind: 'assumption', ...(people ?? { acronym: 'Contributors' }) },
-            { key: 'papers', kind: 'assumption', ...cited },
-          ]}
-          conclusion={{ key: 'implicrypt', kind: 'primitive', acronym: 'ImpliCrypt' }}
-        />
-        <figcaption><span className="hero-graph-claim">{claim}</span></figcaption>
-      </figure>
+      <JointResultFigure
+        className="contributors-graph"
+        premises={[
+          { key: 'contributors', kind: 'assumption', ...(people ?? { acronym: 'Contributors' }) },
+          { key: 'papers', kind: 'assumption', ...cited },
+        ]}
+        conclusion={{ key: 'implicrypt', kind: 'primitive', acronym: 'ImpliCrypt' }}
+        claim={claim}
+      />
     </div>
   )
 }

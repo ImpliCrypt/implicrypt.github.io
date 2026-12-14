@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import {
   ArrowDown, ArrowRight, Atom, ChevronDown, ChevronRight, Copy, Crosshair, FilePlus2, GitFork, PencilLine, Search,
   SlidersHorizontal, X,
@@ -7,7 +7,7 @@ import {
 import { Link } from 'react-router'
 import {
   citationLabel, conceptById, conceptKinds, conceptName, concepts, implicationById, implications, isMachineChecked,
-  isQuantumBroken, isRandomOracle, isSeparation, kindLabel, reductionLabel, separationById, separations,
+  isQuantumBroken, isRandomOracle, isSeparation, kindLabel, reductionLabel, resultById, separationById, separations,
 } from './catalog'
 import type { Concept, ConceptKind, Paper, ReductionClass, Result } from './catalog'
 import { KindMark } from './ConceptCard'
@@ -19,14 +19,17 @@ import { layoutGraph } from './layout'
 import type { Layout } from './layout'
 import { GraphCanvas } from './GraphCanvas'
 import { InPageLink } from './InPageLink'
-import { closeMenuOnEscape } from './menu'
+import { mediaMatches, subscribeMedia } from './media'
+import { DetailsMenu } from './menu'
+import { useDocumentTitle } from './Page'
 import { SealIcon } from './Seal'
 import { SiteHeader } from './SiteHeader'
 import { StrikeIcon } from './Strike'
 import type { Selection } from './GraphCanvas'
 import { shareUrl, useViewState } from './viewState'
 import { resultBibtex } from './bibtex'
-import { CopyButton, ExportMenu } from './ExportMenu'
+import { CopyButton } from './clipboard'
+import { ExportMenu } from './ExportMenu'
 import type { ViewState } from './viewState'
 
 const emptyLayout: Layout = { nodes: [], edges: [] }
@@ -61,13 +64,11 @@ function useGraphLayout(graph: GraphView, orientation: Orientation, edgeLabels: 
 const narrowViewport = '(max-width: 700px)'
 
 function subscribeToViewport(update: () => void) {
-  const media = window.matchMedia(narrowViewport)
-  media.addEventListener('change', update)
-  return () => media.removeEventListener('change', update)
+  return subscribeMedia(narrowViewport, update)
 }
 
 function viewportOrientation(): Orientation {
-  return window.matchMedia(narrowViewport).matches ? 'TB' : 'LR'
+  return mediaMatches(narrowViewport) ? 'TB' : 'LR'
 }
 
 const depthOptions = [1, 2, 3, Infinity] as const
@@ -81,20 +82,34 @@ function RomMark() {
   return <span className="rom-mark">ROM</span>
 }
 
+/** A highlighted note in the details: an icon, then a short title and an explanation. */
+function ModelNote({ className, icon, title, children }: {
+  className?: string
+  icon: ReactNode
+  title: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <div className={className ? `model-note ${className}` : 'model-note'}>
+      {icon}
+      <p><strong>{title}</strong> {children}</p>
+    </div>
+  )
+}
+
 /** States whether a quantum computer breaks an assumption. Primitives carry no status and show nothing. */
 function QuantumNote({ concept }: { concept: Concept }) {
   if (!concept.quantum) return null
   const broken = isQuantumBroken(concept)
-  return (
-    <div className={`model-note quantum-note${broken ? '' : ' is-neutral'}`}>
-      <Atom size={16} aria-hidden="true" />
-      {broken ? (
-        <p><strong>Broken by quantum computers.</strong> Shor's algorithm solves this problem in polynomial time,
-          so results that rely on it are not post-quantum.</p>
-      ) : (
-        <p><strong>Believed post-quantum.</strong> No efficient quantum attack is known.</p>
-      )}
-    </div>
+  const icon = <Atom size={16} aria-hidden="true" />
+  return broken ? (
+    <ModelNote className="quantum-note" icon={icon} title="Broken by quantum computers.">
+      Shor's algorithm solves this problem in polynomial time, so results that rely on it are not post-quantum.
+    </ModelNote>
+  ) : (
+    <ModelNote className="quantum-note is-neutral" icon={icon} title="Believed post-quantum.">
+      No efficient quantum attack is known.
+    </ModelNote>
   )
 }
 
@@ -153,10 +168,9 @@ const reductionNotes: Record<ReductionClass, ReactNode> = {
 
 function SeparationNote({ reduction }: { reduction: ReductionClass }) {
   return (
-    <div className="model-note separation-note">
-      <StrikeIcon />
-      <p><strong>{reductionLabel(reduction)} separation.</strong> {reductionNotes[reduction]}</p>
-    </div>
+    <ModelNote className="separation-note" icon={<StrikeIcon />} title={`${reductionLabel(reduction)} separation.`}>
+      {reductionNotes[reduction]}
+    </ModelNote>
   )
 }
 
@@ -172,6 +186,33 @@ function relationNote(result: Result) {
     + (isMachineChecked(result) ? ' · Machine-checked' : '')
 }
 
+/** A titled list of buttons that each open a concept or result, marked with a chevron. */
+function ButtonList<T>({ className, heading, items, itemKey, buttonClassName, onOpen, children }: {
+  className: string
+  heading: string
+  items: T[]
+  itemKey: (item: T) => string
+  buttonClassName?: string
+  onOpen: (item: T) => void
+  /** The text of the button for an item. */
+  children: (item: T) => ReactNode
+}) {
+  return (
+    <section className={className}>
+      <h4>{heading}</h4>
+      <ul>
+        {items.map((item) => (
+          <li key={itemKey(item)}>
+            <button type="button" className={buttonClassName} onClick={() => onOpen(item)}>
+              {children(item)}<ChevronRight size={16} aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 /** The results that lead into a concept, by their premises, or out of it, by their conclusion. */
 function RelationList({ title, results, side, onOpen }: {
   title: string
@@ -182,46 +223,61 @@ function RelationList({ title, results, side, onOpen }: {
   if (!results.length) return null
 
   return (
-    <section className="relations">
-      <h4>{title}</h4>
-      <ul>
-        {results.map((result) => (
-          <li key={result.id}>
-            <button type="button" className="relation" onClick={() => onOpen(result)}>
-              <span>
-                <span className="relation-name">
-                  {side === 'premises' ? result.premises.map(conceptName).join(' + ') : conceptName(result.conclusion)}
-                </span>
-                <small>{relationNote(result)}</small>
-              </span>
-              <ChevronRight size={16} aria-hidden="true" />
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <ButtonList className="relations" heading={title} items={results} itemKey={(result) => result.id}
+      buttonClassName="relation" onOpen={onOpen}>
+      {(result) => (
+        <span>
+          <span className="relation-name">
+            {side === 'premises' ? result.premises.map(conceptName).join(' + ') : conceptName(result.conclusion)}
+          </span>
+          <small>{relationNote(result)}</small>
+        </span>
+      )}
+    </ButtonList>
   )
 }
 
-/** The buttons that select each premise of a result. */
-function PremiseList({ heading, premises, onSelect }: {
-  heading: string
-  premises: string[]
-  onSelect: (id: string) => void
+/** The details of an implication or a separation: its claim, premises, proof and any machine-checked proof. */
+function ResultDetails({ result, titleRef, onSelectConcept }: {
+  result: Result
+  titleRef: Ref<HTMLHeadingElement>
+  onSelectConcept: (id: string) => void
 }) {
+  const separation = isSeparation(result)
+  const mechanization = separation ? undefined : result.mechanization
+  const single = result.premises.length === 1
   return (
-    <section className="premises">
-      <h4>{heading}</h4>
-      <ul>
-        {premises.map((id) => (
-          <li key={id}>
-            <button type="button" onClick={() => onSelect(id)}>
-              {conceptName(id)}<ChevronRight size={16} aria-hidden="true" />
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <article>
+      <div className="detail-kind">
+        {separation ? <><StrikeIcon /> Separation</> : <><GitFork size={16} aria-hidden="true" /> Implication</>}
+      </div>
+      <h3 className="detail-title" ref={titleRef} tabIndex={-1}>{conceptName(result.conclusion)}</h3>
+      {separation ? <SeparationNote reduction={result.reduction} /> : isRandomOracle(result) && (
+        <ModelNote icon={<RomMark />} title="Random oracle model.">
+          The proof treats a hash function as a truly random function, so it is a heuristic argument for any concrete
+          hash.
+        </ModelNote>
+      )}
+      <p>{result.statement}</p>
+      <ButtonList className="premises" items={result.premises} itemKey={(id) => id} onOpen={onSelectConcept}
+        heading={single ? 'Premise' : separation ? 'Premises, even together' : 'Required together'}>
+        {conceptName}
+      </ButtonList>
+      <PaperReference heading={separation ? 'Separation reference' : 'Proof reference'} paper={result.paper}>
+        <CopyButton className="citation-copy" text={() => resultBibtex(result)} copiedLabel="BibTeX copied">
+          <Copy size={16} aria-hidden="true" /> Copy BibTeX
+        </CopyButton>
+      </PaperReference>
+      {mechanization && (
+        <PaperReference className="mechanization" heading={<><SealIcon /> Machine-checked proof</>}
+          intro={`Verified in ${mechanization.tool}`} paper={mechanization.paper} note={mechanization.scope}>
+          {mechanization.artifact && (
+            <ExternalAnchor href={mechanization.artifact} iconSize={16}>View formal proof</ExternalAnchor>
+          )}
+        </PaperReference>
+      )}
+      <SuggestCorrection id={result.id} />
+    </article>
   )
 }
 
@@ -234,8 +290,6 @@ export function GraphPage() {
   } = view
   const automaticOrientation = useSyncExternalStore(subscribeToViewport, viewportOrientation)
   const orientation = view.orientation ?? automaticOrientation
-  const viewMenu = useRef<HTMLDetailsElement>(null)
-  const exportMenu = useRef<HTMLDetailsElement>(null)
   const conceptSearch = useRef<HTMLInputElement>(null)
   const browseButton = useRef<HTMLButtonElement>(null)
   const detailsHeading = useRef<HTMLHeadingElement>(null)
@@ -259,7 +313,6 @@ export function GraphPage() {
   const selectedConcept = selection?.type === 'concept' ? conceptById.get(selection.id) : undefined
   const selectedResult = selection?.type === 'result' ? implicationById.get(selection.id) : undefined
   const selectedSeparation = selection?.type === 'separation' ? separationById.get(selection.id) : undefined
-  const mechanization = selectedResult?.mechanization
   const focusedConcept = focusId ? conceptById.get(focusId) : undefined
   useEffect(() => {
     if (detailsContent.current) detailsContent.current.scrollTop = 0
@@ -269,21 +322,7 @@ export function GraphPage() {
     }
   }, [selection])
 
-  useEffect(() => {
-    function dismissMenus(event: PointerEvent) {
-      for (const menu of [viewMenu.current, exportMenu.current]) {
-        if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false
-      }
-    }
-    document.addEventListener('pointerdown', dismissMenus)
-    return () => document.removeEventListener('pointerdown', dismissMenus)
-  }, [])
-
-  useEffect(() => {
-    const previous = document.title
-    document.title = 'Graph · ImpliCrypt'
-    return () => { document.title = previous }
-  }, [])
+  useDocumentTitle('Graph')
 
   // A selection that leaves the visible graph closes, so the details always describe something on the canvas.
   useEffect(() => {
@@ -293,6 +332,13 @@ export function GraphPage() {
     if (!visible) updateView({ selection: null })
   }, [graph, selection, updateView])
 
+  /** The shown kinds, together with the kinds of the given concepts. Unchanged when it shows them already. */
+  function kindsShowing(ids: string[]) {
+    const next = new Set(kinds)
+    for (const id of ids) next.add(conceptById.get(id)!.kind)
+    return next.size === kinds.size ? kinds : next
+  }
+
   /** Selects a concept or result and adjusts the display settings so the graph shows it. */
   function select(next: Selection, moveFocusToDetails = false) {
     focusDetails.current = moveFocusToDetails
@@ -301,19 +347,18 @@ export function GraphPage() {
       updateView({
         selection: next,
         focusId: next.id,
-        kinds: kinds.has(concept.kind) ? kinds : new Set([...kinds, concept.kind]),
+        kinds: kindsShowing([concept.id]),
         quantumBroken: quantumBroken || isQuantumBroken(concept),
       })
       return
     }
 
-    const result: Result = next.type === 'separation' ? separationById.get(next.id)! : implicationById.get(next.id)!
+    const result = resultById(next.id)!
     const separation = isSeparation(result)
-    const nextKinds = new Set(kinds)
-    for (const id of [...result.premises, result.conclusion]) nextKinds.add(conceptById.get(id)!.kind)
+    const nextKinds = kindsShowing([...result.premises, result.conclusion])
     const changes: Partial<ViewState> = {
       selection: next,
-      kinds: nextKinds.size === kinds.size ? kinds : nextKinds,
+      kinds: nextKinds,
       randomOracle: randomOracle || (!separation && isRandomOracle(result)),
       quantumBroken: quantumBroken
         || [...result.premises, result.conclusion].some((id) => isQuantumBroken(conceptById.get(id)!)),
@@ -348,19 +393,17 @@ export function GraphPage() {
     select({ type: 'concept', id })
   }
 
+  /** Changes which concepts the graph shows, and leaves focus when the focused concept is hidden. */
+  function updateShownConcepts(changes: Pick<ViewState, 'kinds'> | Pick<ViewState, 'quantumBroken'>) {
+    const hidesFocus = focusedConcept && !conceptVisible(focusedConcept, { kinds, quantumBroken, ...changes })
+    updateView(hidesFocus ? { ...changes, focusId: undefined, mode: 'all' } : changes)
+  }
+
   function toggleKind(kind: ConceptKind) {
     const next = new Set(kinds)
     if (next.has(kind)) next.delete(kind)
     else next.add(kind)
-    updateView(focusedConcept && !next.has(focusedConcept.kind)
-      ? { kinds: next, focusId: undefined, mode: 'all' }
-      : { kinds: next })
-  }
-
-  function toggleQuantumBroken(show: boolean) {
-    updateView(!show && focusedConcept && isQuantumBroken(focusedConcept)
-      ? { quantumBroken: show, focusId: undefined, mode: 'all' }
-      : { quantumBroken: show })
+    updateShownConcepts({ kinds: next })
   }
 
   return (
@@ -454,50 +497,46 @@ export function GraphPage() {
               </div>
 
               <div className="bar-menus">
-                <ExportMenu menuRef={exportMenu} layout={layout} layoutReady={layoutStatus === 'ready'}
+                <ExportMenu layout={layout} layoutReady={layoutStatus === 'ready'}
                   results={viewResults} edgeLabels={edgeLabels} focusId={activeFocus} shareUrl={shareUrl(view)} />
-                <details className="view-menu" ref={viewMenu} onKeyDown={closeMenuOnEscape}>
-                  <summary className="view-toggle">
-                    <SlidersHorizontal size={16} aria-hidden="true" /> <span className="menu-label">Display</span> <ChevronDown size={16} aria-hidden="true" />
-                  </summary>
-                  <div className="view-popover display-popover">
-                    <fieldset>
-                      <legend>Show</legend>
-                      {conceptKinds.map((kind) => (
-                        <label className="check-field" key={kind}>
-                          <input type="checkbox" checked={kinds.has(kind)} onChange={() => toggleKind(kind)} />
-                          {kindLabel(kind, true)}
-                        </label>
-                      ))}
-                      <label className="check-field">
-                        <input type="checkbox" checked={randomOracle}
-                          onChange={(event) => updateView({ randomOracle: event.target.checked })} />
-                        Random oracle results
+                <DetailsMenu icon={<SlidersHorizontal size={16} aria-hidden="true" />} label="Display"
+                  popoverClassName="display-popover">
+                  <fieldset>
+                    <legend>Show</legend>
+                    {conceptKinds.map((kind) => (
+                      <label className="check-field" key={kind}>
+                        <input type="checkbox" checked={kinds.has(kind)} onChange={() => toggleKind(kind)} />
+                        {kindLabel(kind, true)}
                       </label>
-                      <label className="check-field">
-                        <input type="checkbox" checked={showSeparations}
-                          onChange={(event) => updateView({ separations: event.target.checked })} />
-                        Separations
-                      </label>
-                      <label className="check-field">
-                        <input type="checkbox" checked={quantumBroken}
-                          onChange={(event) => toggleQuantumBroken(event.target.checked)} />
-                        Quantum-vulnerable assumptions
-                      </label>
-                      <label className="check-field">
-                        <input type="checkbox" checked={edgeLabels} onChange={(event) => updateView({ edgeLabels: event.target.checked })} />
-                        Citation labels
-                      </label>
-                    </fieldset>
-                    <fieldset>
-                      <legend>Layout</legend>
-                      <div className="segmented">
-                        <button type="button" aria-pressed={orientation === 'LR'} onClick={() => updateView({ orientation: 'LR' })}>Horizontal</button>
-                        <button type="button" aria-pressed={orientation === 'TB'} onClick={() => updateView({ orientation: 'TB' })}>Vertical</button>
-                      </div>
-                    </fieldset>
-                  </div>
-                </details>
+                    ))}
+                    <label className="check-field">
+                      <input type="checkbox" checked={randomOracle}
+                        onChange={(event) => updateView({ randomOracle: event.target.checked })} />
+                      Random oracle results
+                    </label>
+                    <label className="check-field">
+                      <input type="checkbox" checked={showSeparations}
+                        onChange={(event) => updateView({ separations: event.target.checked })} />
+                      Separations
+                    </label>
+                    <label className="check-field">
+                      <input type="checkbox" checked={quantumBroken}
+                        onChange={(event) => updateShownConcepts({ quantumBroken: event.target.checked })} />
+                      Quantum-vulnerable assumptions
+                    </label>
+                    <label className="check-field">
+                      <input type="checkbox" checked={edgeLabels} onChange={(event) => updateView({ edgeLabels: event.target.checked })} />
+                      Citation labels
+                    </label>
+                  </fieldset>
+                  <fieldset>
+                    <legend>Layout</legend>
+                    <div className="segmented">
+                      <button type="button" aria-pressed={orientation === 'LR'} onClick={() => updateView({ orientation: 'LR' })}>Horizontal</button>
+                      <button type="button" aria-pressed={orientation === 'TB'} onClick={() => updateView({ orientation: 'TB' })}>Vertical</button>
+                    </div>
+                  </fieldset>
+                </DetailsMenu>
               </div>
             </div>
 
@@ -579,51 +618,13 @@ export function GraphPage() {
               )}
 
               {selectedResult && (
-                <article>
-                  <div className="detail-kind"><GitFork size={16} aria-hidden="true" /> Implication</div>
-                  <h3 className="detail-title" ref={detailTitle} tabIndex={-1}>{conceptName(selectedResult.conclusion)}</h3>
-                  {isRandomOracle(selectedResult) && (
-                    <div className="model-note">
-                      <RomMark />
-                      <p><strong>Random oracle model.</strong> The proof treats a hash function as a truly random
-                        function, so it is a heuristic argument for any concrete hash.</p>
-                    </div>
-                  )}
-                  <p>{selectedResult.statement}</p>
-                  <PremiseList heading={selectedResult.premises.length === 1 ? 'Premise' : 'Required together'}
-                    premises={selectedResult.premises} onSelect={(id) => select({ type: 'concept', id }, true)} />
-                  <PaperReference heading="Proof reference" paper={selectedResult.paper}>
-                    <CopyButton className="citation-copy" text={() => resultBibtex(selectedResult)} copiedLabel="BibTeX copied">
-                      <Copy size={16} aria-hidden="true" /> Copy BibTeX
-                    </CopyButton>
-                  </PaperReference>
-                  {mechanization && (
-                    <PaperReference className="mechanization" heading={<><SealIcon /> Machine-checked proof</>}
-                      intro={`Verified in ${mechanization.tool}`} paper={mechanization.paper} note={mechanization.scope}>
-                      {mechanization.artifact && (
-                        <ExternalAnchor href={mechanization.artifact} iconSize={16}>View formal proof</ExternalAnchor>
-                      )}
-                    </PaperReference>
-                  )}
-                  <SuggestCorrection id={selectedResult.id} />
-                </article>
+                <ResultDetails key="result" result={selectedResult} titleRef={detailTitle}
+                  onSelectConcept={(id) => select({ type: 'concept', id }, true)} />
               )}
 
               {selectedSeparation && (
-                <article>
-                  <div className="detail-kind"><StrikeIcon /> Separation</div>
-                  <h3 className="detail-title" ref={detailTitle} tabIndex={-1}>{conceptName(selectedSeparation.conclusion)}</h3>
-                  <SeparationNote reduction={selectedSeparation.reduction} />
-                  <p>{selectedSeparation.statement}</p>
-                  <PremiseList heading={selectedSeparation.premises.length === 1 ? 'Premise' : 'Premises, even together'}
-                    premises={selectedSeparation.premises} onSelect={(id) => select({ type: 'concept', id }, true)} />
-                  <PaperReference heading="Separation reference" paper={selectedSeparation.paper}>
-                    <CopyButton className="citation-copy" text={() => resultBibtex(selectedSeparation)} copiedLabel="BibTeX copied">
-                      <Copy size={16} aria-hidden="true" /> Copy BibTeX
-                    </CopyButton>
-                  </PaperReference>
-                  <SuggestCorrection id={selectedSeparation.id} />
-                </article>
+                <ResultDetails key="separation" result={selectedSeparation} titleRef={detailTitle}
+                  onSelectConcept={(id) => select({ type: 'concept', id }, true)} />
               )}
 
               {!selection && (

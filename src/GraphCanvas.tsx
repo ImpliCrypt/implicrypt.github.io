@@ -9,12 +9,13 @@ import { Maximize, Minus, Plus } from 'lucide-react'
 import { conceptAcronym } from './catalog'
 import { ConceptCard } from './ConceptCard'
 import {
-  displayedLabel, edgeDash, edgeVariant, edgeWidth, isLongName, labelFontSize, labelFontWeight, labelPadding,
+  andVariant, displayedLabel, edgeDash, edgeVariant, edgeWidth, isLongName, labelFontSize, labelFontWeight, labelPadding,
   nodeCenter, sealGap, sealSize, tintedLabel,
 } from './layout'
+import { mediaMatches } from './media'
 import { Seal } from './Seal'
 import { Strike } from './Strike'
-import type { EdgeVariant, GraphEdge, GraphNode, Layout } from './layout'
+import type { AndVariant, EdgeVariant, GraphEdge, GraphNode, Layout } from './layout'
 
 /** A selected concept, implication (`result`) or separation, by its ID. */
 export type Selection = { type: 'concept' | 'result' | 'separation'; id: string }
@@ -30,6 +31,11 @@ const edgeStroke: Record<EdgeVariant, string> = {
 const labelTint: Partial<Record<EdgeVariant, { text: string; fill: string; stroke: string }>> = {
   'random-oracle': { text: 'var(--rom)', fill: 'var(--rom-soft)', stroke: 'var(--rom-line)' },
   separation: { text: 'var(--separation)', fill: 'var(--separation-soft)', stroke: 'var(--separation-line)' },
+}
+const andStroke: Record<AndVariant, string> = {
+  separation: 'var(--separation-line)',
+  'random-oracle': 'var(--rom-line)',
+  joint: 'var(--joint)',
 }
 const selectedStroke = 'var(--accent)'
 
@@ -56,7 +62,8 @@ function ConceptNode(props: NodeProps<GraphNode>) {
 
 function AndNode(props: NodeProps<GraphNode>) {
   const { selected, data } = props
-  const classes = ['and-node', selected && 'is-selected', data.randomOracle && 'is-random-oracle', data.separation && 'is-separation']
+  const variant = andVariant(data)
+  const classes = ['and-node', selected && 'is-selected', variant !== 'joint' && `is-${variant}`]
   return (
     <div className={classes.filter(Boolean).join(' ')}>
       <NodeHandles {...props} />
@@ -153,10 +160,7 @@ const minZoom = 0.01
 const maxZoom = 2.2
 
 function nodeColor(node: GraphNode) {
-  if (node.type === 'and') {
-    if (node.data.separation) return 'var(--separation-line)'
-    return node.data.randomOracle ? 'var(--rom-line)' : 'var(--joint)'
-  }
+  if (node.type === 'and') return andStroke[andVariant(node.data)]
   return node.data.concept?.kind === 'assumption' ? 'var(--assumption)' : 'var(--primitive)'
 }
 
@@ -166,7 +170,7 @@ function resultType(data: { separation?: boolean }): Exclude<Selection['type'], 
 }
 
 function animationDuration() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180
+  return mediaMatches('(prefers-reduced-motion: reduce)') ? 0 : 180
 }
 
 function ZoomControls({ onFit, onZoom, empty }: { onFit: () => void; onZoom: () => void; empty: boolean }) {

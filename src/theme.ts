@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { mediaMatches, subscribeMedia } from './media'
 
 export type ThemePreference = 'system' | 'light' | 'dark'
 
@@ -19,7 +20,7 @@ function storedPreference(): ThemePreference {
 
 function applyTheme(preference: ThemePreference) {
   const theme = preference === 'system'
-    ? window.matchMedia(darkQuery).matches ? 'dark' : 'light'
+    ? mediaMatches(darkQuery) ? 'dark' : 'light'
     : preference
   document.documentElement.dataset.theme = theme
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColors[theme])
@@ -37,11 +38,7 @@ export function useThemePreference() {
       // Ignore storage errors; the theme still applies for this page view.
     }
     if (preference !== 'system') return
-
-    const media = window.matchMedia(darkQuery)
-    const update = () => applyTheme('system')
-    media.addEventListener('change', update)
-    return () => media.removeEventListener('change', update)
+    return subscribeMedia(darkQuery, () => applyTheme('system'))
   }, [preference])
 
   return [preference, setPreference] as const

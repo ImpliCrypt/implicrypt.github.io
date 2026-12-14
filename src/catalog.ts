@@ -1,4 +1,4 @@
-import type { Concept, Implication, Separation } from './model'
+import type { Concept, Implication, Result, Separation } from './model'
 
 export * from './model'
 
@@ -21,6 +21,11 @@ export const separations = Object.values(separationFiles).sort((a, b) => a.id.lo
 export const conceptById = new Map(concepts.map((concept) => [concept.id, concept]))
 export const implicationById = new Map(implications.map((implication) => [implication.id, implication]))
 export const separationById = new Map(separations.map((separation) => [separation.id, separation]))
+
+/** An implication or separation by its ID. The validator keeps the IDs of both unique. */
+export function resultById(id: string): Result | undefined {
+  return implicationById.get(id) ?? separationById.get(id)
+}
 
 /** The name of a concept in the catalog, or its ID if the catalog does not have it. */
 export function conceptName(id: string) {

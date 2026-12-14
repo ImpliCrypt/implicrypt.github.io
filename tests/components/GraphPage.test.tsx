@@ -455,6 +455,39 @@ describe('Graph display settings', () => {
   })
 })
 
+describe('Graph menus', () => {
+  const menu = (label: string) => screen.getByText(label).closest('details')!
+
+  it('close on Escape and return focus to their summary', async () => {
+    const user = renderGraphPage()
+    for (const label of ['Display', 'Export']) {
+      await user.click(screen.getByText(label))
+      expect(menu(label).open).toBe(true)
+      await user.keyboard('{Escape}')
+      expect(menu(label).open).toBe(false)
+      expect(menu(label).querySelector('summary')).toHaveFocus()
+    }
+  })
+
+  it('close when the reader presses elsewhere, including in the other menu', async () => {
+    const user = renderGraphPage()
+    await user.click(screen.getByText('Display'))
+    await user.click(screen.getByText('Export'))
+    expect(menu('Display').open).toBe(false)
+    expect(menu('Export').open).toBe(true)
+
+    await user.click(screen.getByRole('heading', { name: 'Details' }))
+    expect(menu('Export').open).toBe(false)
+  })
+
+  it('stay open while the reader uses them', async () => {
+    const user = renderGraphPage()
+    await openDisplay(user)
+    await user.click(screen.getByRole('checkbox', { name: 'Citation labels' }))
+    expect(menu('Display').open).toBe(true)
+  })
+})
+
 describe('Shareable views', () => {
   it('opens the view a link describes', async () => {
     renderGraphPage('/graph?focus=owf&dir=outgoing&depth=2&result=owf-to-prg-hastad-1999')

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { ConceptKind } from './model'
 import { ConceptCard } from './ConceptCard'
 
@@ -21,9 +22,10 @@ export interface JointNode {
   name?: string
 }
 
-function HeroNode({ kind, acronym, name }: JointNode) {
+/** A concept card in a wrapper that sizes it for its place on the page. */
+export function StaticNode({ className, kind, acronym, name }: Omit<JointNode, 'key'> & { className: string }) {
   return (
-    <div className="hero-node">
+    <div className={className}>
       <ConceptCard kind={kind} acronym={acronym} name={name} />
     </div>
   )
@@ -34,7 +36,7 @@ export function JointResult({ premises, conclusion }: { premises: [JointNode, Jo
   return (
     <div className="hero-graph-canvas" aria-hidden="true">
       <div className="hero-premises">
-        {premises.map((premise) => <HeroNode {...premise} key={premise.key} />)}
+        {premises.map((premise) => <StaticNode className="hero-node" {...premise} key={premise.key} />)}
       </div>
       <span className="hero-join">
         <svg viewBox="0 0 32 160" preserveAspectRatio="none">
@@ -44,7 +46,27 @@ export function JointResult({ premises, conclusion }: { premises: [JointNode, Jo
       </span>
       <span className="and-node hero-and">AND</span>
       <SampleEdge />
-      <div className="hero-conclusion"><HeroNode {...conclusion} /></div>
+      <div className="hero-conclusion"><StaticNode className="hero-node" {...conclusion} /></div>
     </div>
+  )
+}
+
+/** A joint result as a figure, with its claim in words and any further caption, such as a citation. */
+export function JointResultFigure({ className, premises, conclusion, claim, children }: {
+  /** Added to `hero-graph`. */
+  className?: string
+  premises: [JointNode, JointNode]
+  conclusion: JointNode
+  claim: ReactNode
+  children?: ReactNode
+}) {
+  return (
+    <figure className={className ? `hero-graph ${className}` : 'hero-graph'}>
+      <JointResult premises={premises} conclusion={conclusion} />
+      <figcaption>
+        <span className="hero-graph-claim">{claim}</span>
+        {children}
+      </figcaption>
+    </figure>
   )
 }
