@@ -1,22 +1,25 @@
 // One BibTeX entry: written for a paper by the exports, and read back by the Suggest a result form. This module
 // does not load the catalog.
-import { doiFromUrl } from './doi'
-import { asciiLetters, escapeLatex, escapeTitle, unescapeLatex } from './latex'
-import { firstAuthorSurname } from './model'
+import { escapeLatex, escapeTitle, unescapeLatex } from './latex'
 import type { Paper } from './model'
+import { asciiLetters, doiFromUrl, firstAuthorSurname } from './recordRules'
 
 type PaperType = NonNullable<Paper['type']>
 
 // Words skipped when a citation key takes the first word of the title, as Google Scholar does.
 const stopWords = new Set(['a', 'an', 'the', 'on', 'of', 'for', 'and', 'in', 'to', 'with', 'from', 'how', 'is'])
 
-const venueField = {
-  article: 'journal',
-  inproceedings: 'booktitle',
-  book: 'publisher',
-  techreport: 'institution',
-  misc: 'howpublished',
-} as const satisfies Record<PaperType, string>
+/**
+ * The BibTeX fields that may hold the venue of each entry type. An entry is written with the first one and read
+ * from the first one that holds a venue.
+ */
+const venueFields = {
+  article: ['journal', 'journaltitle'],
+  inproceedings: ['booktitle'],
+  book: ['publisher'],
+  techreport: ['institution'],
+  misc: ['howpublished', 'publisher', 'school', 'institution', 'organization'],
+} as const satisfies Record<PaperType, readonly string[]>
 
 /** A key such as `cramer1998practical`: first author's surname, year and first significant title word. */
 export function citationKey(paper: Paper) {
@@ -43,7 +46,7 @@ export function bibtexEntry(paper: Paper, key = citationKey(paper), { url = true
   const fields: [string, string | undefined][] = [
     ['author', paper.authors.map((author) => escapeLatex(author.trim())).join(' and ')],
     ['title', escapeTitle(paper.title)],
-    [venueField[type], paper.venue && escapeLatex(paper.venue)],
+    [venueFields[type][0], paper.venue && escapeLatex(paper.venue)],
     ['year', String(paper.year)],
     ['pages', paper.pages?.replace(/[-–]+/, '--')],
     ['doi', paperDoi(paper)],
@@ -261,14 +264,6 @@ const entryTypes: Record<string, PaperType> = {
   book: 'book',
   techreport: 'techreport',
   report: 'techreport',
-}
-
-const venueFields: Record<PaperType, string[]> = {
-  article: ['journal', 'journaltitle'],
-  inproceedings: ['booktitle'],
-  book: ['publisher'],
-  techreport: ['institution'],
-  misc: ['howpublished', 'publisher', 'school', 'institution', 'organization'],
 }
 
 /** The paper fields that a BibTeX entry gives, as text. Missing fields are empty. */

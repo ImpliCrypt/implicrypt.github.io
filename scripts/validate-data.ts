@@ -2,8 +2,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import Ajv2020 from 'ajv/dist/2020.js'
 import type { Concept, Implication, Mechanization, Paper, Result, Separation } from '../src/catalog'
-import { doiFromUrl } from '../src/doi.ts'
-import { isPaperUrl, resultId, resultIdSuffixes } from '../src/recordRules.ts'
+import { doiFromUrl, isPaperUrl, isResultIdVariant, resultId, sameDoi } from '../src/recordRules.ts'
 import { dataDirectory, linkFields } from './catalog-files.ts'
 
 const data = dataDirectory(process.argv[2])
@@ -86,8 +85,7 @@ for (const [file, concept] of concepts) {
 function checkResultId(file: string, result: Result, separation: boolean) {
   const expected = resultId(result.premises, result.conclusion, result.paper, separation)
   if (!expected || result.id === expected) return
-  const suffix = result.id.startsWith(expected) ? result.id.slice(expected.length) : undefined
-  if (suffix && resultIdSuffixes.includes(suffix) && resultIds.has(expected)) return
+  if (isResultIdVariant(result.id, expected) && resultIds.has(expected)) return
   errors.push(`data/${file} /id — must be "${expected}", from the premises in alphabetical order, the conclusion, the first author's surname and the year`)
 }
 
@@ -115,7 +113,7 @@ function checkResult(file: string, result: Result & { mechanization?: Mechanizat
     const linked = paper && doiFromUrl(paper.url)
     if (linked === null) {
       errors.push(`data/${file} ${path}/url — invalid percent encoding in the DOI link`)
-    } else if (paper?.doi && linked && linked.toLowerCase() !== paper.doi.toLowerCase()) {
+    } else if (paper?.doi && linked && !sameDoi(paper.doi, linked)) {
       errors.push(`data/${file} ${path}/doi — differs from the DOI in the URL "${linked}"`)
     }
   }

@@ -1,10 +1,13 @@
 // The catalog's record types and the helpers that read them. This module does not load the catalog, so
 // Node code such as the end-to-end fixtures can use it alongside `graph.ts`.
 import { firstAuthorSurname } from './recordRules'
+import type { paperTypes, proofTools, reductionClasses } from './recordRules'
 
 export { firstAuthorSurname }
 
-export type ConceptKind = 'primitive' | 'assumption'
+export const conceptKinds = ['primitive', 'assumption'] as const
+
+export type ConceptKind = (typeof conceptKinds)[number]
 
 export interface Concept {
   id: string
@@ -28,7 +31,7 @@ export interface Paper {
   url: string
   locator: string
   /** Bibliographic entry type for BibTeX export. Defaults to `misc`. */
-  type?: 'article' | 'inproceedings' | 'book' | 'techreport' | 'misc'
+  type?: (typeof paperTypes)[number]
   /** Journal, proceedings or publisher, depending on the type. */
   venue?: string
   /** DOI without the resolver prefix, such as `10.1007/3-540-48910-X_16`. */
@@ -37,7 +40,7 @@ export interface Paper {
   pages?: string
 }
 
-export type ProofTool = 'CertiCrypt' | 'EasyCrypt' | 'CryptHOL' | 'SSProve' | 'FCF' | 'Coq' | 'Isabelle/HOL' | 'Lean'
+export type ProofTool = (typeof proofTools)[number]
 
 /** A machine-checked proof of the same claim, described in a peer-reviewed paper. */
 export interface Mechanization {
@@ -65,7 +68,7 @@ export interface Implication {
  * reducibility between cryptographic primitives" (TCC 2004). Each class contains the one before it, so ruling
  * out relativizing reductions is the strongest claim and ruling out fully black-box ones the weakest.
  */
-export type ReductionClass = 'fully-black-box' | 'semi-black-box' | 'relativizing'
+export type ReductionClass = (typeof reductionClasses)[number]
 
 /** A result that the premises, together, do not imply the conclusion through the given class of reductions. */
 export interface Separation {
@@ -79,8 +82,6 @@ export interface Separation {
 
 /** An implication or a separation: a record with premises, a conclusion and a cited paper. */
 export type Result = Implication | Separation
-
-export const conceptKinds = ['primitive', 'assumption'] as const satisfies readonly ConceptKind[]
 
 export const allKinds: ReadonlySet<ConceptKind> = new Set(conceptKinds)
 

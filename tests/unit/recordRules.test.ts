@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import conceptSchema from '../../data/schema/concept.schema.json'
 import implicationSchema from '../../data/schema/implication.schema.json'
 import separationSchema from '../../data/schema/separation.schema.json'
+import { conceptKinds } from '../../src/model'
 import {
-  doiPattern, idPattern, isPaperUrl, pagesPattern, paperTypes, proofTools, reductionClasses, resultId, uniqueResultId,
+  doiPattern, idPattern, isPaperUrl, isResultIdVariant, pagesPattern, paperTypes, proofTools, reductionClasses, resultId,
+  sameDoi, uniqueResultId,
 } from '../../src/recordRules'
 
 const { $defs: defs, properties } = implicationSchema
@@ -23,6 +25,10 @@ describe('record rules', () => {
     expect(proofTools).toEqual(properties.mechanization.properties.tool.enum)
   })
 
+  it('list the concept kinds of the concept schema', () => {
+    expect(conceptKinds).toEqual(conceptSchema.properties.kind.enum)
+  })
+
   it('list the reduction classes of the separation schema, which shares the definitions of the implication schema', () => {
     expect(reductionClasses).toEqual(separationSchema.properties.reduction.enum)
     // The schemas cannot reference each other, so the validator can compile each one alone. They must not drift.
@@ -38,6 +44,13 @@ describe('record rules', () => {
     expect(isPaperUrl('https://user:secret@example.org/paper.pdf')).toBe(false)
     expect(isPaperUrl('https://example.org/a paper.pdf')).toBe(false)
     expect(isPaperUrl('https://')).toBe(false)
+  })
+
+  it('compare DOIs without regard to case', () => {
+    expect(sameDoi('10.1007/BFb0055717', '10.1007/bfb0055717')).toBe(true)
+    expect(sameDoi('10.1007/BFb0055717', '10.1007/BFb0055718')).toBe(false)
+    expect(sameDoi('10.1007/BFb0055717', undefined)).toBe(false)
+    expect(sameDoi('10.1007/BFb0055717', null)).toBe(false)
   })
 })
 
@@ -71,5 +84,15 @@ describe('result IDs', () => {
     expect(uniqueResultId('owf-to-prg-hastad-1999', (id) => taken.has(id))).toBe('owf-to-prg-hastad-1999-c')
     expect(uniqueResultId('owf-to-prf-hastad-1999', (id) => taken.has(id))).toBe('owf-to-prf-hastad-1999')
     expect(uniqueResultId('', () => true)).toBe('')
+  })
+
+  it('recognize the ID itself and its letter variants only', () => {
+    const base = 'owf-to-prg-hastad-1999'
+    expect(isResultIdVariant(base, base)).toBe(true)
+    expect(isResultIdVariant(`${base}-b`, base)).toBe(true)
+    expect(isResultIdVariant(`${base}-z`, base)).toBe(true)
+    expect(isResultIdVariant(`${base}-a`, base)).toBe(false)
+    expect(isResultIdVariant(`${base}-bb`, base)).toBe(false)
+    expect(isResultIdVariant('owf-to-prg-hastad-199', base)).toBe(false)
   })
 })

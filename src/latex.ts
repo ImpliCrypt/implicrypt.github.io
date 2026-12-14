@@ -76,8 +76,6 @@ export function escapeTitle(title: string) {
   }).join('')
 }
 
-export { asciiLetters } from './recordRules'
-
 // The reverse of `escapeLatex`, for text read from BibTeX entries.
 const accentMarks: Record<string, string> = Object.fromEntries(
   Object.entries(accents).map(([mark, macro]) => [macro.slice(1).trim(), mark]),

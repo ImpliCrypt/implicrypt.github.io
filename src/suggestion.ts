@@ -2,11 +2,11 @@
 // JSON record it writes and the GitHub links that receive it. This module does not use React or load the catalog.
 import { bibtexEntry, readBibtex } from './bibtexEntry'
 import type { BibtexError, BibtexPaper } from './bibtexEntry'
-import { doiFromUrl } from './doi'
 import { isSeparation } from './model'
 import type { Implication, Mechanization, Paper, ProofTool, ReductionClass, Result, Separation } from './model'
 import {
-  doiPattern, isPaperUrl, pagesPattern, proofTools, reductionClasses, resultId, resultIdSuffixes, uniqueResultId,
+  doiFromUrl, doiPattern, isPaperUrl, isResultIdVariant, pagesPattern, proofTools, reductionClasses, resultId, sameDoi,
+  uniqueResultId,
 } from './recordRules'
 import { repositoryUrl } from './repository'
 
@@ -80,7 +80,7 @@ export function relationOf(result: Result): Relation {
  */
 export const maxPrefillUrlLength = 7000
 
-export function emptyPaper(): PaperDraft {
+function emptyPaper(): PaperDraft {
   return { bibtex: '', url: '', locator: '' }
 }
 
@@ -144,7 +144,7 @@ export function draftId(draft: ResultDraft, catalog: CatalogIds) {
   const base = resultId(draft.premises.map((premise) => premise.trim()), draft.conclusion.trim(), paper,
     draft.relation === 'separation')
   const { editing } = catalog
-  if (base && editing && (editing === base || resultIdSuffixes.some((suffix) => editing === base + suffix))) return editing
+  if (base && editing && isResultIdVariant(editing, base)) return editing
   return uniqueResultId(base, (id) => catalog.implications.has(id) || catalog.separations.has(id))
 }
 
@@ -190,7 +190,7 @@ function buildPaper(draft: PaperDraft): Paper {
   if (entry.venue) paper.venue = entry.venue
   // The catalog leaves out a DOI that the link already gives.
   const doi = bareDoi(entry.doi)
-  if (doi && doi.toLowerCase() !== doiFromUrl(url)?.toLowerCase()) paper.doi = doi
+  if (doi && !sameDoi(doi, doiFromUrl(url))) paper.doi = doi
   if (entry.pages) paper.pages = entry.pages
   return paper
 }
@@ -254,7 +254,7 @@ function bibtexIssue(
   if (wholeNumber(entry.year) === undefined) return 'Write the year in the BibTeX entry as a whole number, such as 1999.'
   const doi = bareDoi(entry.doi)
   if (doi && !doiPattern.test(doi)) return 'Write the doi field of the BibTeX entry on its own, such as 10.1007/BFb0055717.'
-  if (doi && linked && linked.toLowerCase() !== doi.toLowerCase()) {
+  if (doi && linked && !sameDoi(doi, linked)) {
     return `The doi field of the BibTeX entry differs from the DOI in the link, ${linked}.`
   }
   if (entry.pages && !pagesPattern.test(entry.pages)) {

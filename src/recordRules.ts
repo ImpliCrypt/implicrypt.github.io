@@ -1,7 +1,7 @@
 // Rules that implication and separation records follow, shared by `scripts/validate-data.ts` and the Suggest a
 // result form. They mirror `data/schema/`, and `tests/unit/recordRules.test.ts` checks that they agree. This module
 // has no runtime imports, so the validator can run it directly in Node.
-import type { Paper, ProofTool, ReductionClass } from './model'
+import type { Paper } from './model'
 
 /** Concept, implication and separation IDs: lowercase words joined by hyphens. */
 export const idPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -12,16 +12,20 @@ export const doiPattern = /^10\.\d{4,9}\/\S+$/
 /** A page or a page range, such as `13–25`. */
 export const pagesPattern = /^\d+(?:[-–]\d+)?$/
 
-export const paperTypes = ['article', 'inproceedings', 'book', 'techreport', 'misc'] as const satisfies readonly NonNullable<Paper['type']>[]
+// `src/model.ts` derives its `Paper['type']`, `ProofTool` and `ReductionClass` types from these lists.
 
+/** The BibTeX entry types a paper can have. */
+export const paperTypes = ['article', 'inproceedings', 'book', 'techreport', 'misc'] as const
+
+/** The proof assistants a mechanization can name. */
 export const proofTools = [
   'CertiCrypt', 'EasyCrypt', 'CryptHOL', 'SSProve', 'FCF', 'Coq', 'Isabelle/HOL', 'Lean',
-] as const satisfies readonly ProofTool[]
+] as const
 
 /** The classes of reductions a separation can rule out, from the weakest claim to the strongest. */
 export const reductionClasses = [
   'fully-black-box', 'semi-black-box', 'relativizing',
-] as const satisfies readonly ReductionClass[]
+] as const
 
 /** Whether a paper or proof link is a valid HTTPS URL without credentials. */
 export function isPaperUrl(value: string): boolean {
@@ -32,6 +36,22 @@ export function isPaperUrl(value: string): boolean {
   } catch {
     return false
   }
+}
+
+/** The resolved DOI, undefined for other links, or null if the DOI path has invalid percent encoding. */
+export function doiFromUrl(url: string): string | undefined | null {
+  if (!/^https:\/\/(?:dx\.)?doi\.org\//i.test(url)) return undefined
+  try {
+    const doi = decodeURIComponent(new URL(url).pathname.slice(1))
+    return doiPattern.test(doi) ? doi : undefined
+  } catch {
+    return null
+  }
+}
+
+/** Whether two DOIs name the same work. DOIs are case-insensitive, and a missing DOI matches none. */
+export function sameDoi(doi: string, other: string | null | undefined) {
+  return !!other && doi.toLowerCase() === other.toLowerCase()
 }
 
 /** Folds a name to lowercase ASCII letters, for citation keys, record IDs and file names. */
@@ -62,6 +82,11 @@ export function resultId(
 
 /** The letters that tell apart results whose concepts, first author and year all agree: `-b`, `-c`… */
 export const resultIdSuffixes = [...'bcdefghijklmnopqrstuvwxyz'].map((letter) => `-${letter}`)
+
+/** Whether `id` is `base` or `base` with one of the letter suffixes. */
+export function isResultIdVariant(id: string, base: string) {
+  return id === base || resultIdSuffixes.some((suffix) => id === base + suffix)
+}
 
 /** The first of `base`, `base-b`, `base-c`… that no other record uses. */
 export function uniqueResultId(base: string, taken: (id: string) => boolean) {
